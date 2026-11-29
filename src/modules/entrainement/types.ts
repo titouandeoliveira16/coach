@@ -266,6 +266,12 @@ export interface SeancePrevue {
   rattrapageDe?: string
   /** Faite, mais pas ce qui était prévu (autre intensité ou durée très différente) : ni réussie ni ratée pour la progression */
   realiseDifferent?: boolean
+  /**
+   * Séance exceptionnelle ajoutée à la main (29/11/2026, demande de Titouan) : elle s'envoie à Zwift comme les autres,
+   * mais ses kJ ne comptent pas dans le bilan de la semaine (budget de la suivante) et elle ne fait pas bouger la
+   * progression (Z2, 1er seuil, signaux de FC). Seule sa fatigue réelle compte (charge, feu du jour).
+   */
+  exceptionnelle?: boolean
   /** Ce que tu as vraiment fait (titre de l'activité importée) quand c'est différent du prévu */
   titreRealise?: string
   /** Séance de course remplacée par son équivalent vélo */

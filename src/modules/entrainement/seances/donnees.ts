@@ -247,7 +247,7 @@ export async function enregistrerSeance(s: Seance) {
       if (prevue.velo?.famille?.startsWith('vtt')) complete.terrainVtt = true
       // Séance importée (montre, Intervals) : elle prend le nom de la séance prévue (ex. « Seuil 30 »), sauf si tu as
       // fait autre chose
-      differente = estRealiseDifferent(prevue, complete, domaineDe(complete, c.bornes))
+      differente = !prevue.exceptionnelle && estRealiseDifferent(prevue, complete, domaineDe(complete, c.bornes))
       if (s.source !== 'manuel' && !differente) {
         complete.titre = prevue.titre
         complete.type = complete.type ?? prevue.type

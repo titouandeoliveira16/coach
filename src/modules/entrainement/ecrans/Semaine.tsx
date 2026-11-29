@@ -277,7 +277,8 @@ function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
           <p className="mt-2 text-[13px] font-semibold text-texte-2">Prévu</p>
         </div>
       )}
-      {p.statut === 'faite' && !p.realiseDifferent && p.sport === 'velo' && (
+      {p.exceptionnelle && <p className="mb-3 rounded-xl bg-surface-2 p-3 text-xs text-texte-2">Séance exceptionnelle : elle ne compte ni dans le bilan de ta semaine, ni dans ta progression. Seule sa fatigue compte.</p>}
+      {p.statut === 'faite' && !p.realiseDifferent && !p.exceptionnelle && p.sport === 'velo' && (
         <button type="button" className="presse mb-3 min-h-12 w-full rounded-xl border border-bordure bg-surface-2 px-4 py-3 text-left text-sm" onClick={async () => { await enregistrer(db.prevues, { ...p, realiseDifferent: true, titreRealise: p.titreRealise ?? 'Autre séance' }); onFermer() }}>
           <b className="block">J’ai fait autre chose que prévu</b>
           <span className="text-xs text-texte-3">Seuls tes kJ compteront : sa FC, sa dérive, ta progression et tes victoires l’ignoreront.</span>

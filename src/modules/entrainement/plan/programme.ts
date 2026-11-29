@@ -117,7 +117,7 @@ const arrondi5 = (n: number) => Math.round(n / 5) * 5
 
 /** Séances prévues marquées « réalisée différente » : la séance faite à leur place ne compte que pour ses kJ (12/11/2026). */
 export async function idsPrevuesDifferentes() {
-  return new Set((await db.prevues.toArray()).filter((p) => p.realiseDifferent).map((p) => p.id))
+  return new Set((await db.prevues.toArray()).filter((p) => p.realiseDifferent || p.exceptionnelle).map((p) => p.id))
 }
 
 /** Séances d'intensité générées (passées et prévues) : alternance des formats et progression. */
@@ -140,7 +140,7 @@ export async function z2Actuel() {
   const r = await lireReglages()
   const depart = r.programme.z2W ?? arrondi5(r.cpW * 0.62)
   const dernierTest = r.tests.filter((t) => t.type === 'cp').map((t) => t.date).sort().pop() ?? ''
-  const z2Ids = new Set((await db.prevues.toArray()).filter((p) => !p.realiseDifferent && ((p.velo?.famille === 'z2' && p.velo.formatId !== 'ouverture' && p.velo.formatId !== 'sv1-dedie') || p.velo?.famille === 'z2-long')).map((p) => p.id))
+  const z2Ids = new Set((await db.prevues.toArray()).filter((p) => !p.realiseDifferent && !p.exceptionnelle && ((p.velo?.famille === 'z2' && p.velo.formatId !== 'ouverture' && p.velo.formatId !== 'sv1-dedie') || p.velo?.famille === 'z2-long')).map((p) => p.id))
   const seances = (await db.seances.where('date').above(dernierTest).toArray()).filter((s) => s.prevueId && z2Ids.has(s.prevueId))
   // Chaque sortie Z2 donne un signal (+1 facile et stable, −1 trop dur) ; on ne bouge de ±5 W
   // que lorsque 2 sorties de suite vont dans le même sens (une sortie isolée est trop bruitée)
@@ -170,7 +170,7 @@ export async function z2Actuel() {
 export async function sv1Actuel(z2W: number) {
   const r = await lireReglages()
   const dernierTest = r.tests.filter((t) => t.type === 'cp').map((t) => t.date).sort().pop() ?? ''
-  const prevues = new Map((await db.prevues.toArray()).filter((p) => p.velo?.blocsSv1 && !p.realiseDifferent).map((p) => [p.id, p]))
+  const prevues = new Map((await db.prevues.toArray()).filter((p) => p.velo?.blocsSv1 && !p.realiseDifferent && !p.exceptionnelle).map((p) => [p.id, p]))
   const seances = (await db.seances.toArray()).filter((s) => s.prevueId && prevues.has(s.prevueId)).sort((a, b) => a.date.localeCompare(b.date))
   const blocs = (s: Seance) => (s.controle?.lignes ?? []).filter((l) => l.libelle.startsWith('1er seuil') && l.fc).map((l) => ({ fc: l.fc!, w: l.w }))
   const signal = (s: Seance) => signalSv1(blocs(s), s.rpe)
@@ -247,7 +247,9 @@ async function bilanDe(precedent: string, reel = false): Promise<BilanSemaine | 
   // Séances rattrapées la semaine d'après : comptées ici, dans leur semaine d'origine (23/11/2026)
   const compte = await semaineComptee(precedent, await db.prevues.where('date').between(precedent, fin, true, true).toArray(), await db.seances.where('date').between(precedent, fin, true, true).toArray())
   const prevues = compte.prevues.filter((p) => p.origine === 'auto' && p.statut !== 'abandonnee')
-  const seances = compte.seances
+  // Séance exceptionnelle (29/11/2026) : ses kJ ne comptent pas pour la semaine d'après
+  const exceptionnelles = new Set(compte.prevues.filter((p) => p.exceptionnelle).map((p) => p.id))
+  const seances = compte.seances.filter((s) => !(s.prevueId && exceptionnelles.has(s.prevueId)))
   const decisions = await db.decisions.where('date').between(precedent, fin, true, true).toArray()
   // Semaine pas encore finie (13/11/2026) : comptée comme si elle se passait à 100 %, sans jour rouge ni orange ; la
   // semaine d'après se recalcule avec le vrai bilan une fois celle-ci finie
