@@ -995,13 +995,13 @@ export function estSemaineAllegee(lundi: string, phases: Phase[], semaineB?: (lu
 
 /**
  * Volume de l'affûtage et de la récupération, en part du budget de référence (sans hausse ni −35 % en plus) :
- * affûtage 0,65 puis 0,5 la semaine de la course, course comptée à part (Bosquet 2007 : volume −41 à −60 %, intensité gardée ;
- * coefficients : choix d'entraîneur) ; récupération après la course 0,6, sans intensité.
+ * affûtage 0,7 puis 0,55 la semaine de la course (1/12/2026, choix de Titouan), course comptée à part (Bosquet 2007 :
+ * volume −41 à −60 %, intensité gardée ; coefficients : choix d'entraîneur) ; récupération après la course 0,6, sans intensité.
  */
 export function coefficientPhase(lundi: string, phases: Phase[], competitions: { date: string }[]) {
   const { phase } = phaseDe(lundi, phases)
   const fin = decaler(lundi, 6)
-  if (phase.type === 'affutage') return competitions.some((c) => c.date >= lundi && c.date <= fin) ? 0.5 : 0.65
+  if (phase.type === 'affutage') return competitions.some((c) => c.date >= lundi && c.date <= fin) ? 0.55 : 0.7
   if (phase.type === 'recuperation') return 0.6
   return undefined
 }
@@ -1619,8 +1619,12 @@ export function sprintsDeLaPhase(type: TypePhase, discipline: Discipline, n: num
   return { ...SPRINTS[Math.min(n, SPRINTS.length - 1)], espacementSec: 240 }
 }
 
-/** 1er seuil de départ : 70 % de la CP (SEUIL1_PCT_CP), puis ajusté par la dérive ; jamais plus de 85 % de la CP. */
-export const SV1_DEPART_PCT = 0.7
+/**
+ * 1er seuil de départ : 75 % de la CP (1/12/2026, choix de Titouan : à 70 %, avec la Z2 à 65 %, les blocs ressemblaient à
+ * de la Z2), puis ajusté par le cœur ; jamais plus de 85 % de la CP. Après un nouveau test, les crans déjà gagnés sont
+ * gardés (en part de la CP) : on ne retombe pas au départ.
+ */
+export const SV1_DEPART_PCT = 0.75
 export const SV1_MAX_PCT = 0.85
 
 /**

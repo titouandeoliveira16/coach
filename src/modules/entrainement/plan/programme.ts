@@ -162,7 +162,7 @@ export async function z2Actuel() {
 }
 
 /**
- * 1er seuil (blocs de la sortie longue) : 70 % de la CP au départ, puis les watts suivent le cœur (relecture du
+ * 1er seuil (blocs de la sortie longue) : 75 % de la CP au départ (crans gardés après un nouveau test), puis les watts suivent le cœur (relecture du
  * 9/11/2026) : FC moyenne des blocs sous la plage visée (ta FC du 1er seuil), effort ≤ 5/10 et dérive < 4 % → +5 W,
  * FC au-dessus, effort ≥ 7/10 ou dérive > 5 % → −5 W, après 2 sorties de suite (signalFcSv1), entre la Z2 + 5 W et
  * 85 % de la CP. Sorties d'avant la plage de FC : découplage (signalSv1).
@@ -172,7 +172,6 @@ export async function z2Actuel() {
  */
 export async function sv1Actuel(z2W: number) {
   const r = await lireReglages()
-  const dernierTest = r.tests.filter((t) => t.type === 'cp').map((t) => t.date).sort().pop() ?? ''
   const prevues = new Map((await db.prevues.toArray()).filter((p) => p.velo?.blocsSv1 && !p.realiseDifferent).map((p) => [p.id, p]))
   const seances = (await db.seances.toArray()).filter((s) => s.prevueId && prevues.has(s.prevueId)).sort((a, b) => a.date.localeCompare(b.date))
   const blocs = (s: Seance) => (s.controle?.lignes ?? []).filter((l) => l.libelle.startsWith('1er seuil') && l.fc).map((l) => ({ fc: l.fc!, w: l.w }))
@@ -181,8 +180,17 @@ export async function sv1Actuel(z2W: number) {
     const plage = prevues.get(s.prevueId!)?.velo?.fcSv1
     return plage ? signalFcSv1(blocs(s).map((b) => b.fc), plage, { rpe: s.rpe, derive: deriveSv1(blocs(s)) }) : signal(s)
   }
-  const signaux = seances.filter((s) => s.date > dernierTest).map(signalW).filter((x) => x !== 0)
-  const w = Math.min(arrondi5(r.cpW * SV1_MAX_PCT), Math.max(z2W + 5, arrondi5(r.cpW * SV1_DEPART_PCT) + ajustementZ2(signaux)))
+  // Crans gagnés gardés d'un test à l'autre (1/12/2026, choix de Titouan) : chaque période entre deux tests compte en part
+  // de la CP de cette période, puis s'applique à ta CP actuelle (avant, un nouveau test faisait retomber au départ)
+  const testsCp = r.tests.filter((t) => t.type === 'cp').sort((a, b) => a.date.localeCompare(b.date))
+  const bornes = ['', ...testsCp.map((t) => t.date)]
+  const part = bornes.reduce((somme, debut, i) => {
+    const fin = bornes[i + 1] ?? '9999'
+    const cp = (i === 0 ? testsCp[0]?.valeur : testsCp[i - 1]?.valeur) ?? r.cpW
+    const signaux = seances.filter((s) => s.date > debut && s.date <= fin).map(signalW).filter((x) => x !== 0)
+    return somme + ajustementZ2(signaux) / Math.max(50, cp)
+  }, 0)
+  const w = Math.min(arrondi5(r.cpW * SV1_MAX_PCT), Math.max(z2W + 5, arrondi5(r.cpW * (SV1_DEPART_PCT + part))))
   const longues = seances.filter((s) => prevues.get(s.prevueId!)?.velo?.famille === 'z2-long')
   const palier = longues.reduce((n, s) => Math.max(0, Math.min(BLOCS_SV1.length - 1, n + signal(s))), 0)
   // Séance dédiée (15/11/2026) : un cran de plus à chaque séance faite sans mauvais signal (sans ceinture, le découplage

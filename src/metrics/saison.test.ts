@@ -60,8 +60,8 @@ describe('saison calculée depuis la course', () => {
     expect(estSemaineAllegee('2027-01-04', s.phases, (l) => l === '2026-12-28')).toBe(false)
     const spe = s.phases.find((p) => p.type === 'specifique')!.debut
     expect(estSemaineAllegee(spe, s.phases)).toBe(false)
-    expect(coefficientPhase('2027-02-01', s.phases, [{ date: '2027-02-14' }])).toBe(0.65)
-    expect(coefficientPhase('2027-02-08', s.phases, [{ date: '2027-02-14' }])).toBe(0.5)
+    expect(coefficientPhase('2027-02-01', s.phases, [{ date: '2027-02-14' }])).toBe(0.7)
+    expect(coefficientPhase('2027-02-08', s.phases, [{ date: '2027-02-14' }])).toBe(0.55)
     expect(coefficientPhase('2027-02-15', s.phases, [{ date: '2027-02-14' }])).toBe(0.6)
   })
 })

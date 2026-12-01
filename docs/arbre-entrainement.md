@@ -675,4 +675,5 @@ Ce que l'appli fait désormais, après discussion des divergences ci-dessus [Cho
 - Protocole du test : le même jour, 3′ à fond, 30′ très facile, 12′ à fond ; le 7′ est retiré ; environ 4 % de précision sur la CP, W′ moins fiable [Choix] [Étude Karsten 2014, 2015]
 - Charge : +10 % par semaine jusqu'au plateau, puis stable [Choix]
 - Home trainer : un seul jeu de zones pour l'instant (le test est fait sur home trainer) [Choix]
-- En suspens : l'affûtage (Titouan pensait à −30 % par semaine ; le relecteur propose 70 % puis 55 % du volume habituel) et le départ des blocs au 1er seuil à 75 % de la CP au lieu de 70 % — à trancher [Relecteur]
+- Affûtage : 70 % puis 55 % du volume habituel (−30 % puis −45 %), intensité gardée [Choix] [Étude Bosquet 2007]
+- 1er seuil : départ à 75 % de la CP (un vrai cran au-dessus de la Z2) ; après un nouveau test, les crans déjà gagnés sont gardés en part de la CP, on ne retombe pas au départ [Choix]
