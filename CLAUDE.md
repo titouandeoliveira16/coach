@@ -18,6 +18,8 @@ En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé
   proposer d'abord, coder ensuite. Quand il dit « go » / « fais-le », enchaîner jusqu'au déploiement.
 - Les règles d'entraînement doivent être **appuyées sur la littérature scientifique** (sous-agent
   `relecteur-scientifique`) et expliquées dans les « ? » de l'appli (`src/modules/entrainement/aides.ts`).
+- Référence des connaissances d'entraînement (études, Methodic Cycling, Cyclisme Performance Academy, Antonin) :
+  **`docs/arbre-entrainement.md`**, à relire avant de modifier le moteur et à compléter à chaque nouvel apport de Titouan.
 - Il veut une appli **simple** : peu d'écrans, peu de chiffres, autonome (pas de service d'IA en ligne).
 - Les points mis de côté : chantiers techniques dans **`docs/a-revoir.md`** (public, sans donnée personnelle) ; son
   suivi personnel (santé, budget, saison, emploi du temps) dans son fichier privé `notes-privees-coach.md`, hors dépôt
