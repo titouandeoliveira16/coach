@@ -7,7 +7,7 @@ import { calculEnCours, debutCalcul, finCalcul, oublierPhoto, photoInterrompue }
 import { aujourdhui, decalerJour, depuisJour, ecartJours, NOMS_JOURS, versJour } from '../../../core/dates'
 import { enregistrer, supprimer } from '../../../core/stockage'
 import {
-  ajustementZ2, departSelonHeures, PALIERS_SV1_DEDIE, meilleurLevier, pistesDeblocage, BLOCS_SV1, signalSv1, signalFcSv1, deriveSv1, plageFcSv1, sprintsDeLaPhase, SV1_DEPART_PCT, SV1_MAX_PCT, budgetDePhase, budgetSemaine, plafondEtNominal, formatDe, NOMS_FAMILLES, plafondsReprise, projeterSaison, choisirFormat, construireIntervalles, construireTest, construireZ2, coefficientPhase, estSemaineAllegee, etatProgression, palierRaccourci, tenirDansCreneau,
+  ajustementZ2, partGagnee, departSelonHeures, PALIERS_SV1_DEDIE, meilleurLevier, pistesDeblocage, BLOCS_SV1, signalSv1, signalFcSv1, deriveSv1, plageFcSv1, sprintsDeLaPhase, SV1_DEPART_PCT, SV1_MAX_PCT, budgetDePhase, budgetSemaine, plafondEtNominal, formatDe, NOMS_FAMILLES, plafondsReprise, projeterSaison, choisirFormat, construireIntervalles, construireTest, construireZ2, coefficientPhase, estSemaineAllegee, etatProgression, palierRaccourci, tenirDansCreneau,
   construireCycloMontees, construireLongueCotes, construireSimulationLigne, construireSimulationXco, construireSpeciales, construireTerrain, cotesDe, minutesPourKj, NOMS_DISCIPLINES, NOMS_PHASES, deuxIntensitesPossibles, formatsPour, hausseBudget, heuresDe, jourDeuxiemeIntensite, niveauDuProfil, palierPossible, phaseDe, placer, retourDeCoupure, semainesChamboulees, type BilanSemaine, type Famille, type HistoIntensite,
   cibleSortieLongue, dureeLongueVisee, type SeanceConstruite, type TypePhase,
   construireCourse, construireDepartsXco, construireOuverture, construireSv1Dediee, specifiqueCols, testProcheCourse, delaiApresCourse, dureeDeCourse, epreuveDe, facteursVitesse, type CourseReference, niveauxCourses, procheCourse,
@@ -133,14 +133,17 @@ async function histoIntensite(): Promise<HistoIntensite[]> {
 
 /**
  * Puissance Z2 actuelle : point de départ (réglage, sinon 62 % de la CP), puis ±5 W selon les sorties Z2
- * du programme depuis le dernier test CP : découplage < 5 % et RPE ≤ 3 → +5 W ; RPE 4 → rien ; découplage > 5 % ou RPE > 4 → −5 W (01/12/2026).
+ * du programme (progression gardée en part de la CP après un nouveau test, partGagnee) : découplage < 5 % et RPE ≤ 3 → +5 W ; RPE 4 → rien ; découplage > 5 % ou RPE > 4 → −5 W (01/12/2026).
  * Toujours bornée par ta zone 2.
  */
 export async function z2Actuel() {
   const r = await lireReglages()
   // 01/12/2026 (choix de Titouan, relu : CPA 65-70 % de la CP, pas d'étude qui fixe le %) : départ à 65 % de la CP
-  const depart = r.programme.z2W ?? arrondi5(r.cpW * 0.65)
-  const dernierTest = r.tests.filter((t) => t.type === 'cp').map((t) => t.date).sort().pop() ?? ''
+  // Z2 réglée à la main : elle repart de là après chaque test. Sinon (1/12/2026, choix de Titouan) : la progression gagnée
+  // est gardée d'un test à l'autre, en part de la CP (partGagnee), et les +5 W reprennent à partir de là
+  const manuelle = r.programme.z2W
+  const depart = manuelle ?? arrondi5(r.cpW * 0.65)
+  const dernierTest = manuelle ? (r.tests.filter((t) => t.type === 'cp').map((t) => t.date).sort().pop() ?? '') : ''
   const z2Ids = new Set((await db.prevues.toArray()).filter((p) => !p.realiseDifferent && ((p.velo?.famille === 'z2' && p.velo.formatId !== 'ouverture' && p.velo.formatId !== 'sv1-dedie') || p.velo?.famille === 'z2-long')).map((p) => p.id))
   const seances = (await db.seances.where('date').above(dernierTest).toArray()).filter((s) => s.prevueId && z2Ids.has(s.prevueId))
   // Chaque sortie Z2 donne un signal (+1 facile et stable, −1 trop dur) ; on ne bouge de ±5 W
@@ -150,11 +153,11 @@ export async function z2Actuel() {
     const d = deriveSeance(s)?.valeur
     if (d === undefined || s.rpe === undefined || s.sansCeinture) return []
     // RPE 3 ou moins et cœur stable : +1 ; RPE 4 : on ne touche pas (c'est la zone 2) ; RPE au-dessus de 4 ou dérive : −1
-    if (d > 5 || s.rpe > 4) return [-1]
-    if (d < 5 && s.rpe <= 3) return [1]
+    if (d > 5 || s.rpe > 4) return [{ date: s.date, signal: -1 }]
+    if (d < 5 && s.rpe <= 3) return [{ date: s.date, signal: 1 }]
     return []
   })
-  const ajustement = ajustementZ2(signaux)
+  const ajustement = manuelle ? ajustementZ2(signaux.map((x) => x.signal)) : arrondi5(r.cpW * (0.65 + partGagnee(signaux, r.tests.filter((t) => t.type === 'cp'), r.cpW))) - depart
   const z2 = r.zones?.[1]
   const min = z2?.wMin ?? 0
   const max = z2?.wMax ?? Infinity
@@ -182,14 +185,7 @@ export async function sv1Actuel(z2W: number) {
   }
   // Crans gagnés gardés d'un test à l'autre (1/12/2026, choix de Titouan) : chaque période entre deux tests compte en part
   // de la CP de cette période, puis s'applique à ta CP actuelle (avant, un nouveau test faisait retomber au départ)
-  const testsCp = r.tests.filter((t) => t.type === 'cp').sort((a, b) => a.date.localeCompare(b.date))
-  const bornes = ['', ...testsCp.map((t) => t.date)]
-  const part = bornes.reduce((somme, debut, i) => {
-    const fin = bornes[i + 1] ?? '9999'
-    const cp = (i === 0 ? testsCp[0]?.valeur : testsCp[i - 1]?.valeur) ?? r.cpW
-    const signaux = seances.filter((s) => s.date > debut && s.date <= fin).map(signalW).filter((x) => x !== 0)
-    return somme + ajustementZ2(signaux) / Math.max(50, cp)
-  }, 0)
+  const part = partGagnee(seances.map((s) => ({ date: s.date, signal: signalW(s) })), r.tests.filter((t) => t.type === 'cp'), r.cpW)
   const w = Math.min(arrondi5(r.cpW * SV1_MAX_PCT), Math.max(z2W + 5, arrondi5(r.cpW * (SV1_DEPART_PCT + part))))
   const longues = seances.filter((s) => prevues.get(s.prevueId!)?.velo?.famille === 'z2-long')
   const palier = longues.reduce((n, s) => Math.max(0, Math.min(BLOCS_SV1.length - 1, n + signal(s))), 0)

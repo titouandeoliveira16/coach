@@ -265,3 +265,16 @@ describe('robustesse (audit du 11/11/2026)', () => {
     for (let i = 1; i < s.testsCp.length; i++) expect(Date.parse(s.testsCp[i]) - Date.parse(s.testsCp[i - 1])).toBeGreaterThanOrEqual(3 * 7 * 86_400_000)
   })
 })
+
+describe('progression gardée après un test (1/12/2026)', () => {
+  it('les +5 W gagnés restent, en part de la CP, et la suite reprend à partir de là', async () => {
+    const { partGagnee } = await import('./programme')
+    // 4 signaux + avant le test (2 × +5 W à CP 200 = +5 %), puis 2 signaux + après (+5 W à CP 250 = +2 %)
+    const s = [['2026-11-02', 1], ['2026-11-04', 1], ['2026-11-09', 1], ['2026-11-11', 1], ['2026-12-02', 1], ['2026-12-04', 1]].map(([date, signal]) => ({ date: date as string, signal: signal as number }))
+    const tests = [{ date: '2026-10-01', valeur: 200 }, { date: '2026-12-01', valeur: 250 }]
+    expect(partGagnee(s, tests, 250)).toBeCloseTo(0.05 + 0.02, 5)
+    // Sans test : tout compte sur la CP actuelle
+    expect(partGagnee(s.slice(0, 2), [], 250)).toBeCloseTo(0.02, 5)
+  })
+})
+

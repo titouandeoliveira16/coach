@@ -1777,6 +1777,22 @@ export function projeterSaison(o: {
  * Ajustement des watts Z2 : ±5 W seulement quand 2 sorties de suite donnent le même signal
  * (+1 : facile et FC stable ; −1 : trop dur). Une sortie isolée est trop bruitée (chaleur, café, sommeil).
  */
+/**
+ * Progression gardée d'un test CP à l'autre (1/12/2026, choix de Titouan : « on se recale sur la progression avant de
+ * rajouter 5 W ») : les signaux de chaque période entre deux tests donnent un ajustement (±5 W après 2 de suite), compté
+ * en part de la CP de cette période ; la somme s'applique ensuite à ta CP actuelle. Renvoie cette part (ex. 0,02 = +2 %).
+ */
+export function partGagnee(signaux: { date: string; signal: number }[], tests: { date: string; valeur: number }[], cpActuelle: number) {
+  const t = [...tests].sort((a, b) => a.date.localeCompare(b.date))
+  const bornes = ['', ...t.map((x) => x.date)]
+  return bornes.reduce((somme, debut, i) => {
+    const fin = bornes[i + 1] ?? '9999'
+    const cp = (i === 0 ? t[0]?.valeur : t[i - 1]?.valeur) ?? cpActuelle
+    const s = signaux.filter((x) => x.date > debut && x.date <= fin && x.signal !== 0).map((x) => x.signal)
+    return somme + ajustementZ2(s) / Math.max(50, cp)
+  }, 0)
+}
+
 export function ajustementZ2(signaux: number[]) {
   let total = 0
   let precedent = 0

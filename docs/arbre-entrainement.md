@@ -677,3 +677,5 @@ Ce que l'appli fait désormais, après discussion des divergences ci-dessus [Cho
 - Home trainer : un seul jeu de zones pour l'instant (le test est fait sur home trainer) [Choix]
 - Affûtage : 70 % puis 55 % du volume habituel (−30 % puis −45 %), intensité gardée [Choix] [Étude Bosquet 2007]
 - 1er seuil : départ à 75 % de la CP (un vrai cran au-dessus de la Z2) ; après un nouveau test, les crans déjà gagnés sont gardés en part de la CP, on ne retombe pas au départ [Choix]
+- Zone 2 après un nouveau test : même règle, la progression gagnée est gardée en part de la CP, puis les +5 W reprennent [Choix]
+- Sortie longue : progressive toute la saison, plafonnée à 4 h dans sa saison fixe 2027 [Choix]
