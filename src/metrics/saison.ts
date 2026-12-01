@@ -13,9 +13,9 @@ import { decaler } from './vfc'
  *    semaine (dédiée + blocs dans la sortie longue) et 1 rappel VO2 court (Rønnestad 2014 ; Spiering 2021).
  *  - 2e seuil : tirer (2 à 4 semaines) puis allonger le maintien, 10 semaines au plus ; au-delà, une base plus longue.
  *  - Reprise seulement après un vrai arrêt, moins les semaines déjà roulées depuis (13/11/2026).
- *  - Tests CP (relus le 15/11/2026) : à la fin de la reprise (jamais en 1re semaine après un arrêt), puis à la fin du
- *    bloc qui précède chaque phase, 5 à 8 semaines d'écart ; test court avant « allonger le seuil » (il donne la nouvelle
- *    CP) ; jamais en spécifique ni en affûtage ; le test complet prend la place de la sortie longue de sa semaine.
+ *  - Tests CP (1/12/2026) : deux par prépa, à la fin de la reprise (jamais en 1re semaine après un arrêt) puis à la fin
+ *    du bloc qui précède la phase proche de ta course ; jamais en spécifique ni en affûtage ; test 3′ + 12′ à la place
+ *    de la séance dure de sa semaine. En saison, les courses servent de test.
  * Les durées exactes sont des choix d'entraîneur.
  */
 export interface EntreeSaison {
@@ -118,39 +118,31 @@ export function calculerSaison(e: EntreeSaison) {
   const jourDur = e.jourDur ?? 1
   const testsCp: string[] = []
   const testsCourts: string[] = []
+  // Le test (3′ + 12′, 1 h 15 environ) prend la place de la séance dure de sa semaine
   const ajouter = (lundi: string, court: boolean) => {
     let date = decaler(lundi, court ? jourDur : jourLong)
     if (e.aujourdhui && date < e.aujourdhui) date = decaler(date, 7)
     if (date >= lc && !(e.sansCourse && date <= decaler(lc, 6))) return
+    // Jamais en phase spécifique ni en affûtage (audit du 1/12/2026 : un test passé d'une semaine y tombait)
+    const ph = [...phases].sort((a, b) => a.debut.localeCompare(b.debut)).filter((p) => p.debut <= date).pop()?.type
+    if (ph === 'specifique' || ph === 'affutage') return
     testsCp.push(date)
     if (court) testsCourts.push(date)
   }
   // 1er test (relecture du 15/11/2026) : jamais en 1re semaine de reprise après un arrêt (CP sous-estimée) ; à la fin
   // de la reprise (2e semaine au moins), sinon dès la 1re semaine si tu roulais déjà
   const premier = d.reprise > 0 ? decaler(l0, 7 * Math.max(1, d.reprise - 1)) : l0
-  if (n >= 3) ajouter(premier, false)
-  let dernier = premier
-  // Pas de test en phase spécifique (la séance « course » de la semaine compte plus), ni en affûtage
-  for (const ph of phases.filter((p) => p.type === 'seuil-tirage' || p.type === 'seuil-maintien' || p.type === 'fin-prepa' || p.type === 'entretien' || p.type === 'base')) {
-    if (ph.debut >= lc) break
-    // Phase longue sans test depuis plus de 8 semaines : un test au milieu
-    while (semainesEntre(dernier, ph.debut) > 8) {
-      dernier = decaler(dernier, 56)
-      ajouter(dernier, false)
-    }
-    if (ph.type !== 'entretien' && ph.type !== 'base' && semainesEntre(dernier, ph.debut) >= 5) {
-      // Test à la fin du bloc d'avant (sa dernière semaine, souvent la semaine allégée : on y est frais), pas en tête de
-      // la phase, qui garde ainsi sa 1re semaine de travail. Court avant « allonger le seuil » (nouvelle CP) ou quand la
-      // phase dure moins de 4 semaines
-      const fin = decaler(ph.debut, -7)
-      ajouter(fin, ph.type === 'seuil-maintien' || d[ph.type as 'seuil-tirage' | 'fin-prepa'] < 4)
-      dernier = fin
-    }
-  }
+  if (n >= 3) ajouter(premier, true)
+  // Deux tests par prépa (1/12/2026, choix de Titouan, relu : 3 à 5 par an au plus) : le 1er, puis un à la fin du bloc qui
+  // précède la phase proche de ta course (sa nouvelle CP règle la fin de saison). Jamais en spécifique ni en affûtage.
+  // En saison, tes courses servent de test (une course ne fait jamais baisser ta CP).
+  const avantCourse = phases.find((p) => p.type === 'specifique') ?? phases.find((p) => p.type === 'affutage')
+  if (avantCourse && avantCourse.debut < lc && semainesEntre(premier, avantCourse.debut) >= 6) ajouter(decaler(avantCourse.debut, -7), true)
   // Sans course : la dernière semaine finit par un test CP complet (il mesure ce que l'hiver t'a fait gagner) ; un
   // test prévu moins de 3 semaines avant est retiré
   if (e.sansCourse && n >= 3) {
-    const final = decaler(lc, jourLong)
+    const final = decaler(lc, jourDur)
+    testsCourts.push(final)
     for (const t of testsCp.filter((x) => semainesEntre(x, final) < 3)) {
       testsCp.splice(testsCp.indexOf(t), 1)
       if (testsCourts.includes(t)) testsCourts.splice(testsCourts.indexOf(t), 1)
@@ -167,6 +159,9 @@ export function calculerSaison(e: EntreeSaison) {
     const nouveau = decaler(t, off)
     // Toujours 29 jours au moins entre deux tests
     const loin = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) >= 29 * 86_400_000
+    // Jamais déplacé dans la phase proche de la course ni dans l'affûtage (audit du 1/12/2026)
+    const phaseNouveau = [...phases].sort((a, b) => a.debut.localeCompare(b.debut)).filter((p) => p.debut <= nouveau).pop()?.type
+    if (phaseNouveau === 'specifique' || phaseNouveau === 'affutage') continue
     if (nouveau >= lc || testsCp.includes(nouveau) || (e.aujourdhui && nouveau < e.aujourdhui) || testsCp.some((x, j) => j !== i && !loin(x, nouveau))) continue
     testsCp[i] = nouveau
     if (testsCourts.includes(t)) testsCourts[testsCourts.indexOf(t)] = nouveau

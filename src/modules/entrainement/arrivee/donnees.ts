@@ -135,7 +135,7 @@ export function preparerArrivee(r: ReponsesArrivee, jour: string, testsFaits: Re
       ...(dureePrincipale ? { dureeCourseMin: dureePrincipale } : {}),
       // Tu roulais déjà : le budget de la 1re semaine part de tes kJ réels, pas de la semaine type
       ...(historique?.budgetDepart ? { budgetDepart: historique.budgetDepart } : {}),
-      saisonV2: true, saisonV3: true, saisonV4: true, saisonV6: true, saisonV7: true,
+      saisonV2: true, saisonV3: true, saisonV4: true, saisonV6: true, saisonV7: true, testsV8: true,
       ...(sansCourse ? { finCycle: r.course.date } : {}),
     },
   }
@@ -198,7 +198,7 @@ export async function historiqueRecent(jour: string, cpW: number, semaineType: R
   })
   // Semaine type estimée : Z2 à 62 % de la CP, 1 h par jour d'endurance, 1 h 40 de sortie longue, 45 min d'intensité
   const nZ2 = semaineType.filter((x) => x === 'velo-z2').length
-  const nominal = (0.62 * cpW * 60 * (60 * nZ2 + 100) + 0.8 * cpW * 60 * 45) / 1000
+  const nominal = (0.65 * cpW * 60 * (60 * nZ2 + 100) + 0.8 * cpW * 60 * 45) / 1000
   const h = lireHistorique(semaines, nominal)
   // Reprise déjà faite (13/11/2026) : dernières semaines d'affilée avec 3 sorties ou plus
   let regulieres = 0
@@ -310,6 +310,42 @@ export async function migrerSaisonV7() {
 }
 
 /**
+ * Deux tests CP par prépa (1/12/2026, choix de Titouan) : les tests passés et ceux de la semaine en cours restent ; à
+ * venir, un seul par prépa, à la fin du bloc qui précède la phase proche de ta course (ou de l'affûtage), le jour de la
+ * séance dure ; sans course, le test qui clôt le cycle. Les semaines suivantes se recalculent (pas la semaine en cours).
+ */
+export async function migrerTestsV8() {
+  const e = (await db.reglages.get('entrainement'))?.valeur as ReglagesEntrainement | undefined
+  const prog = e?.programme
+  if (!e || !prog || prog.modele !== 'chauvin' || prog.testsV8 || !prog.phases?.length) return
+  const jour = aujourdhui()
+  const lundiProchain = decalerJour(jour, 7 - ((new Date(`${jour}T12:00:00`).getDay() + 6) % 7))
+  const jourDur = Math.max(0, prog.semaineType.indexOf('velo-dur'))
+  const triees = [...prog.phases].sort((a, b) => a.debut.localeCompare(b.debut))
+  const gardes = prog.testsCp.filter((d) => d < lundiProchain)
+  const aVenir: string[] = []
+  // Seulement la prochaine prépa : après une course A, la course sert de test (une course ne baisse jamais ta CP)
+  const approche = triees.find((p, i) => p.debut >= lundiProchain && (p.type === 'specifique' || (p.type === 'affutage' && triees[i - 1]?.type !== 'specifique')))
+  if (approche) {
+    const date = decalerJour(approche.debut, -7 + jourDur)
+    // Un test déjà prévu à 2 semaines près (souvent placé dans une semaine allégée) est gardé à sa date
+    const proche = prog.testsCp.find((d) => d >= lundiProchain && Math.abs(ecartJours(d, date)) <= 14)
+    const choisi = proche ?? date
+    if (choisi >= lundiProchain && gardes.every((x) => Math.abs(ecartJours(x, choisi)) >= 29)) aVenir.push(choisi)
+  }
+  // Sans course : le test qui clôt le cycle reste
+  if (prog.finCycle) {
+    const final = prog.testsCp.filter((d) => d >= lundiProchain).sort().pop()
+    if (final && !aVenir.includes(final)) aVenir.push(final)
+  }
+  const testsCp = [...new Set([...gardes, ...aVenir])].sort()
+  const testsCourts = [...new Set([...(prog.testsCourts ?? []).filter((d) => d < lundiProchain), ...aVenir])].sort()
+  const change = testsCp.join() !== [...prog.testsCp].sort().join()
+  await enregistrer(db.reglages, { id: 'entrainement', valeur: { ...e, programme: { ...prog, testsCp, testsCourts, testsV8: true } } })
+  if (change) await (await import('../plan/programme')).recalculerSemainesAVenir()
+}
+
+/**
  * Ordre de l'entraîneur (16/11/2026) : une saison qui place de l'« entretien » à venir avant sa base (course très loin)
  * est recalculée une fois depuis cette semaine ; les semaines en trop vont à la base. Courses et tests gardés.
  */
@@ -416,7 +452,7 @@ export async function recalculerSaison(garderTests = false) {
     if (i > 0 && nouvelles[i].type !== 'affutage') nouvelles = [{ ...nouvelles[i], debut: nouvelles[0].debut }, ...nouvelles.slice(i + 1)]
   }
   const phases = [...passees, ...phasesAvecCoursesA(nouvelles, datesCoursesA(prog.competitions.map((c) => ({ ...c, niveau: niveaux.get(c.date) }))))]
-  await enregistrer(db.reglages, { id: 'entrainement', valeur: { ...e, programme: { ...prog, ...(finCycle && !a ? { finCycle } : {}), phases, ...(garderTests ? {} : { testsCp: [...prog.testsCp.filter((d) => d < lundi), ...saison.testsCp], testsCourts: [...(prog.testsCourts ?? []).filter((d) => d < lundi), ...saison.testsCourts] }), saisonV2: true, saisonV3: true, saisonV4: true, saisonV5: true, saisonV6: true, saisonV7: true } } })
+  await enregistrer(db.reglages, { id: 'entrainement', valeur: { ...e, programme: { ...prog, ...(finCycle && !a ? { finCycle } : {}), phases, ...(garderTests ? {} : { testsCp: [...prog.testsCp.filter((d) => d < lundi), ...saison.testsCp], testsCourts: [...(prog.testsCourts ?? []).filter((d) => d < lundi), ...saison.testsCourts] }), saisonV2: true, saisonV3: true, saisonV4: true, saisonV5: true, saisonV6: true, saisonV7: true, testsV8: true } } })
   const { recalculerSemainesAVenir } = await import('../plan/programme')
   await recalculerSemainesAVenir()
 }

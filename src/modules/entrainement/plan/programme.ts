@@ -7,7 +7,7 @@ import { calculEnCours, debutCalcul, finCalcul, oublierPhoto, photoInterrompue }
 import { aujourdhui, decalerJour, depuisJour, ecartJours, NOMS_JOURS, versJour } from '../../../core/dates'
 import { enregistrer, supprimer } from '../../../core/stockage'
 import {
-  ajustementZ2, departSelonHeures, PALIERS_SV1_DEDIE, meilleurLevier, pistesDeblocage, BLOCS_SV1, signalSv1, signalFcSv1, plageFcSv1, sprintsDeLaPhase, SV1_DEPART_PCT, SV1_MAX_PCT, budgetDePhase, budgetSemaine, plafondEtNominal, formatDe, NOMS_FAMILLES, plafondsReprise, projeterSaison, choisirFormat, construireIntervalles, construireTest, construireZ2, coefficientPhase, estSemaineAllegee, etatProgression, palierRaccourci, tenirDansCreneau,
+  ajustementZ2, departSelonHeures, PALIERS_SV1_DEDIE, meilleurLevier, pistesDeblocage, BLOCS_SV1, signalSv1, signalFcSv1, deriveSv1, plageFcSv1, sprintsDeLaPhase, SV1_DEPART_PCT, SV1_MAX_PCT, budgetDePhase, budgetSemaine, plafondEtNominal, formatDe, NOMS_FAMILLES, plafondsReprise, projeterSaison, choisirFormat, construireIntervalles, construireTest, construireZ2, coefficientPhase, estSemaineAllegee, etatProgression, palierRaccourci, tenirDansCreneau,
   construireCycloMontees, construireLongueCotes, construireSimulationLigne, construireSimulationXco, construireSpeciales, construireTerrain, cotesDe, minutesPourKj, NOMS_DISCIPLINES, NOMS_PHASES, deuxIntensitesPossibles, formatsPour, hausseBudget, heuresDe, jourDeuxiemeIntensite, niveauDuProfil, palierPossible, phaseDe, placer, retourDeCoupure, semainesChamboulees, type BilanSemaine, type Famille, type HistoIntensite,
   cibleSortieLongue, dureeLongueVisee, type SeanceConstruite, type TypePhase,
   construireCourse, construireDepartsXco, construireOuverture, construireSv1Dediee, specifiqueCols, testProcheCourse, delaiApresCourse, dureeDeCourse, epreuveDe, facteursVitesse, type CourseReference, niveauxCourses, procheCourse,
@@ -90,7 +90,7 @@ export const lireMeta = async (lundi: string) => (await db.reglages.get(cleSemai
 
 async function lireReglages() {
   const r = (await db.reglages.get('entrainement'))?.valeur as Partial<ReglagesEntrainement> | undefined
-  // W' utilisé seulement s'il vient d'un test complet 12-7-3 et pas du tout premier test CP (Triska 2017, Karsten 2014)
+  // W' utilisé seulement s'il vient d'un test complet (3′ + 12′ depuis le 1/12/2026, 12-7-3 avant) et pas du tout premier test CP (Triska 2017, Karsten 2014)
   const wPrimeKj = r?.wPrimeComplet && (r.tests ?? []).filter((t) => t.type === 'cp').length >= 2 ? r.wPrimeKj : undefined
   // CP absente ou absurde (0, effacée) : valeur par défaut, sinon des séances de « NaN min » (audit du 14/11/2026)
   return { cpW: r?.cpW && r.cpW >= 50 ? r.cpW : CP_DEFAUT, wPrimeKj, zones: r?.zonesVelo, tests: r?.tests ?? [], programme: programmeDe(r?.programme) }
@@ -133,12 +133,13 @@ async function histoIntensite(): Promise<HistoIntensite[]> {
 
 /**
  * Puissance Z2 actuelle : point de départ (réglage, sinon 62 % de la CP), puis ±5 W selon les sorties Z2
- * du programme depuis le dernier test CP : découplage < 5 % et RPE ≤ 3 → +5 W ; découplage > 5 % ou RPE > 3 → −5 W.
+ * du programme depuis le dernier test CP : découplage < 5 % et RPE ≤ 3 → +5 W ; RPE 4 → rien ; découplage > 5 % ou RPE > 4 → −5 W (01/12/2026).
  * Toujours bornée par ta zone 2.
  */
 export async function z2Actuel() {
   const r = await lireReglages()
-  const depart = r.programme.z2W ?? arrondi5(r.cpW * 0.62)
+  // 01/12/2026 (choix de Titouan, relu : CPA 65-70 % de la CP, pas d'étude qui fixe le %) : départ à 65 % de la CP
+  const depart = r.programme.z2W ?? arrondi5(r.cpW * 0.65)
   const dernierTest = r.tests.filter((t) => t.type === 'cp').map((t) => t.date).sort().pop() ?? ''
   const z2Ids = new Set((await db.prevues.toArray()).filter((p) => !p.realiseDifferent && ((p.velo?.famille === 'z2' && p.velo.formatId !== 'ouverture' && p.velo.formatId !== 'sv1-dedie') || p.velo?.famille === 'z2-long')).map((p) => p.id))
   const seances = (await db.seances.where('date').above(dernierTest).toArray()).filter((s) => s.prevueId && z2Ids.has(s.prevueId))
@@ -148,8 +149,9 @@ export async function z2Actuel() {
     // Même dérive que la carte du jour : entre les blocs au 1er seuil, ou sur la partie Z2 seule (23/11/2026)
     const d = deriveSeance(s)?.valeur
     if (d === undefined || s.rpe === undefined || s.sansCeinture) return []
+    // RPE 3 ou moins et cœur stable : +1 ; RPE 4 : on ne touche pas (c'est la zone 2) ; RPE au-dessus de 4 ou dérive : −1
+    if (d > 5 || s.rpe > 4) return [-1]
     if (d < 5 && s.rpe <= 3) return [1]
-    if (d > 5 || s.rpe > 3) return [-1]
     return []
   })
   const ajustement = ajustementZ2(signaux)
@@ -161,8 +163,9 @@ export async function z2Actuel() {
 
 /**
  * 1er seuil (blocs de la sortie longue) : 70 % de la CP au départ, puis les watts suivent le cœur (relecture du
- * 9/11/2026) : FC moyenne des blocs sous la plage visée → +5 W, au-dessus → −5 W, après 2 sorties de suite
- * (signalFcSv1), entre la Z2 + 5 W et 85 % de la CP. Sorties d'avant la plage de FC : découplage (signalSv1).
+ * 9/11/2026) : FC moyenne des blocs sous la plage visée (ta FC du 1er seuil), effort ≤ 5/10 et dérive < 4 % → +5 W,
+ * FC au-dessus, effort ≥ 7/10 ou dérive > 5 % → −5 W, après 2 sorties de suite (signalFcSv1), entre la Z2 + 5 W et
+ * 85 % de la CP. Sorties d'avant la plage de FC : découplage (signalSv1).
  * Palier des blocs (sorties longues seulement, 7 crans : 2 × 15 → 2 × 40) : découplage < 4 % et effort ≤ 6/10 = un cran
  * de plus, neutre = même palier, découplage > 5 % ou effort ≥ 7/10 = un cran de moins.
  * `nFaites` : sorties longues au 1er seuil faites (cycle de la plage de FC, plageFcSv1).
@@ -176,7 +179,7 @@ export async function sv1Actuel(z2W: number) {
   const signal = (s: Seance) => signalSv1(blocs(s), s.rpe)
   const signalW = (s: Seance) => {
     const plage = prevues.get(s.prevueId!)?.velo?.fcSv1
-    return plage ? signalFcSv1(blocs(s).map((b) => b.fc), plage) : signal(s)
+    return plage ? signalFcSv1(blocs(s).map((b) => b.fc), plage, { rpe: s.rpe, derive: deriveSv1(blocs(s)) }) : signal(s)
   }
   const signaux = seances.filter((s) => s.date > dernierTest).map(signalW).filter((x) => x !== 0)
   const w = Math.min(arrondi5(r.cpW * SV1_MAX_PCT), Math.max(z2W + 5, arrondi5(r.cpW * SV1_DEPART_PCT) + ajustementZ2(signaux)))
@@ -507,8 +510,11 @@ async function genererSemaineVeloBrute(lundi: string) {
       await enregistrer(db.reglages, { id: 'entrainement', valeur: { ...reglagesE, cpW: estimee, programme: { ...reglagesE.programme, testsCp: autres }, tests: [...(reglagesE.tests ?? []), { date: jour, type: 'cp', valeur: estimee }] } })
       phrasesTest.push(`Test CP du ${nomJour(ancien)} remplacé par ta course : tes meilleurs efforts donnent une CP de ${estimee} W.`)
     } else {
-      const nouvelle = decalerJour(ancien, 7)
-      const garde = !testProcheCourse(nouvelle, coursesDurees) && !autres.includes(nouvelle)
+      // Une semaine plus tard, ou plus tôt si elle tombe en phase spécifique ou en affûtage (audit du 1/12/2026 : jamais
+      // de test près de ta course, la séance « course » compte plus)
+      const possible = (d: string) => d > jour && !testProcheCourse(d, coursesDurees) && !autres.includes(d) && !['specifique', 'affutage'].includes(phaseDe(lundiDe(d), prog.phases).phase.type)
+      const nouvelle = [decalerJour(ancien, 7), decalerJour(ancien, -7)].find(possible) ?? decalerJour(ancien, 7)
+      const garde = possible(nouvelle)
       await enregistrer(db.reglages, { id: 'entrainement', valeur: { ...reglagesE, programme: { ...reglagesE.programme, testsCp: [...autres, ...(garde ? [nouvelle] : [])].sort(), ...(reglagesE.programme.testsCourts?.includes(ancien) && garde ? { testsCourts: [...reglagesE.programme.testsCourts.filter((x) => x !== ancien), nouvelle] } : {}) } } })
       phrasesTest.push(`Test CP du ${nomJour(ancien)} trop près d'une course : ${garde ? `décalé au ${nomJour(nouvelle)}` : 'retiré cette fois'}.`)
     }
@@ -559,7 +565,7 @@ async function genererSemaineVeloBrute(lundi: string) {
   const dureFaite = veloSemaine.filter((p) => p.statut === 'faite' && estIntensiteSemaine(p))
   const deuxiemeAPlacer = !retourArret && intensiteFaite && dureFaite.length === 1 && !dateTest && !courseSecondaire
     && !['reprise', 'base', 'recuperation'].includes(phase.type) && !allegee
-    && deuxIntensitesPossibles(niveau, roles.filter((x) => x.startsWith('velo')).length)
+    && deuxIntensitesPossibles(niveau, roles.filter((x) => x.startsWith('velo')).length, heuresSemaine ? heures : undefined)
   // 26/11/2026 (demande de Titouan) : jamais plus de sorties que de jours vélo dans ta semaine type ; les séances déjà là
   // (faites, déplacées, rattrapées, manquées) comptent, une séance qui n'a plus de place saute (on ne rattrape pas)
   // (une séance manquée n'occupe pas de jour : seules comptent les faites et celles encore à faire)
@@ -642,7 +648,8 @@ async function genererSemaineVeloBrute(lundi: string) {
       if (choix.famille === 'sprints' && heures[1] <= 4) choix = { ...choix, famille: 'vo2-longs', format: formatsPour('vo2-longs', discipline)[0] }
       const etat = etatProgression(histo, datesTests(r.tests))[choix.famille]
       const impose = 'palierImpose' in choix ? choix.palierImpose : undefined
-      const vise = impose ?? (allegee ? Math.max(0, etat.palier - 1) : etat.palier)
+      // Semaine allégée (01/12/2026, choix de Titouan) : la seule séance dure de la semaine, au palier normal
+      const vise = impose ?? etat.palier
       const palierBrut = palierPossible(choix.format, vise, maxDuJour(placement.intensite))
       // Affûtage : mêmes watts, environ moitié moins de répétitions (Bosquet 2007 : intensité gardée)
       const affutage = phase.type === 'affutage'
@@ -710,7 +717,7 @@ async function genererSemaineVeloBrute(lundi: string) {
   // (19/11/2026 : avant, elle n'existait que si la 1re était encore à placer, et disparaissait au recalcul du mercredi)
   const premiereDure = intensite && placement.intensite && placement.intensite !== dateTest ? intensite.velo
     : !placement.intensite && !dateTest && dureFaite.length === 1 ? dureFaite[0].velo : undefined
-  if (premiereDure && deuxIntensitesPossibles(niveau, joursVelo)
+  if (premiereDure && deuxIntensitesPossibles(niveau, joursVelo, heuresSemaine ? heures : undefined)
     && phase.type !== 'reprise' && phase.type !== 'base' && !allegee && !courseDure.length && !longueCourseChoisie && !coursesSemaine.length) {
     const dures = [...(placement.intensite ? [placement.intensite] : []), ...occupations.filter((o) => o.dure).map((o) => o.date), ...(cotes && placement.long ? [placement.long] : [])]
     const jour2 = jourDeuxiemeIntensite(placement.z2.filter((d) => !procheCourse(d, competitions, delaiCourse)), dures, placement.z2.filter((d) => roles[semaine.indexOf(d)] === 'velo-dur'))
@@ -861,9 +868,9 @@ async function genererSemaineVeloBrute(lundi: string) {
     // Toute séance au 1er seuil encore là (faite, manquée, ou déplacée à la main, gardée par le recalcul) : pas une 2e
     // (24/11/2026 : une séance déplacée au jeudi n'était pas vue, le recalcul en ajoutait une le mercredi)
     .some((p) => p.sport === 'velo' && p.statut !== 'abandonnee' && !idsRattrapees.has(p.id) && p.titre.startsWith('Cycle 1er seuil'))
-  // Semaine allégée (19/11/2026, choix de Titouan) : la séance au 1er seuil reste, un cran en dessous (volume en baisse,
-  // intensité gardée)
-  const jourSv1 = phase.type === 'base' && !sansBlocs && enduranceSemaine >= 2 && placement.z2.length >= 1 && !sv1DejaFaite
+  // Semaine allégée (01/12/2026, choix de Titouan) : une seule séance dure, le reste en Z2 : pas de séance dédiée au
+  // 1er seuil ni de rappel (avant : la séance au 1er seuil restait, un cran en dessous)
+  const jourSv1 = phase.type === 'base' && !allegee && !sansBlocs && enduranceSemaine >= 2 && placement.z2.length >= 1 && !sv1DejaFaite
     ? [...placement.z2].reverse().find((d) => d !== terrain && loinDesIntensifs(d)) ?? [...placement.z2].reverse().find((d) => d !== terrain && !lendemains.has(d)) ?? placement.z2.find((d) => d !== terrain)
     : undefined
   const jourSprints = placement.z2.find((d) => d !== terrain && d !== jourSv1 && !lendemains.has(d)) ?? placement.z2.find((d) => d !== terrain && d !== jourSv1)
@@ -975,7 +982,7 @@ async function genererSemaineVeloBrute(lundi: string) {
     if (d === jourSv1 && seanceSv1) liste.push([d, seanceSv1])
     else if (d === terrain && discipline !== 'route') liste.push([d, construireTerrain(discipline, min, z2W, nTerrain, kjParMinTech)])
     else if (d === jourSprints) liste.push([d, construireZ2(min, z2W, sprints, { longue: false, espacementSec: sprints.espacementSec })])
-    else liste.push([d, construireZ2(min, z2W, undefined, lendemains.has(d) && rappel && !sansBlocs ? { sv1: { w: sv1.w, reps: 2, min: 10, fc: fcSv1 } } : {})])
+    else liste.push([d, construireZ2(min, z2W, undefined, lendemains.has(d) && rappel && !sansBlocs && !allegee ? { sv1: { w: sv1.w, reps: 2, min: 10, fc: fcSv1 } } : {})])
   })
   return liste
   }
@@ -1019,7 +1026,8 @@ async function genererSemaineVeloBrute(lundi: string) {
   const veilleCourse = (d: string) => prog.competitions.some((x) => x.date === decalerJour(d, 1) && ['xco', 'xcc', 'en-ligne'].includes(x.epreuve ?? epreuveDe(discipline, typeCourse)))
   for (const [date, s] of aCreer) {
     if (veilleCourse(date)) s.detail = `${s.detail}\nDemain, ta course : échauffement de 15' progressif, 5-6' à 90-100 % de ta CP, puis au moins 10' faciles avant le départ.`
-    s.velo.allegee = s.velo.allegee || allegee
+    // La séance dure d'une semaine allégée est au palier normal : sa réussite fait progresser (01/12/2026)
+    s.velo.allegee = s.velo.allegee || (allegee && !(INTENSITES as string[]).includes(s.velo.famille))
     await enregistrer(db.prevues, {
       id: await idAuto(date, 'velo'), date, sport: 'velo', titre: s.titre, detail: genoux && s.detail ? `${s.detail}\n${NOTE_GENOUX}` : s.detail, dureeMin: s.dureeMin, kjPrevu: s.kj,
       statut: 'prevue', origine: 'auto', velo: s.velo, ...champsVelo(s),

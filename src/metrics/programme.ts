@@ -383,10 +383,12 @@ export function construireIntervalles(f: Format, palier: number | Palier, cpW: n
  * 4 min entre deux, la phosphocréatine est revenue à ~90 % en 3 min, Dawson 1997 ; progression = choix d'entraîneur,
  * l'essai sur cyclistes a testé des sprints de 30 s, Almquist 2020).
  */
+// 01/12/2026 (choix de Titouan, relu : récupération complète en quelques minutes, Dawson 1997 ; nombre = choix
+// d'entraîneur) : de 6 × 8 s à 10 × 10 s, autant que la sortie le permet, 4 min entre deux
 export const SPRINTS = [
-  { n: 4, sec: 7 }, { n: 6, sec: 7 }, { n: 8, sec: 7 },
+  { n: 6, sec: 8 }, { n: 8, sec: 8 }, { n: 8, sec: 10 }, { n: 10, sec: 10 },
 ]
-/** Au moins 4 sprints courts : sinon pas de sprints dans cette sortie */
+/** Au moins 4 sprints courts : sinon pas de sprints dans cette sortie (une sortie courte en a moins que prévu) */
 export const SPRINTS_MIN = 4
 
 /** Montées de la sortie longue en côtes (marathon VTT) : plus nombreuses puis plus longues d'une sortie à l'autre. */
@@ -730,8 +732,10 @@ export function construireSpeciales(palier: number, cpW: number): SeanceConstrui
  * sur la dose ; 2 h à 90 % du 1er seuil sont tenables par des cyclistes entraînés, Stevenson 2022 ; paliers = choix
  * d'entraîneur). Au plus 60 % de la sortie (PART_MAX_SV1), après 20 min de Z2, 10 min de Z2 après.
  */
+// 01/12/2026 (choix de Titouan, relu) : blocs de 10 à 25 min (entre Methodic, 10-30 min, et CPA, 10-20 min), le temps
+// total monte à chaque palier : 30 → 45 → 50 → 60 → 75 → 80 min (avant : jusqu'à 2 × 40)
 export const BLOCS_SV1: { reps: number; min: number }[] = [
-  { reps: 2, min: 15 }, { reps: 3, min: 15 }, { reps: 2, min: 25 }, { reps: 3, min: 20 }, { reps: 2, min: 30 }, { reps: 3, min: 25 }, { reps: 2, min: 40 },
+  { reps: 2, min: 15 }, { reps: 3, min: 15 }, { reps: 2, min: 25 }, { reps: 3, min: 20 }, { reps: 3, min: 25 }, { reps: 4, min: 20 },
 ]
 export const PART_MAX_SV1 = 0.6
 
@@ -780,15 +784,15 @@ const RECUP_SV1_MIN = 5
  */
 export function construireZ2(duree: number, z2W: number, sprints?: { n: number; sec: number }, o: { longue?: boolean; sv1?: { w: number; reps: number; min: number; repli?: { reps: number; min: number }[]; fc?: [number, number] }; espacementSec?: number } = {}): SeanceConstruite {
   const dureeMin = Math.round(duree)
-  // Un maximum de Z2 (23/11/2026, demande de Titouan : sur 20-30 min, 10′ de mise en route en Z1 ne laissaient que 5′ de
-  // Z2) : 5′ de mise en route jusqu'à 45 min de séance, 10′ au-delà, au bas de la Z2 (90 % de tes watts Z2) ; 5′ de
-  // retour au calme ; tout le reste en Z2
-  const ech = (dureeMin <= 45 ? 5 : 10) * 60
+  // Un maximum de Z2 (01/12/2026, choix de Titouan, relu : le retour au calme change peu le lendemain, Van Hooren & Peake
+  // 2018) : 5′ de mise en route au bas de la Z2 (90 % de tes watts Z2), 3′ de retour au calme, tout le reste en Z2
+  const ech = 5 * 60
+  const RETOUR = 180
   const wEch = arrondi5(z2W * 0.9)
   const fin = dureeMin * 60
-  const z2 = (debutSec: number, dureeSec: number, libelle = 'Z2 régulière : RPE ≤ 3, tu peux parler en phrases'): Etape => ({ debutSec, dureeSec, libelle, w: z2W, ...plage(z2W, 'z2') })
+  const z2 = (debutSec: number, dureeSec: number, libelle = 'Z2 régulière : RPE 3-4, tu peux parler en phrases'): Etape => ({ debutSec, dureeSec, libelle, w: z2W, ...plage(z2W, 'z2') })
   const etapes: Etape[] = [{ debutSec: 0, dureeSec: ech, libelle: 'Mise en route progressive', w: wEch }]
-  const corpsFin = fin - 300
+  const corpsFin = fin - RETOUR
   // Sans précision, une sortie avec sprints est la sortie longue (comportement d'origine)
   const longue = o.longue ?? !!sprints
   let titre = longue ? 'Z2 longue' : 'Endurance Z2'
@@ -858,33 +862,35 @@ export function construireZ2(duree: number, z2W: number, sprints?: { n: number; 
     titre = `${titre} + ${minutes.length} sprints${sec >= 30 ? ` de ${sec}"` : ''}`
     detailPlus = ` · ${minutes.length} sprints de ${sec}"`
     kjPlus = (minutes.length * sec * z2W * 2.5) / 1000
-  } else if (!longue && !sprints && dureeMin > 45) {
-    // Z2 découpée : 8 min de Z2, 2 min plus faciles (monotonie sur home trainer ; choix d'entraîneur), dès 46 min et
-    // au bas de ta Z2 (23/11/2026, choix de Titouan : avant, seulement dès 90 min, et ces 2 min tombaient en Z1)
+  } else if (!sprints && dureeMin > 30) {
+    // Z2 découpée (01/12/2026, choix de Titouan : au-delà de 30 min, 9′ de Z2 + 1′ de Z1 pour casser la monotonie en
+    // gardant un maximum de Z2 ; choix d'entraîneur, Methodic Cycling ; aucune étude) ; 30 min ou moins : Z2 continue
     const n = Math.floor((corpsFin - ech) / 600)
-    const wFacile = arrondi5(z2W * 0.9)
+    const wFacile = arrondi5(z2W * 0.75)
     etapes.push({
-      debutSec: ech, dureeSec: n * 600, w: z2W, libelle: `${n} × (8' Z2 + 2' plus facile) : casse la monotonie`,
-      repetition: { fois: n, etapes: [{ dureeSec: 480, libelle: 'Z2', w: z2W, ...plage(z2W, 'z2') }, { dureeSec: 120, libelle: 'Plus facile', w: wFacile }] },
+      debutSec: ech, dureeSec: n * 600, w: z2W, libelle: `${n} × (9' Z2 + 1' Z1) : casse la monotonie`,
+      repetition: { fois: n, etapes: [{ dureeSec: 540, libelle: 'Z2', w: z2W, ...plage(z2W, 'z2') }, { dureeSec: 60, libelle: 'Z1 (souple)', w: wFacile }] },
     })
     if (corpsFin - ech - n * 600 > 0) etapes.push(z2(ech + n * 600, corpsFin - ech - n * 600, 'Z2 régulière'))
-    kjPlus = -(n * 120 * (z2W - wFacile)) / 1000
+    kjPlus = -(n * 60 * (z2W - wFacile)) / 1000
   } else etapes.push(z2(ech, corpsFin - ech))
-  etapes.push({ debutSec: corpsFin, dureeSec: 300, libelle: 'Retour au calme', w: wEch })
-  const kj = (ech * wEch + (fin - ech - 300) * z2W + 300 * wEch) / 1000 + kjPlus
+  etapes.push({ debutSec: corpsFin, dureeSec: RETOUR, libelle: 'Retour au calme', w: wEch })
+  const kj = (ech * wEch + (fin - ech - RETOUR) * z2W + RETOUR * wEch) / 1000 + kjPlus
   return {
     titre,
-    detail: `${ech / 60}' progressif puis Z2 à ${z2W} W (RPE ≤ 3)${detailPlus}`,
+    detail: `${ech / 60}' progressif puis Z2 à ${z2W} W (RPE 3-4)${detailPlus}`,
     dureeMin, kj: Math.round(kj),
     velo: { famille: longue ? 'z2-long' : 'z2', cibleW: z2W, etapes, ...(sv1 ? { sv1W: sv1.w, blocsSv1: sv1.reps, ...(fcSv1 ? { fcSv1 } : {}) } : {}) },
   }
 }
 
 /**
- * Test CP (Karsten et al. 2015 : efforts à fond de 12, 7 et 3 min, 30 min de récupération entre les efforts).
- * Version courte : seulement 3' et 12' (2 points suffisent au modèle de CP, un peu moins précis).
+ * Test CP le même jour (1/12/2026, choix de Titouan, relu) : 3′ à fond, 30′ très facile, 12′ à fond. Le 3′ d'abord : il
+ * fatigue moins le 12′ que l'inverse ; 30′ de récupération entre les efforts (Karsten 2015). Deux points suffisent au
+ * modèle de CP, à environ 4 % près (Karsten 2014 : un test sur route garde une CP juste, le W′ moins). Le 7′ est retiré.
+ * `court` n'est plus utilisé (gardé pour les anciennes saisons).
  */
-export function construireTest(cpW: number, court = false): SeanceConstruite {
+export function construireTest(cpW: number, _court = false): SeanceConstruite {
   const facile = arrondi5(cpW * 0.45)
   const etapes: Etape[] = []
   let h = 0
@@ -897,15 +903,15 @@ export function construireTest(cpW: number, court = false): SeanceConstruite {
   ajouter(240, 'Facile', facile)
   ajouter(60, "Éveil : 1' soutenu", arrondi5(cpW * 1.1))
   ajouter(240, 'Facile', facile)
-  const efforts = court ? [3, 12] : [12, 7, 3]
+  const efforts = [3, 12]
   efforts.forEach((m, i) => {
-    ajouter(m * 60, `EFFORT ${m}' À FOND : ${m >= 7 ? 'départ prudent, régulier, finis fort' : 'tout donner, régulier'}`)
+    ajouter(m * 60, `EFFORT ${m}' À FOND : ${m >= 12 ? 'départ prudent, régulier, finis fort' : 'tout donner, régulier'}`)
     ajouter(i < efforts.length - 1 ? 1800 : 600, i < efforts.length - 1 ? 'Récupération très facile (30\' : indispensable pour un test juste)' : 'Retour au calme', facile)
   })
   const travail = efforts.reduce((a, m) => a + m * 60 * cpW * (m >= 12 ? 1.02 : m >= 7 ? 1.1 : 1.25), 0)
   return {
-    titre: court ? "Test CP court 3' + 12'" : 'Test CP complet 12-7-3',
-    detail: `Note la puissance moyenne de chaque effort, puis Réglages → Vélo → Calculer depuis mon test${court ? " (remplis 3' et 12')" : ''} : zones et watts recalés.`,
+    titre: "Test CP 3' + 12'",
+    detail: "Note la puissance moyenne de chaque effort, puis Réglages → Vélo → Calculer depuis mon test : zones et watts recalés.",
     dureeMin: Math.round(h / 60),
     kj: Math.round((1200 * cpW * 0.6 + travail + (h - 1200 - efforts.reduce((a, m) => a + m * 60, 0)) * cpW * 0.45) / 1000),
     velo: { famille: 'test', etapes },
@@ -1558,7 +1564,10 @@ export const hausseBudget = (niveau: Niveau) => (niveau === 'debutant' ? 0.05 : 
  * Avec 3 jours (ou en débutant), 1 seule : la sortie longue avec ses blocs au 1er seuil fait le reste.
  * Toujours 48 h entre deux séances dures (Stanley 2013), et 2 séances dures au total course à pied comprise.
  */
-export const deuxIntensitesPossibles = (niveau: Niveau, joursVelo: number) => niveau !== 'debutant' && joursVelo >= 4
+// 01/12/2026 (choix de Titouan, relu : CPA, 1 séance dure pour ~6 h ; choix d'entraîneur) : aussi 5 h par semaine ou plus
+// (milieu de ta tranche d'heures ; sans tranche, on ne bloque pas)
+export const deuxIntensitesPossibles = (niveau: Niveau, joursVelo: number, heures?: [number, number]) =>
+  niveau !== 'debutant' && joursVelo >= 4 && (!heures || (heures[0] + heures[1]) / 2 >= 5)
 
 /**
  * Jour de la 2e intensité vélo : la sortie Z2 la plus éloignée des séances dures, à au moins 2 jours de chacune
@@ -1616,24 +1625,39 @@ export const SV1_MAX_PCT = 0.85
 
 /**
  * Plage de FC des blocs au 1er seuil (relecture du 9/11/2026 ; repères d'entraîneurs, Méthodic Cycling) : le 1er seuil
- * est personnel, un % fixe le vise mal (Meixner 2025), donc les watts suivent le cœur. Cible en % de la FC max selon
- * le nombre de sorties au 1er seuil déjà faites (cycle de 4 : 78 → 80 → 81 → 82 %, débutant 76 → 78 %), plafonnée à
- * ta FC du 1er seuil + 3 bpm ; la plage va de 2 points de FC max sous la cible jusqu'à la cible. Choix d'entraîneur.
+ * est personnel, un % fixe le vise mal (Meixner 2025), donc les watts suivent le cœur. Depuis le 1/12/2026 (choix de
+ * Titouan : la plage en % de FC max était trop haute pour lui), la plage part de TA FC du 1er seuil, calée sur tes
+ * sorties stables (calageFc) : de 5 bpm sous elle jusqu'à elle. Sans FC calée : repli en % de la FC max (cycle de 4 :
+ * 78 → 80 → 81 → 82 %, débutant 76 → 78 %), la plage va de 2 points de FC max sous la cible jusqu'à la cible.
  */
 export const CIBLES_FC_SV1 = { confirme: [78, 80, 81, 82], debutant: [76, 77, 78, 78] } as const
 export function plageFcSv1(o: { fcMax: number; fcSeuil1?: number; nFaites: number; debutant?: boolean }): [number, number] {
+  if (o.fcSeuil1) return [o.fcSeuil1 - 5, o.fcSeuil1]
   const t = o.debutant ? CIBLES_FC_SV1.debutant : CIBLES_FC_SV1.confirme
   const pct = t[Math.min(o.nFaites, t.length - 1)]
-  let max = Math.round((o.fcMax * pct) / 100)
-  if (o.fcSeuil1) max = Math.min(max, o.fcSeuil1 + 3)
+  const max = Math.round((o.fcMax * pct) / 100)
   return [max - Math.round(o.fcMax * 0.02), max]
 }
 
-/** Watts au 1er seuil pilotés par le cœur : FC moyenne des blocs sous la plage → +1, au-dessus → −1 (±5 W après 2 de suite). */
-export function signalFcSv1(fcBlocs: number[], plage: [number, number]) {
+/**
+ * Watts au 1er seuil pilotés par le cœur (±5 W après 2 sorties de suite). 1/12/2026 (choix de Titouan, relu) : +1
+ * seulement si tout va dans le même sens : FC moyenne des blocs sous la plage, effort ≤ 5/10 (tu parles encore en
+ * phrases) et dérive < 4 % ; −1 si la FC passe au-dessus de la plage, effort ≥ 7/10 ou dérive > 5 % ; sinon 0.
+ */
+export function signalFcSv1(fcBlocs: number[], plage: [number, number], o: { rpe?: number; derive?: number } = {}) {
   if (!fcBlocs.length) return 0
   const fc = fcBlocs.reduce((a, b) => a + b, 0) / fcBlocs.length
-  return fc > plage[1] ? -1 : fc < plage[0] ? 1 : 0
+  if (fc > plage[1] || (o.rpe !== undefined && o.rpe >= 7) || (o.derive !== undefined && o.derive > 5)) return -1
+  if (fc < plage[0] && (o.rpe === undefined || o.rpe <= 5) && (o.derive === undefined || o.derive < 4)) return 1
+  return 0
+}
+
+/** Découplage des blocs au 1er seuil (%) : baisse du rapport watts / FC du 1er au dernier bloc (FC seule sans watts). */
+export function deriveSv1(blocs: { fc: number; w?: number }[]) {
+  if (blocs.length < 2) return undefined
+  const [a, z] = [blocs[0], blocs[blocs.length - 1]]
+  const avecWatts = !!a.w && !!z.w && Math.abs(z.w - a.w) / a.w >= 0.03
+  return avecWatts ? ((a.w! / a.fc - z.w! / z.fc) / (a.w! / a.fc)) * 100 : ((z.fc - a.fc) / a.fc) * 100
 }
 
 /**
@@ -1643,10 +1667,8 @@ export function signalFcSv1(fcBlocs: number[], plage: [number, number]) {
  * vrai signal d'endurance (Rothschild 2025) et n'est pas excusée après 2 h (Stevenson 2022).
  */
 export function signalSv1(blocs: { fc: number; w?: number }[], rpe?: number) {
-  if (blocs.length < 2) return 0
-  const [a, z] = [blocs[0], blocs[blocs.length - 1]]
-  const avecWatts = !!a.w && !!z.w && Math.abs(z.w - a.w) / a.w >= 0.03
-  const derive = avecWatts ? ((a.w! / a.fc - z.w! / z.fc) / (a.w! / a.fc)) * 100 : ((z.fc - a.fc) / a.fc) * 100
+  const derive = deriveSv1(blocs)
+  if (derive === undefined) return 0
   if (derive > 5 || (rpe !== undefined && rpe >= 7)) return -1
   if (derive < 4 && (rpe === undefined || rpe <= 6)) return 1
   return 0
@@ -1727,7 +1749,7 @@ export function projeterSaison(o: {
     precedenteAllegee = allegee || coef !== undefined
 
     let intensite: string
-    if (test) intensite = o.testsCourts?.includes(test) ? "Test CP court 3' + 12'" : 'Test CP complet 12-7-3'
+    if (test) intensite = "Test CP 3' + 12'"
     else if (phase.type === 'recuperation') intensite = 'Pas d’intensité (récupération)'
     else if (phase.type === 'reprise' && o.repriseSansIntensite) intensite = 'Base d’endurance (pas d’intensité)'
     else {
@@ -2076,8 +2098,10 @@ export function testProcheCourse(d: string, courses: { date: string; dureeMin: n
  * les premiers tiennent dans un créneau d'environ 1 h 10 : avant, 4 × 15 ne rentrait pas dans 1 h et la séance restait
  * à 4 × 10 des semaines durant. Les watts suivent la FC (±5 W après 2 sorties de suite). Choix d'entraîneur.
  */
+// 01/12/2026 (choix de Titouan, relu) : blocs de 10 à 25 min, temps total en hausse : 40 → 45 → 60 → 60 → 75 → 80 min
+// (avant : jusqu'à 1 × 60) ; à 60 min, 3 × 20 vient après 4 × 15 (blocs plus longs)
 export const PALIERS_SV1_DEDIE: { reps: number; min: number }[] = [
-  { reps: 4, min: 10 }, { reps: 3, min: 15 }, { reps: 2, min: 25 }, { reps: 3, min: 20 }, { reps: 2, min: 30 }, { reps: 1, min: 60 },
+  { reps: 4, min: 10 }, { reps: 3, min: 15 }, { reps: 4, min: 15 }, { reps: 3, min: 20 }, { reps: 3, min: 25 }, { reps: 4, min: 20 },
 ]
 const recupSv1Dedie = (min: number) => (min >= 20 ? 4 : 3)
 export const dureeSv1Dediee = (p: { reps: number; min: number }) => 10 + p.reps * p.min + (p.reps - 1) * recupSv1Dedie(p.min) + 5

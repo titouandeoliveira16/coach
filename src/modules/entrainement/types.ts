@@ -121,6 +121,8 @@ export interface ReglagesProgramme {
   finCycle?: string
   /** Saison sans course recalculée une fois vers un test de début de saison (16/11/2026) */
   saisonV7?: boolean
+  /** Tests CP ramenés à deux par prépa (1/12/2026) */
+  testsV8?: boolean
   /** Puissance Z2 de départ (W) : ajustée ensuite automatiquement */
   z2W?: number
   /** Saison calculée depuis la course (forme Chauvin) : reprise sans intensité ; absent = saison écrite à la main */

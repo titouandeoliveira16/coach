@@ -116,7 +116,9 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
   const maladie = a?.signal.alertes.some((x) => x.code === 'malade')
   // Reprise après au moins 3 jours malade : pas d'intensité pendant 3 jours
   const reprise = useLiveQuery(() => repriseApresMaladie(jour), [jour])
-  const rougeFatigue = ((a?.signal.couleur === 'rouge' && !maladie) || !!reprise) && !decision?.force
+  // Feu rouge de fatigue (01/12/2026, choix de Titouan) : l'intensité n'est plus reportée, on ne la rattrape pas ;
+  // seule la reprise après au moins 3 jours malade décale encore la séance dure
+  const rougeFatigue = !!reprise && !decision?.force
   const aReporter = prevues?.find((p) => p.statut === 'prevue' && p.sport === 'velo' && (estIntensite(p) || p.velo?.famille === 'test'))
   // Jour orange et test CP prévu (26/11/2026) : le test est reporté aussi (il faut être frais pour qu'il soit juste) ;
   // avant, le texte disait « reporte le test » mais rien ne le déplaçait
@@ -135,7 +137,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
   const muscu = aFaire.find((p) => p.muscu)
   const autres = aFaire.filter((p) => !p.muscu)
   const prevue = autres.find((p) => p.intensite !== 'basse') ?? autres[0] ?? muscu
-  const adaptation = prevue ? adapterDuJour(prevue, signal.couleur) : undefined
+  const adaptation = prevue ? adapterDuJour(prevue, signal.couleur, !!maladie) : undefined
   const malade = indispo?.raison === 'Malade' || indispo?.raison === 'Douleur / blessure'
   const troisJours = [signal, ...a.signauxPrecedents].every((s) => s.couleur !== 'vert' && s.alertes.some((x) => x.code === 'malade'))
 
@@ -148,7 +150,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
   const pourquoiCourt = enAlerte.map((x) => x.texte.replace(/\s*\(.*?\)/g, '').replace(/^./, (c) => c.toLowerCase())).join(', ')
   const regle = signal.couleur === 'orange'
     ? 'Règle : 1 signal en alerte = séance raccourcie, mêmes watts (une série ou un tiers des répétitions en moins). Si tu te sens très bien, tu peux garder la séance complète.'
-    : 'Règle : 2 signaux en alerte ou plus (ou malade) = pas d’intensité aujourd’hui. Si tu te sens vraiment bien et que tu n’es pas malade, tu peux garder la séance prévue.'
+    : 'Règle : 2 signaux en alerte ou plus = pas d’intensité aujourd’hui : endurance basse le temps prévu, ou repos ; on ne rattrape pas la séance dure (malade : repos). Si tu te sens vraiment bien et que tu n’es pas malade, tu peux garder la séance prévue.'
   const choisir = (maintenir: boolean) => enregistrer(db.decisions, { date: jour, couleur: signal.couleur, force: maintenir })
 
 
@@ -256,7 +258,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
               <>
                 <p className="mt-1 text-sm"><b style={{ color: COULEUR[signal.couleur] }}>Pourquoi {signal.couleur === 'orange' ? 'raccourcie' : 'pas d’intensité'} ?</b> {pourquoiCourt}<Aide titre="Règle du feu" texte={`${pourquoi} ${regle} ${AIDES.feu}`} /></p>
                 <ChoixSeance maintenue={!!decision?.force} couleur={COULEUR[signal.couleur]} onChoisir={choisir}
-                  conseil={signal.couleur === 'orange' ? `Raccourcie${minutesAdaptees ? ` · ${minutesAdaptees} min` : ''}` : 'Très facile ou repos'}
+                  conseil={signal.couleur === 'orange' ? `Raccourcie${minutesAdaptees ? ` · ${minutesAdaptees} min` : ''}` : maladie ? 'Repos' : `Endurance basse${minutesAdaptees ? ` · ${minutesAdaptees} min` : ''}`}
                   prevu={signal.couleur === 'orange' ? `Complète · ${duree(prevue.dureeMin)}` : 'Séance prévue'} />
                 {decision?.force && <p className="mt-1.5 text-sm font-semibold" style={{ color: COULEUR.vert }}>Séance complète maintenue : arrête-toi si les watts ne tiennent pas.</p>}
                 {!decision?.force && !etapesDuJour && <p className="mt-1 line-clamp-2 text-[13px] leading-snug" style={{ color: COULEUR[signal.couleur] }}>{adaptation.texte.replace(/^Feu \w+ : /, '').replace(/^./, (c) => c.toUpperCase())}</p>}

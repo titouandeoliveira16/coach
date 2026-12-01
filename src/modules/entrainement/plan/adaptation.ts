@@ -18,11 +18,12 @@ const arrondi5 = (n: number) => Math.round(n / 5) * 5
  * Séance du jour selon le feu :
  *  - 🟢 séance prévue ;
  *  - 🟠 intensité raccourcie (une série en moins ou un tiers des répétitions en moins, mêmes watts) ;
- *  - 🔴 pas d'intensité aujourd'hui : 30 à 45 min très facile, ou repos. Hors maladie, l'intensité vélo
- *    est reportée à un autre jour de la semaine (voir reporterIntensite).
+ *  - 🔴 pas d'intensité aujourd'hui (01/12/2026, choix de Titouan, relu : Vesterinen 2016, Javaloyes 2019, Düking 2021 :
+ *    basse intensité ou repos, décidé jour par jour) : endurance basse le temps prévu, ou repos ; l'intensité n'est ni
+ *    reportée ni rattrapée. Malade : repos.
  * Une séance raccourcie ou supprimée ne compte pas pour la progression.
  */
-export function adapterDuJour(p: SeancePrevue, couleur: Couleur): Adaptation {
+export function adapterDuJour(p: SeancePrevue, couleur: Couleur, malade = false): Adaptation {
   const etapes = p.velo?.etapes
   if (couleur === 'vert') return { texte: 'Séance prévue maintenue.', etapes, modifiee: false }
 
@@ -33,7 +34,13 @@ export function adapterDuJour(p: SeancePrevue, couleur: Couleur): Adaptation {
   const tresFacile = (min: number): Etape[] => [{ debutSec: 0, dureeSec: min * 60, libelle: 'Très facile, pédale souple (RPE ≤ 2)', w: cpEff ? arrondi5(cpEff * 0.5) : p.velo?.cibleW ? arrondi5(p.velo.cibleW * 0.8) : undefined }]
 
   if (couleur === 'rouge') {
-    if (p.sport === 'velo') return { texte: 'Feu rouge : pas d’intensité aujourd’hui. 30 à 45 min très facile, ou repos complet.', etapes: tresFacile(40), modifiee: true }
+    if (p.sport === 'velo' && malade) return { texte: 'Feu rouge, malade ou douleur : repos aujourd’hui.', etapes: tresFacile(30), modifiee: true }
+    if (p.sport === 'velo') {
+      // Endurance basse le temps prévu, au bas de la Z2 (56 % de la CP) ; l'intensité du jour n'est pas rattrapée
+      const min = Math.max(30, p.dureeMin)
+      const w = cpEff ? arrondi5(cpEff * 0.56) : p.velo?.cibleW ? arrondi5(p.velo.cibleW * 0.85) : undefined
+      return { texte: `Feu rouge : pas d’intensité aujourd’hui. Endurance basse ${min} min (bas de ta Z2), ou repos si tu te sens mal. On ne rattrape pas la séance dure.`, etapes: [{ debutSec: 0, dureeSec: min * 60, libelle: 'Endurance basse, très régulière (RPE 2-3)', w }], modifiee: true }
+    }
     if (p.sport === 'course') return { texte: 'Feu rouge : remplace par 30 min de footing très facile, ou repos complet.', modifiee: true }
     return { texte: 'Feu rouge : repos ou mobilité légère.', modifiee: true }
   }
@@ -45,7 +52,8 @@ export function adapterDuJour(p: SeancePrevue, couleur: Couleur): Adaptation {
   // Séance dédiée au 1er seuil (13/11/2026) : un jour orange, de l'endurance sans les blocs, un quart plus courte
   if (p.velo?.formatId === 'sv1-dedie') {
     const min = arrondi5(p.dureeMin * 0.75)
-    const w = etapes?.[0]?.w ? arrondi5(etapes[0].w / 0.85) : undefined
+    // Mise en route à 90 % de la Z2 (depuis le 23/11/2026) : on retrouve tes watts Z2 (avant : ÷ 0,85, 6 % trop haut)
+    const w = etapes?.[0]?.w ? arrondi5(etapes[0].w / 0.9) : undefined
     return { texte: `Feu orange : endurance sans les blocs au 1er seuil (${min} min en Z2).`, etapes: [{ debutSec: 0, dureeSec: min * 60, libelle: 'Endurance Z2, sans les blocs au 1er seuil', w }], modifiee: true }
   }
   if (intensiteVelo && f && cpEff) {

@@ -13,8 +13,14 @@ describe('envoi vers Intervals.icu', () => {
     const z2 = texteIntervals(construireZ2(45, 180).velo.etapes!)
     expect(z2.split('\n')).toEqual([
       '- Mise en route progressive 5m 160w',
-      '- Endurance régulière 35m 180w',
-      '- Retour au calme 5m 160w',
+      '- Endurance 9m 180w',
+      '- Récup souple 1m 135w',
+      '- Endurance 9m 180w',
+      '- Récup souple 1m 135w',
+      '- Endurance 9m 180w',
+      '- Récup souple 1m 135w',
+      '- Endurance régulière 7m 180w',
+      '- Retour au calme 3m 160w',
     ])
     const test = texteIntervals(construireTest(260).velo.etapes!)
     expect(test).toMatch(/12m freeride/)

@@ -173,6 +173,6 @@ describe('séance dédiée au 1er seuil (26/11/2026)', () => {
     for (const e of (etapes as Pas[]).flatMap(plat)) for (let t = 0; t < e.dureeSec; t++) w.push(e.w ?? 130)
     const c = controlerSeance({ etapes, famille: s.velo.famille, w1Hz: w, cpW: 235, sv1W: 170 })
     const blocs = c?.lignes.filter((l) => l.libelle.startsWith('1er seuil')) ?? []
-    expect(blocs.map((l) => l.w)).toEqual([170, 170])
+    expect(blocs.map((l) => l.w)).toEqual([170, 170, 170])
   })
 })

@@ -17,7 +17,7 @@ import { programmeDe, useReglagesEntrainement } from '../reglagesEntrainement'
 import { construireTest, NOMS_FAMILLES } from '../../../metrics/programme'
 
 /** Durée réelle d'un test (celle de sa fiche), ex. « 1 h 52 » */
-const dureeTest = (court: boolean) => { const m = construireTest(250, court).dureeMin; return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` }
+const dureeTest = () => { const m = construireTest(250).dureeMin; return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` }
 import { Historique } from './Historique'
 import { ListeVictoires } from '../forme/Celebration'
 import { victoiresRecentes } from '../forme/victoires'
@@ -31,7 +31,6 @@ export function Progres() {
   const familles = useLiveQuery(progressionFamilles)
   const [r, modifier] = useReglagesEntrainement()
   const [dateTest, setDateTest] = useState('')
-  const [court, setCourt] = useState(true)
   const [testsOuverts, setTestsOuverts] = useState(false)
   const nVictoires = useLiveQuery(async () => (await victoiresRecentes(30)).length)
   if (!t) return null
@@ -54,7 +53,7 @@ export function Progres() {
         <button type="button" onClick={() => setTestsOuverts(!testsOuverts)} className={`entree rounded-[14px] border-[1.5px] bg-surface p-3 text-left ${testsOuverts ? 'border-accent' : 'border-transparent'}`}>
           <p className="text-[13px] font-semibold text-texte-2">Prochain test</p>
           <p className="chiffre mt-0.5 text-2xl">{prochain ? depuisJour(prochain).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '–'}</p>
-          <p className="text-xs text-texte-3">{prochain ? (t.testsCourts.includes(prochain) ? "court 3′ + 12′" : 'complet 12-7-3') : 'aucun prévu'}</p>
+          <p className="text-xs text-texte-3">{prochain ? "3′ + 12′" : 'aucun prévu'}</p>
           <p className="text-xs font-semibold text-accent">{t.testsPrevus.length ? `${t.testsPrevus.length} test${t.testsPrevus.length > 1 ? 's' : ''} prévu${t.testsPrevus.length > 1 ? 's' : ''} ${testsOuverts ? '▴' : '›'}` : 'Ajouter un test ›'}</p>
         </button>
       </div>
@@ -65,7 +64,7 @@ export function Progres() {
             <div key={d} className="flex items-center justify-between py-1 text-sm">
               <span>
                 <span className="inline-block first-letter:uppercase">{depuisJour(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-                <span className="text-texte-3"> · {t.testsCourts.includes(d) ? "court (3' + 12')" : 'complet (12-7-3)'}</span>
+                <span className="text-texte-3"> · 3′ + 12′</span>
               </span>
               <button type="button" className="min-h-11 px-2 text-texte-3" aria-label="Retirer ce test"
                 onClick={() => modifier({ programme: { ...prog, testsCp: prog.testsCp.filter((x) => x !== d), testsCourts: (prog.testsCourts ?? []).filter((x) => x !== d) } })}>×</button>
@@ -73,18 +72,14 @@ export function Progres() {
           ))}
           <div className="mt-2 flex items-center gap-2">
             <input type="date" value={dateTest} onChange={(e) => setDateTest(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-bordure bg-surface-2 px-2 py-2 text-sm" />
-            <select value={court ? 'court' : 'complet'} onChange={(e) => setCourt(e.target.value === 'court')} className="rounded-lg border border-bordure bg-surface-2 px-2 py-2 text-sm">
-              <option value="court">Court</option>
-              <option value="complet">Complet</option>
-            </select>
             <button type="button" disabled={!dateTest} className="px-2 text-sm font-semibold text-accent disabled:opacity-40"
               onClick={() => {
                 modifier({ programme: { ...prog, testsCp: [...new Set([...prog.testsCp, dateTest])].sort(),
-                  testsCourts: court ? [...new Set([...(prog.testsCourts ?? []), dateTest])] : (prog.testsCourts ?? []).filter((x) => x !== dateTest) } })
+                  testsCourts: [...new Set([...(prog.testsCourts ?? []), dateTest])] } })
                 setDateTest('')
               }}>OK</button>
           </div>
-          <p className="mt-2 text-xs text-texte-3">Un test avant chaque nouveau cycle, frais (après une semaine allégée). Complet = {dureeTest(false)}, court = {dureeTest(true)}. Résultat à saisir dans <Link to="/entrainement/reglages" className="text-accent">Réglages → Vélo</Link>.</p>
+          <p className="mt-2 text-xs text-texte-3">Deux tests par prépa (début, puis avant la phase proche de ta course), frais, après une semaine allégée. En saison, tes courses servent de test. Durée : {dureeTest()} (3′ à fond, 30′ très facile, 12′ à fond). Résultat à saisir dans <Link to="/entrainement/reglages" className="text-accent">Réglages → Vélo</Link>.</p>
         </Carte>
       )}
 

@@ -636,6 +636,8 @@ Version du 1er décembre 2026.
 
 ## 20. Là où les sources divergent
 
+[Choix] ici = ce que faisait l'appli avant les décisions du 1/12/2026 (voir la partie 21).
+
 - Intensité de la zone 2 : 65-70 % de la CP [CPA] ; sous 75 % de la FTP et 70 % de la FC max [Antonin] ; 56-70 %, départ à 62 % [Choix]
 - Échauffement en endurance : aucun, zone 2 dès la sortie de chez soi [CPA] ; 10 premières minutes en Z2 basse, 8′ + 2′ au-delà de 45 min [Choix]
 - Affûtage : volume −41 à −60 % [Étude Bosquet 2007] ; volume −0 à −20 %, même nombre de séances dures mais moins dures, pas de 1er seuil entre [CPA] ; 65 % puis 50 % [Choix]
@@ -654,3 +656,23 @@ Version du 1er décembre 2026.
 - Volume : facteur n° 1 de progression [CPA] [Baptiste] ; au-delà du volume nécessaire, plus de volume ne donne pas plus de progrès chez des cyclistes entraînés [Étude Cove 2025]
 - Musculation : lourd, proche de l'échec [Methodic] ; 1-2 répétitions en réserve, l'échec n'apporte pas plus [Étude Grgic 2022 ; Refalo 2023] ; gainage utile [Methodic] ; gainage statique sans intérêt prouvé [CPA]
 - Zones sur home trainer : 10 à 20 W plus bas qu'à l'extérieur [Methodic] ; l'appli n'a qu'un jeu de zones [Choix]
+
+## 21. Décisions de Titouan (1/12/2026, point 20)
+
+Ce que l'appli fait désormais, après discussion des divergences ci-dessus [Choix] :
+
+- Zone 2 : départ à 65 % de la CP ; RPE 3 ou moins avec un cœur stable deux sorties de suite = +5 W ; RPE 4 = rien ne change ; RPE au-dessus de 4 ou dérive de plus de 5 % = −5 W [Choix] [CPA]
+- Endurance : continue jusqu'à 30 min ; au-delà, blocs de 9′ de Z2 et 1′ de Z1 souple sur toute la sortie ; mise en route de 5′ et retour au calme de 3′, pour garder un maximum de Z2 [Choix] [Étude Van Hooren & Peake 2018]
+- Semaine allégée : une seule intensité, à son palier habituel, tout le reste en Z2, pas de séance ni de blocs au 1er seuil [Choix] [CPA]
+- Jour rouge (fatigue) : endurance basse sur la durée prévue, la séance dure n'est ni reportée ni rattrapée ; malade = repos [Choix] [CPA]
+- Ordre de la saison inchangé [Choix] [Étude Sylta 2016]
+- Séances dures : une seule sous 5 h par semaine, deux dès 5 h et 4 jours de vélo [Choix] [CPA] [Methodic]
+- 1er seuil : blocs de 10 à 25 min ; séance dédiée 4 × 10, 3 × 15, 4 × 15, 3 × 20, 3 × 25, 4 × 20 ; blocs de la sortie longue 2 × 15, 3 × 15, 2 × 25, 3 × 20, 3 × 25, 4 × 20 [Choix] [CPA] [Methodic]
+- FC du 1er seuil : la plage part de la propre FC du 1er seuil de Titouan (calée sur ses sorties), de 5 bpm sous elle jusqu'à elle ; +5 W seulement si FC sous la plage, RPE 5 ou moins (talk test) et dérive sous 4 % ; jamais plus de 85 % de la CP [Choix] [Étude Meixner 2025]
+- Durabilité : rien de spécifique (la musculation et le volume suffisent) [Choix] [CPA]
+- Sprints : une Z2 entièrement en Z2, l'autre avec les sprints ; de 6 × 8″ à 10 × 10″, 4′ de récupération [Choix] [Étude Dawson 1997]
+- Tests CP : deux par prépa (3 à 5 par an au plus) ; en saison, les courses servent de test et ne font jamais baisser la CP ; prochain test dehors pour comparer home trainer et pédales [Choix] [CPA]
+- Protocole du test : le même jour, 3′ à fond, 30′ très facile, 12′ à fond ; le 7′ est retiré ; environ 4 % de précision sur la CP, W′ moins fiable [Choix] [Étude Karsten 2014, 2015]
+- Charge : +10 % par semaine jusqu'au plateau, puis stable [Choix]
+- Home trainer : un seul jeu de zones pour l'instant (le test est fait sur home trainer) [Choix]
+- En suspens : l'affûtage (Titouan pensait à −30 % par semaine ; le relecteur propose 70 % puis 55 % du volume habituel) et le départ des blocs au 1er seuil à 75 % de la CP au lieu de 70 % — à trancher [Relecteur]

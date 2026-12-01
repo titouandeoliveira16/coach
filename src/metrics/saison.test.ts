@@ -43,8 +43,8 @@ describe('saison calculée depuis la course', () => {
   it('tests CP : fin de reprise (1re semaine si déjà entraîné), au moins 5 semaines d’écart, jamais en spécifique ni en affûtage', () => {
     const s = calculerSaison({ debut: '2026-11-09', course: '2027-06-13', jourLong: 6, jourDur: 1 })
     // Reprise de 2 semaines : pas de test en 1re semaine, il arrive à la fin de la reprise (15/11/2026)
-    expect(s.testsCp[0]).toBe('2026-11-22')
-    expect(calculerSaison({ debut: '2026-11-09', course: '2027-06-13', jourLong: 6, jourDur: 1, entraine: true }).testsCp[0]).toBe('2026-11-15')
+    expect(s.testsCp[0]).toBe('2026-11-17')
+    expect(calculerSaison({ debut: '2026-11-09', course: '2027-06-13', jourLong: 6, jourDur: 1, entraine: true }).testsCp[0]).toBe('2026-11-10')
     const spe = s.phases.find((p) => p.type === 'specifique')!.debut
     expect(s.testsCp.every((t) => t < spe)).toBe(true)
     for (let i = 1; i < s.testsCp.length; i++) expect(Date.parse(s.testsCp[i]) - Date.parse(s.testsCp[i - 1])).toBeGreaterThanOrEqual(5 * 7 * 86_400_000 - 6 * 86_400_000)
@@ -89,9 +89,9 @@ describe('sortie longue au 1er seuil, sprints de la semaine', () => {
     const s = construireZ2(120, 150, undefined, { longue: true, sv1: { w: 180, reps: 6, min: 20 } })
     expect(s.velo.famille).toBe('z2-long')
     expect(s.velo.blocsSv1! * 20).toBeLessThanOrEqual(72)
-    // Palier 6 (2 × 40) demandé : 2 × 30 dans 2 h, 2 × 25 dans 1 h 30
-    const haut = { w: 180, ...BLOCS_SV1[6], repli: BLOCS_SV1.slice(0, 6).reverse() }
-    expect(construireZ2(120, 150, undefined, { longue: true, sv1: haut }).titre).toMatch(/2 × 30'/)
+    // Dernier palier (4 × 20) demandé : 3 × 20 dans 2 h, 2 × 25 dans 1 h 30 (au plus 60 % de la sortie)
+    const haut = { w: 180, ...BLOCS_SV1[5], repli: BLOCS_SV1.slice(0, 5).reverse() }
+    expect(construireZ2(120, 150, undefined, { longue: true, sv1: haut }).titre).toMatch(/3 × 20'/)
     expect(construireZ2(90, 150, undefined, { longue: true, sv1: haut }).titre).toMatch(/2 × 25'/)
     const bloc = s.velo.etapes!.find((e) => e.repetition)!.repetition!.etapes[0]
     expect(bloc.wMax).toBeLessThanOrEqual(185)
@@ -100,10 +100,11 @@ describe('sortie longue au 1er seuil, sprints de la semaine', () => {
     const z = construireZ2(60, 150, { n: 6, sec: 10 }, { longue: false })
     expect(z.velo.famille).toBe('z2')
     expect(z.titre).toMatch(/sprints/)
-    // Z2 de semaine : découpée dès 46 min (23/11/2026), pas jusqu'à 45 min
+    // Z2 de semaine : découpée au-delà de 30 min (1/12/2026)
     expect(construireZ2(90, 150).velo.etapes!.some((e) => e.repetition)).toBe(true)
     expect(construireZ2(60, 150).velo.etapes!.some((e) => e.repetition)).toBe(true)
-    expect(construireZ2(45, 150).velo.etapes!.some((e) => e.repetition)).toBe(false)
+    expect(construireZ2(30, 150).velo.etapes!.some((e) => e.repetition)).toBe(false)
+    expect(construireZ2(45, 150).velo.etapes!.find((e) => e.repetition)!.repetition!.fois).toBe(3)
     // Dérive
     const f = (...fc: number[]) => fc.map((x) => ({ fc: x }))
     expect(signalSv1(f(140, 142, 143), 4)).toBe(1)
@@ -116,11 +117,18 @@ describe('sortie longue au 1er seuil, sprints de la semaine', () => {
     // FC max 190 : 78 % = 148, puis 82 % = 156 ; plafonnée à la FC du 1er seuil + 3
     expect(plageFcSv1({ fcMax: 190, nFaites: 0 })).toEqual([144, 148])
     expect(plageFcSv1({ fcMax: 190, nFaites: 9 })).toEqual([152, 156])
-    expect(plageFcSv1({ fcMax: 190, nFaites: 9, fcSeuil1: 150 })).toEqual([149, 153])
+    // Ta FC du 1er seuil connue : la plage part d'elle (5 bpm sous elle jusqu'à elle), plus du % de FC max (1/12/2026)
+    expect(plageFcSv1({ fcMax: 190, nFaites: 9, fcSeuil1: 150 })).toEqual([145, 150])
     expect(plageFcSv1({ fcMax: 190, nFaites: 9, debutant: true })[1]).toBe(148)
     expect(signalFcSv1([150, 158], [152, 156])).toBe(0)
     expect(signalFcSv1([158, 160], [152, 156])).toBe(-1)
     expect(signalFcSv1([145, 147], [152, 156])).toBe(1)
+    // +5 W seulement si tout va dans le même sens : effort ≤ 5/10 et dérive < 4 %
+    expect(signalFcSv1([145, 147], [152, 156], { rpe: 6 })).toBe(0)
+    expect(signalFcSv1([145, 147], [152, 156], { rpe: 5, derive: 4.5 })).toBe(0)
+    expect(signalFcSv1([145, 147], [152, 156], { rpe: 4, derive: 2 })).toBe(1)
+    expect(signalFcSv1([145, 147], [152, 156], { derive: 6 })).toBe(-1)
+    expect(signalFcSv1([153, 154], [152, 156], { rpe: 7 })).toBe(-1)
     expect(sprintsDeLaPhase('fin-prepa', 'xco', 0).sec).toBe(30)
     expect(sprintsDeLaPhase('seuil-tirage', 'route', 0).sec).toBeLessThanOrEqual(15)
   })
@@ -252,8 +260,8 @@ describe('robustesse (audit du 11/11/2026)', () => {
     expect(types).not.toContain('affutage')
     expect(types).not.toContain('recuperation')
     expect(types.at(-1)).toBe('entretien')
-    // Dernière semaine : test complet le dimanche de la semaine du 1er mars
-    expect(s.testsCp.at(-1)).toBe('2027-03-07')
+    // Dernière semaine : test le mardi (jour de la séance dure) de la semaine du 1er mars
+    expect(s.testsCp.at(-1)).toBe('2027-03-02')
     for (let i = 1; i < s.testsCp.length; i++) expect(Date.parse(s.testsCp[i]) - Date.parse(s.testsCp[i - 1])).toBeGreaterThanOrEqual(3 * 7 * 86_400_000)
   })
 })

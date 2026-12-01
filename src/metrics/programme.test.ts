@@ -221,7 +221,7 @@ describe('saison', () => {
       lundi: '2026-10-26', jusquA: '2027-01-04', phases: PHASES, testsCp: ['2026-10-30'],
       competitions: [{ date: '2026-12-13', nom: '5 km' }], histo: [], budgetDepart: 2000, plafond: 3000,
     })
-    expect(s[0]).toMatchObject({ type: 'test', intensite: 'Test CP complet 12-7-3', numero: 1, total: 7, phase: 'reprise' })
+    expect(s[0]).toMatchObject({ type: 'test', intensite: "Test CP 3' + 12'", numero: 1, total: 7, phase: 'reprise' })
     expect(s[3].type).toBe('allegee')
     expect(s.find((x) => x.lundi === '2026-12-07')).toMatchObject({ type: 'competition', competition: '5 km' })
     expect(s.find((x) => x.lundi === '2026-12-14')).toMatchObject({ phase: 'vo2', numero: 1 })

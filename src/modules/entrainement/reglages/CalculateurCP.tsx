@@ -7,15 +7,15 @@ import { ChampNombre } from '../../../core/ui/ChampNombre'
 import { formatNombre } from '../../../core/format'
 import { calculerCP, testImpossible } from '../calculs'
 
-/** Durées du test 12-7-3 (minutes) */
-const DUREES_MIN = [12, 7, 3]
+/** Durées du test 3′ + 12′ (minutes ; depuis le 1/12/2026, le 7′ est retiré) */
+const DUREES_MIN = [3, 12]
 
 /**
- * Calculateur du test CP 12-7-3 : on saisit la puissance moyenne
+ * Calculateur du test CP 3′ + 12′ : on saisit la puissance moyenne
  * de chaque effort, on obtient CP et W′, puis on les enregistre.
  */
 export function CalculateurCP({ onUtiliser, cpActuelle, onRefaire }: { onUtiliser: (cpW: number, wPrimeKj: number, complet: boolean) => void; cpActuelle?: number; onRefaire?: () => void }) {
-  const [puissances, setPuissances] = useState<(number | undefined)[]>([undefined, undefined, undefined])
+  const [puissances, setPuissances] = useState<(number | undefined)[]>([undefined, undefined])
   const [confirme, setConfirme] = useState(false)
   // Test fait à fond ? (13/11/2026) : chaque effort comparé à ton meilleur effort de même durée des 6 semaines d'avant
   const meilleurs = useLiveQuery(async () => {
@@ -38,7 +38,7 @@ export function CalculateurCP({ onUtiliser, cpActuelle, onRefaire }: { onUtilise
   return (
     <div className="mt-3 rounded-xl bg-surface-2 p-3">
       <p className="mb-1 text-sm font-semibold">Test CP</p>
-      <p className="mb-2 text-xs text-texte-3">Puissance moyenne de chaque effort à fond. Test court : remplis seulement 3 et 12 min.</p>
+      <p className="mb-2 text-xs text-texte-3">Puissance moyenne de chaque effort à fond : 3 min, puis 12 min après 30 min très facile.</p>
       {DUREES_MIN.map((min, i) => (
         <ChampNombre
           key={min}
@@ -53,16 +53,10 @@ export function CalculateurCP({ onUtiliser, cpActuelle, onRefaire }: { onUtilise
       {impossible && <p className="mt-3 rounded-xl border-[1.5px] border-attention/50 p-3 text-sm font-semibold text-attention">{impossible}</p>}
       {resultat && (
         <div className="mt-3 space-y-3">
-          <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="grid grid-cols-2 gap-2 text-center">
             <Resultat libelle="CP" valeur={`${formatNombre(resultat.cpW)} W`} />
             <Resultat libelle="W′" valeur={`${formatNombre(resultat.wPrimeKj, 1)} kJ`} />
-            <Resultat libelle="R²" valeur={formatNombre(resultat.r2, 3)} />
           </div>
-          {efforts.length === 3 && resultat.r2 < 0.99 && (
-            <p className="text-xs text-argent">
-              R² un peu bas : un des efforts n'était peut-être pas tout à fait maximal.
-            </p>
-          )}
           {douteux && !confirme ? (
             <div className="rounded-xl border-[1.5px] border-attention/50 p-3 text-sm">
               {enDessous.map((x) => (
@@ -76,7 +70,7 @@ export function CalculateurCP({ onUtiliser, cpActuelle, onRefaire }: { onUtilise
               </div>
             </div>
           ) : (
-            <Bouton onClick={() => onUtiliser(Math.round(resultat.cpW), Math.round(resultat.wPrimeKj * 10) / 10, efforts.length === 3)}>
+            <Bouton onClick={() => onUtiliser(Math.round(resultat.cpW), Math.round(resultat.wPrimeKj * 10) / 10, efforts.length === 2)}>
               Utiliser ces valeurs
             </Bouton>
           )}
