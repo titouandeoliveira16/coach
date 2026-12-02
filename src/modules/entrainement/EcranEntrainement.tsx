@@ -15,6 +15,7 @@ import { nettoyerPeseesEffacees } from './forme/pesees'
 import { retirerCourseAVenir } from './plan/donnees'
 import { nettoyerDoublons } from './seances/donnees'
 import { FormulaireSeance } from './seances/FormulaireSeance'
+import { SaisonFixeEcran, SemaineFixe, useSaisonFixe } from './fixe/EcransFixes'
 
 const ONGLETS = [
   { libelle: 'Aujourd’hui', vers: '/entrainement/aujourdhui' },
@@ -47,6 +48,9 @@ export function EcranEntrainement() {
 }
 
 function AvecOnglets() {
+  // Saison fixe (2/12/2026) : Semaine et Saison viennent du fichier écrit à la main ; Aujourd'hui et Progrès restent
+  const fixe = useSaisonFixe()
+  if (fixe === undefined) return null
   return (
     <>
       <EnTete titre="Entraînement" aDroite={new Date(`${aujourdhui()}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}>
@@ -54,8 +58,8 @@ function AvecOnglets() {
       </EnTete>
       <Pager pages={[
         { vers: '/entrainement/aujourdhui', element: <Aujourdhui /> },
-        { vers: '/entrainement/semaine', element: <Semaine /> },
-        { vers: '/entrainement/saison', element: <Saison /> },
+        { vers: '/entrainement/semaine', element: fixe ? <SemaineFixe saison={fixe} /> : <Semaine /> },
+        { vers: '/entrainement/saison', element: fixe ? <SaisonFixeEcran saison={fixe} /> : <Saison /> },
         { vers: '/entrainement/progres', element: <Progres /> },
       ]} />
     </>

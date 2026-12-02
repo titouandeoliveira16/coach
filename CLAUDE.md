@@ -2,14 +2,24 @@
 
 PWA en français (iPhone d'abord, thème sombre) : un accueil, puis des modules. **Entraînement** est construit
 (vélo seul depuis 11/2026 : la course à pied et le plan Campus sont retirés ; système kJ, CP, feu du jour par VFC) ; **Budget** est construit (saisie manuelle, plafonds, patrimoine) ;
-**Révision CAPEPS** est construit (41 notions, rappels J+1…J+90 en feuille blanche, sujets ; concours le 2/03/2027) ;
+**Révision CAPEPS** est retirée de l'appli (2/12/2026 : le code reste dans `src/modules/revision/`, les notions restent sur le compte) ;
 l'ancien module **Muscu** (développé couché 5/3/1) est supprimé (19/11/2026) ; la muscu du cycliste est
 dans l'Entraînement (`modules/entrainement/muscu/` : force lourde, réglage `force`, séances `renfo` avec `muscu`, page
 `/entrainement/muscu/:id`) ;
 **Catalogue** affiche le catalogue scientifique de séances (`catalogue/` : route, VTT par discipline, renfo, méthodes ; course à pied et enduro retirés le 19/11/2026 ;
 l'Entraînement y pioche ses formats d'intensité vélo ; plus sur l'accueil : encart dépliable dans Entraînement → Réglages,
 limité aux sports du profil sportif, `catalogue/ListeCatalogue.tsx`).
-L'accueil n'affiche que Entraînement, Révision CAPEPS et Budget (modules `masque` dans `src/app/modules.ts`).
+L'accueil n'affiche que Entraînement et Budget (modules `masque` dans `src/app/modules.ts`). Le Budget deviendra plus tard une appli séparée.
+
+## Saison fixe (depuis le 2/12/2026, compte de Titouan)
+- Sa saison est **écrite et vérifiée à la main**, plus calculée par le moteur : fichier privé importé (clé `saisonFixe`,
+  réglage `saison-fixe`), code dans `src/modules/entrainement/fixe/`. Le moteur ne touche plus à ses semaines
+  (`modeFixe()` dans `genererSemaineVelo`, `construireSaison`, `actualiserSemaineEnCours`) ; seul le feu adapte le jour
+  (orange : 2/3 des efforts, mêmes watts ; rouge : endurance basse ; rien n'est reporté). Watts recalés sur la CP actuelle.
+- Toute modification de sa saison : la refaire dans le fichier privé (scratchpad), relancer
+  `python3 outils/saison-fixe/verifier.py fichier.json` (doit dire « aucun problème »), puis lui envoyer le fichier.
+- Son frère (et les comptes invités) gardent le moteur : l'audit `npm run audit` reste nécessaire après toute
+  modification du moteur.
 En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé à chaque push sur `main`).
 
 ## Façon de travailler avec Titouan

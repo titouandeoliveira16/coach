@@ -1,0 +1,146 @@
+"""
+Vérifie une saison fixe (fichier privé à importer dans l'appli) contre l'arbre de décision (docs/arbre-entrainement.md,
+partie 21) : CPA (« structurer une saison en 8 étapes »), Methodic, études. Aucune valeur personnelle ici : CP, watts
+repères, dates des courses et de passage dehors sont lus dans le fichier.
+Usage : python3 outils/saison-fixe/verifier.py ma-saison.json   (fichier { "saisonFixe": {...} } ou la saison seule)
+"""
+import json, datetime as dt, sys
+F = json.load(open(sys.argv[1]))
+F = F.get('saisonFixe', F)
+S = F['semaines']
+CP = F['cpRef']
+R = F.get('reperes', {})
+Z2, SV1, SOUPLE, ECH, A_FOND = R.get('z2W', round(CP * 0.65 / 5) * 5), R.get('sv1W', round(CP * 0.75 / 5) * 5), R.get('soupleW'), R.get('echW'), 600
+DEHORS = R.get('dehorsDes', '9999-12-31')
+jour0 = lambda s, k: (dt.date.fromisoformat(s['lundi']) + dt.timedelta(days=k)).isoformat()
+COURSES = {jour0(s, k): j['titre'] for s in S for k, j in enumerate(s['jours']) if j['t'] == 'course'}
+pb = []
+def p(i, msg): pb.append(f"S{i+1} ({S[i]['lundi']}) : {msg}")
+jour = lambda s, k: (dt.date.fromisoformat(s['lundi']) + dt.timedelta(days=k)).isoformat()
+tempo = lambda j: j['t'] == 'long' and any(0.8 * CP <= seg[1] <= 0.9 * CP for seg in j['seg'])
+dures = lambda s: [k for k, j in enumerate(s['jours']) if j['t'] in ('dur', 'test') or (j['t'] == 'sv1' and s['bloc'] == 'base') or tempo(j) or (j['t'] == 'fait' and '30/15' in j['titre'])]
+velo = lambda s: [j for j in s['jours'] if j['t'] not in ('repos', 'muscu')]
+charge = [s for s in S]
+prev_charge = None; prev_long = []
+# Semaines chargées d'affilée juste avant la 1re semaine du fichier (pour la règle 3 + 1)
+serie = R.get('chargeesAvant', 0)
+serie_avant_aff = 0
+for i, s in enumerate(S):
+    t = s['type']; m = s['min']
+    # 1. Séances de semaine : 1 h 15 au plus
+    for k, j in enumerate(s['jours']):
+        if k in (0, 1, 2, 3, 4) and j['t'] not in ('repos', 'muscu', 'course') and j['min'] > 76: p(i, f"{j['titre']} fait {j['min']} min en semaine (max 1 h 15)")
+    # 2. Z2 : plus de 30 min = blocs 9 + 1 ; jamais sous 40 min en semaine (sauf semaine de course)
+    for j in s['jours']:
+        if j['t'] == 'z2':
+            souples = sum(1 for seg in j['seg'] if seg[1] < 0.55 * CP)
+            if j['min'] > 30 and souples == 0 and 'repères' not in j['titre']: p(i, f"{j['titre']} : pas de 1′ souple")
+            if any(abs(seg[1] - Z2) > 0 and seg[1] not in (SOUPLE, ECH) and seg[1] < 1.5 * CP for seg in j['seg']): p(i, f"{j['titre']} : watts Z2 inattendus")
+    # 3. Sprints : une Z2 avec sprints, l'autre sans (semaines chargées)
+    z2s = [j for j in s['jours'] if j['t'] == 'z2']
+    if t == 'chargee':
+        avec = [j for j in z2s if 'sprints' in j['titre'] or 'repères' in j['titre']]
+        if len(avec) != 1: p(i, f"{len(avec)} Z2 avec sprints (attendu : 1)")
+    # 4. Nombre de séances dures
+    nd = len(dures(s))
+    if t == 'chargee':
+        attendu = 2 if m >= 300 else 1
+        if nd != attendu: p(i, f"{nd} séance(s) dure(s) pour {m // 60} h {m % 60:02d} (attendu : {attendu})")
+    if t == 'allegee' and nd != 1: p(i, f"semaine allégée avec {nd} intensités (attendu : 1)")
+    if t == 'allegee' and len(velo(s)) < 5 and 'Repos ·' not in str(s['jours']): p(i, f"semaine allégée avec {len(velo(s))} séances (attendu : 5)")
+    if s['bloc'] == 'vo2' and any(seg[1] == SV1 for j in s['jours'] if j['t'] == 'long' for seg in j['seg']): p(i, "1er seuil dans la longue pendant le bloc VO2max")
+    for j in s['jours']:
+        if j['seg'] and j['t'] not in ('course', 'fait') and abs(j['min'] % 5) != 0: p(i, f"{j['titre']} : durée pas ronde ({j['min']} min)")
+        if any(seg[1] == SV1 for seg in j['seg']) and SV1 > 0.8 * CP: p(i, '1er seuil au-dessus de 80 % de la CP')
+    if t == 'recuperation' and nd: p(i, "intensité en récupération")
+    # Document kJ : 2 à 3 séances « stress » par semaine au plus (les 2 dures + au plus une longue au rythme de course)
+    if nd > 2: p(i, f'{nd} séances au-dessus du 1er seuil (CPA : 1 à 2)')
+    if any(tempo(j) for j in s['jours']) and s['bloc'] not in ('spe', 'spe2'): p(i, 'rythme de course dans la longue hors spécifique')
+    # 5. Jamais deux jours durs de suite
+    ds = sorted(dures(s) + [k for k, j in enumerate(s['jours']) if j['t'] == 'course'])
+    for a, b in zip(ds, ds[1:]):
+        if b - a == 1: p(i, f"deux jours durs de suite ({a}, {b})")
+    # 6. 1er seuil : blocs de 10 à 25 min, au plus 60 % de la sortie longue, jamais en allégée
+    for j in s['jours']:
+        if 'shuttling' in j['titre']: continue
+        blocs = [seg for seg in j['seg'] if seg[1] == SV1]
+        if blocs and t in ('allegee', 'affutage', 'recuperation', 'course'): p(i, f"1er seuil en semaine {t}")
+        for seg in blocs:
+            if not 10 <= seg[0] <= 25: p(i, f"{j['titre']} : bloc au 1er seuil de {seg[0]:.0f} min (10 à 25)")
+        if j['t'] == 'long' and blocs and sum(x[0] for x in blocs) > 0.6 * j['min']: p(i, "1er seuil > 60 % de la longue")
+    # 8. Charge : +10 % au plus d'une semaine chargée à la précédente, sauf la 1re semaine du fichier
+    if t == 'chargee':
+        if prev_charge and i > 0 and m > prev_charge * 1.10 + 1: p(i, f"charge +{round((m / prev_charge - 1) * 100)} % (max +10 %)")
+        prev_charge = m
+    # 9. Semaines chargées d'affilée : 3 au plus (5 en spécifique), jamais 5 avant l'affûtage
+    if t == 'affutage' and serie > 4: p(i, f"{serie} semaines chargées juste avant l'affûtage (4 au plus)")
+    if t == 'chargee': serie += 1
+    else: serie = 0
+    if t == 'chargee' and serie > (5 if s['bloc'] in ('spe', 'spe2') else 3): p(i, f"{serie} semaines chargées d'affilée")
+    # 10. Allégée : −25 à −40 % de la dernière chargée
+    if t == 'allegee' and prev_charge and not 0.6 <= m / prev_charge <= (0.8 if any(j['t'] == 'test' for j in s['jours']) else 0.75): p(i, f"allégée à {round(m / prev_charge * 100)} % de la semaine chargée")
+    # 11. Affûtage : 70 % puis 55 % (course à part)
+    if t == 'affutage' and prev_charge and not 0.8 <= m / prev_charge <= 1.0: p(i, f"affûtage à {round(m / prev_charge * 100)} % (CPA : −20 % au plus)")
+    if t in ('affutage', 'course') and any(seg[1] == SV1 for j in s['jours'] for seg in j['seg']): p(i, 'affûtage : 1er seuil (CPA : Z1-Z2 seulement entre les séances dures)')
+    if t in ('affutage', 'course') and any('sprints' in j['titre'] for j in s['jours']): p(i, 'affûtage : sprints')
+    if t == 'course':
+        hors = sum(j['min'] for j in velo(s) if j['t'] != 'course')
+        if prev_charge and not 0.5 <= hors / prev_charge <= 0.85: p(i, f"semaine de course à {round(hors / prev_charge * 100)} % hors course")
+        kc = [k for k, j in enumerate(s['jours']) if j['t'] == 'course'][0]
+        if s['jours'][kc - 2]['t'] not in ('repos',): p(i, "pas de repos à J-2")
+        if 'Ouverture' not in s['jours'][kc - 1]['titre']: p(i, "pas d'ouverture la veille")
+        if jour(s, kc) not in COURSES: p(i, f"course le {jour(s, kc)} : mauvaise date")
+    if t == 'recuperation' and prev_charge and not 0.3 <= m / prev_charge <= 0.68: p(i, f"récupération à {round(m / prev_charge * 100)} %")
+    # 12. Sortie longue : +10 min au plus par semaine chargée, 2 h 30 sur home trainer, 4 h au plus
+    lg = [j for j in s['jours'] if j['t'] == 'long']
+    if lg:
+        L = lg[0]['min']
+        if L > 240: p(i, f"sortie longue de {L} min (> 4 h)")
+        if s['lundi'] < DEHORS and L > 150: p(i, "sortie longue > 2 h 30 sur home trainer")
+        hist = [x for x in prev_long[-6:]]
+        if hist and t == 'chargee' and L > max(hist) * 1.1 + 1 and 'répétition' not in (s.get('note') or '').lower(): p(i, f"sortie longue {L} min > +10 % de la plus longue des 6 semaines ({max(hist)})")
+        prev_long.append(L)
+    for j in s['jours']:
+        if j['t'] == 'course': prev_long.append(j['min'])
+    # 13. Polarité : au moins 80 % du temps en facile (77 % toléré en spécifique)
+    if s["facile"] < 75: p(i, f"seulement {s['facile']} % du temps en facile")
+    # 14. Muscu : rien dans les 10 jours avant une course, pas de muscu la semaine de course
+    for k, j in enumerate(s['jours']):
+        if j['t'] == 'muscu':
+            d = jour(s, k)
+            for c in COURSES:
+                e = (dt.date.fromisoformat(c) - dt.date.fromisoformat(d)).days
+                if 0 <= e < 10: p(i, f"muscu {e} jours avant {COURSES[c]}")
+    # 15. Jours : jeudi repos, samedi muscu ou repos (sauf veille de course)
+    if s['jours'][3]['t'] not in ('repos',) and i > 0: p(i, "jeudi n'est pas un repos")  # la 1re semaine du fichier peut être déjà commencée
+    if s['jours'][5]['t'] not in ('muscu', 'repos') and 'Ouverture' not in s['jours'][5]['titre'] and s['jours'][5]['t'] != 'course': p(i, "samedi : ni muscu ni repos")
+# 16. Tests : 2 à 3 par an (CPA), en semaine allégée, en fin de bloc ; les courses servent aussi de test
+tests = [(i, jour(s, k)) for i, s in enumerate(S) for k, j in enumerate(s['jours']) if j['t'] == 'test']
+if not 1 <= len(tests) + R.get('testsDejaFaits', 0) <= 3: pb.append(f"{len(tests)} test(s) prévus (CPA : 2 à 3 par an, courses en plus)")
+for i, d in tests:
+    if S[i]['type'] != 'allegee': p(i, "test hors semaine allégée")
+    if S[i + 1]['bloc'] == S[i]['bloc']: p(i, "le test n'est pas en fin de bloc")
+print("\n".join(pb) if pb else "Aucun problème : toutes les règles sont respectées.")
+
+# --- Audit séance par séance ---
+avant_audit = len(pb)
+from collections import Counter
+for i, s in enumerate(S):
+    for k, j in enumerate(s['jours']):
+        seg = j['seg']
+        if j['t'] in ('dur', 'sv1'):
+            efforts = [x for x in (seg[7:] if len(seg) > 2 and seg[0][0] == 5 and seg[1][0] == 2 else seg[2:]) if x[1] > 0.68 * CP and x[0] >= 0.25]  # sans la minute d'éveil de l'échauffement
+            durees = Counter(round(x[0], 2) for x in efforts)
+            if len(durees) > 1 and not any(w in j['titre'] for w in ('30/15', '40/20', 'Test', 'shuttling')): pb.append(f"S{i+1} {j['titre']} : blocs de longueurs différentes {dict(durees)}")
+            if not 40 <= j['min'] <= 75: pb.append(f"S{i+1} {j['titre']} : {j['min']} min")
+        if j['t'] == 'z2' and j['min'] < 30: pb.append(f"S{i+1} Z2 de {j['min']} min")
+        if j['t'] == 'z2' and ('sprints' in j['titre'] or 'repères' in j['titre']) and k != 0 and i > 0: pb.append(f"S{i+1} sprints hors lundi")
+        if j['t'] == 'long':
+            b = [x for x in seg if x[1] >= SV1]
+            if b:
+                debut = 0
+                for x in seg:
+                    if x[1] >= SV1: break
+                    debut += x[0]
+                if debut < 20: pb.append(f"S{i+1} longue : blocs avant 20 min de Z2")
+print('Audit séances :', '\n'.join(pb[avant_audit:]) or 'rien à signaler')

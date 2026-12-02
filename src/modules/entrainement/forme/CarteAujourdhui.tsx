@@ -29,6 +29,7 @@ import type { Seance } from '../types'
 import { plagesForme, positionPct, type Plage } from '../../../metrics/plages'
 import { analyserSommeil, enHeures } from '../../../metrics/signal'
 import { nouvelId } from '../seances/donnees'
+import { useSaisonFixe } from '../fixe/EcransFixes'
 
 const COULEUR = { vert: 'var(--color-bon)', orange: 'var(--color-attention)', rouge: 'var(--color-mauvais)' }
 
@@ -123,7 +124,9 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
   // Jour orange et test CP prévu (26/11/2026) : le test est reporté aussi (il faut être frais pour qu'il soit juste) ;
   // avant, le texte disait « reporte le test » mais rien ne le déplaçait
   const testOrange = a?.signal.couleur === 'orange' && aReporter?.velo?.famille === 'test' && !decision?.force
-  const aDeplacer = rougeFatigue || testOrange
+  // Saison fixe : rien n'est reporté ni rattrapé, le feu adapte seulement la séance du jour
+  const fixe = !!useSaisonFixe()
+  const aDeplacer = !fixe && (rougeFatigue || testOrange)
   useEffect(() => {
     if (!a || !prevues || decision === undefined || reportee === undefined || reprise === undefined) return
     if (aDeplacer && aReporter) reporterIntensite(aReporter)

@@ -677,3 +677,26 @@ Ce que l'appli fait désormais, après discussion des divergences ci-dessus [Cho
 - Home trainer : un seul jeu de zones pour l'instant (le test est fait sur home trainer) [Choix]
 - Affûtage : 70 % puis 55 % du volume habituel (−30 % puis −45 %), intensité gardée [Choix] [Étude Bosquet 2007]
 - 1er seuil : départ à 75 % de la CP (un vrai cran au-dessus de la Z2) ; après un nouveau test, les crans déjà gagnés sont gardés en part de la CP, on ne retombe pas au départ [Choix]
+- Saison fixe (2/12/2026) : la saison de Titouan est écrite et vérifiée à la main (outils/saison-fixe/verifier.py), le moteur ne la recalcule plus ; seul le feu adapte le jour [Choix]
+
+## 22. Saison fixe 2027 : décisions de Titouan (2/12/2026)
+
+Construite étape par étape avec « structurer une saison en 8 étapes » (CPA), Methodic et les études [Choix] :
+
+- Ordre de prépa cyclo de montagne, « du polarisé vers le pyramidal » : volume + répétitions de sprint (10″/50″, décembre) → HIIT court (30/15) → seuils (tiré puis poussé) → HIIT long (VO2max) → lactate shuttling → seuils (spécifique) [CPA]
+- 3 semaines chargées + 1 allégée sur toute la saison ; allégée à −30 % avec une seule intensité à son palier, 5 séances gardées [Methodic] [Choix]
+- 2 séances difficiles par semaine (au-dessus du 1er seuil) + une intermédiaire (1er seuil, sprints, répétitions de sprint) ; jour de repos ou facile avant chaque séance intense [CPA]
+- Bloc 2e seuil : 2 séances de seuil par semaine ; février : séance mixte un vendredi sur deux (sweet spot puis 30/15) pour entretenir la VO2max [CPA] [Antonin] [Étude Hickson 1985 ; Rønnestad 2014]
+- Pas de 1er seuil dans la longue pendant le bloc VO2max ; blocs au 1er seuil dans la longue le reste de l'hiver (sous le 1er seuil : pas une séance dure, Stanley 2013) [CPA] [Methodic]
+- Spécifique : mardi montées au seuil ou lactate shuttling (3 × (2′ au-dessus de la CP + 8′ au 1er seuil)), vendredi 2 × 20′ au 1er seuil, dimanche longue avec 2 × 20-25′ au rythme des cols = 2e séance dure ; muscu le mercredi, samedi repos [CPA] [Choix]
+- Lactate shuttling : fin du bloc VO2max, début du spécifique Flèche et du spécifique 3 Ballons [CPA]
+- Échauffement standardisé avant toutes les séances dures : 5′ progressives + 3 × 2′ à la CP / 1′ souple [CPA]
+- Affûtage CPA : −10 à −20 % de volume, autant de séances dures mais 2 séries seulement, Z1-Z2 entre (pas de 1er seuil ni de sprints), longue en Z2 ; semaine de course : petite intensité le mercredi, repos à J-2, ouverture la veille [CPA]
+- Après une course : 3 jours sans vélo, puis des sorties courtes et faciles ; écouter son corps [CPA]
+- Tests : 3′ + 12′ le 1/11 (fait, home trainer) et le 26/03 dehors ; les courses servent de test ; efforts repères à fond (10″, 30″, 1′) une fois par bloc [CPA]
+- Polarité : 80 % ± 5 du temps sous le 1er seuil chaque semaine [Choix]
+- Muscu 1 fois par semaine (le samedi, le mercredi en spécifique), jamais dans les 10 jours avant une course [CPA] [Étude Pritchard 2015]
+- Dehors et dedans : mêmes watts en plage, le cœur et le ressenti tranchent dehors ; deux jeux de watts si le test dehors montre plus de 10 W d'écart [Methodic] [Choix]
+- En saison, on peut reprendre l'ordre seuil → lactate → VO2max en blocs plus courts [CPA]
+- Plus tard : coupure de 1 à 2 semaines, blocs de compétition (2-3 par saison), test été/fin de saison [CPA]
+

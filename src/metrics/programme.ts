@@ -219,6 +219,8 @@ export interface SeanceVelo {
   pourquoi?: string
   /** Déroulé détaillé */
   etapes?: Etape[]
+  /** Séance d'une saison fixe (écrite à la main) : le feu orange la raccourcit sans le moteur */
+  fixe?: boolean
 }
 
 export interface SeanceConstruite {

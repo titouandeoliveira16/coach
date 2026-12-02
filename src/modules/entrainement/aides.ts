@@ -1,5 +1,7 @@
 /** Textes des « ? » : une phrase par chiffre affiché, pour savoir comment il est calculé. */
 export const AIDES = {
+  saisonFixe:
+    "Ta saison est écrite et vérifiée à la main : blocs, semaines et séances suivent l'arbre de décision (CPA, Methodic, études), et un vérificateur contrôle chaque règle avant qu'elle arrive dans l'appli. Rien ne se recalcule tout seul : seul le feu du matin adapte la séance du jour (orange : un tiers des efforts en moins, mêmes watts ; rouge : endurance basse sur la durée prévue, rien à rattraper ; malade : repos). Après un test, entre ta nouvelle CP dans Réglages → Vélo : toutes les watts se recalent dans la même proportion.",
   profilNiveau:
     "On te demande depuis quand tu roules régulièrement, combien d'heures tu as faites ces 3 derniers mois et si tu as déjà suivi des intervalles : c'est plus fiable qu'un mot comme « confirmé ». Ça règle seulement la vitesse de hausse de ta charge (+5 % par semaine en débutant, +10 % sinon) et le rappel au 1er seuil le lendemain d'une séance intensive (confirmé et plus) ; en débutant, une seule séance intensive par semaine. Tes heures des 3 derniers mois plafonnent ta 1re semaine (× 1,2). Si tu n'as jamais fait d'intervalles, tes 3 premières séances d'intensité t'apprennent à doser : tempo, sweet spot, puis 30/30 au palier le plus bas (le fractionné fait progresser la VO2max au moins autant que l'endurance continue, Milanović 2015 ; commencer par le palier bas est un choix d'entraîneur). Les seuils sont des choix d'entraîneur.",
   saisonCalculee:

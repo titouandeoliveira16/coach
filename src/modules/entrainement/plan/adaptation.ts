@@ -56,6 +56,11 @@ export function adapterDuJour(p: SeancePrevue, couleur: Couleur, malade = false)
     const w = etapes?.[0]?.w ? arrondi5(etapes[0].w / 0.9) : undefined
     return { texte: `Feu orange : endurance sans les blocs au 1er seuil (${min} min en Z2).`, etapes: [{ debutSec: 0, dureeSec: min * 60, libelle: 'Endurance Z2, sans les blocs au 1er seuil', w }], modifiee: true }
   }
+  // Saison fixe (2/12/2026) : un tiers des efforts en moins, mêmes watts (les récupérations entre eux partent aussi)
+  if (p.velo?.fixe && etapes && (intensiteVelo || p.velo.famille === 'sprints')) {
+    const court = raccourcirFixe(etapes, p.velo.cpW ?? 0)
+    if (court) return { texte: `Feu orange : version raccourcie, mêmes watts (${court.gardes} efforts sur ${court.total}, ${duree(Math.round(court.etapes.reduce((t, e) => t + e.dureeSec, 0) / 60))}).`, etapes: court.etapes, modifiee: true }
+  }
   if (intensiteVelo && f && cpEff) {
     // Audit du 13/11/2026 : on part de la séance vraiment prévue (déjà réduite pour le créneau ou l'affûtage) et de ses
     // watts (progression, −5 % après un raté), pas du palier et de la CP seuls
@@ -65,4 +70,17 @@ export function adapterDuJour(p: SeancePrevue, couleur: Couleur, malade = false)
   }
   if (p.sport === 'course' && p.intensite === 'haute') return { texte: 'Feu orange : un tiers des fractions en moins, mêmes allures.', modifiee: true }
   return { texte: 'Feu orange : séance facile maintenue, reste bien tranquille.', etapes, modifiee: false }
+}
+
+/** Garde les deux tiers des efforts d'une séance fixe (arrondi au-dessus), mêmes watts ; le reste du déroulé ne change pas. */
+export function raccourcirFixe(etapes: Etape[], cpW: number) {
+  const effort = (e: Etape) => e.libelle !== 'Échauffement' && (e.w === undefined || (cpW > 0 && e.w > cpW * 0.77))
+  const idx = etapes.map((e, i) => (effort(e) ? i : -1)).filter((i) => i >= 0)
+  if (idx.length < 2) return undefined
+  const gardes = Math.ceil((idx.length * 2) / 3)
+  const dernierGarde = idx[gardes - 1]
+  const dernier = idx[idx.length - 1]
+  const reste = [...etapes.slice(0, dernierGarde + 1), ...etapes.slice(dernier + 1)]
+  let t = 0
+  return { gardes, total: idx.length, etapes: reste.map((e) => { const x = { ...e, debutSec: t }; t += e.dureeSec; return x }) }
 }

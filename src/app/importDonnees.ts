@@ -1,5 +1,6 @@
 import { db } from '../core/db'
 import { enregistrer } from '../core/stockage'
+import { CLE_SAISON_FIXE, verifierSaisonFixe, type SaisonFixe } from '../modules/entrainement/fixe/saisonFixe'
 
 /**
  * Import de données personnelles depuis un fichier gardé sur le téléphone (jamais dans le code, le dépôt est public).
@@ -8,7 +9,8 @@ import { enregistrer } from '../core/stockage'
  *  - entrainement : réglages d'entraînement (ex. zones), seulement s'ils ne sont pas déjà enregistrés ;
  *  - recordsPuissance : records de départ de la courbe de puissance (durée en s → watts et date) ;
  *  - comptesDepart : solde (€) et date de départ de comptes du Budget déjà créés ;
- *  - bornesFc : bornes hautes de FC des zones vélo Z1 à Z4 (bpm), appliquées aux zones existantes (remplacent les anciennes).
+ *  - bornesFc : bornes hautes de FC des zones vélo Z1 à Z4 (bpm), appliquées aux zones existantes (remplacent les anciennes) ;
+ *  - saisonFixe : saison écrite et vérifiée à la main (2/12/2026) : elle remplace le moteur pour ce compte.
  */
 export interface FichierDonnees {
   profil?: Record<string, unknown>
@@ -16,6 +18,7 @@ export interface FichierDonnees {
   recordsPuissance?: Record<string, { w: number; date: string }>
   comptesDepart?: Record<string, { solde: number; date: string }>
   bornesFc?: [number, number, number, number]
+  saisonFixe?: SaisonFixe
 }
 
 export function lireFichierDonnees(texte: string): FichierDonnees {
@@ -25,7 +28,7 @@ export function lireFichierDonnees(texte: string): FichierDonnees {
   } catch {
     throw new Error('Fichier illisible.')
   }
-  if (!f || typeof f !== 'object' || !(f.profil || f.entrainement || f.recordsPuissance || f.comptesDepart || f.bornesFc))
+  if (!f || typeof f !== 'object' || !(f.profil || f.entrainement || f.recordsPuissance || f.comptesDepart || f.bornesFc || f.saisonFixe))
     throw new Error('Rien à importer dans ce fichier.')
   // Comptes du Budget : un solde en nombre et une vraie date, sinon des soldes « NaN » partout
   for (const [id, v] of Object.entries(f.comptesDepart ?? {}))
@@ -33,6 +36,7 @@ export function lireFichierDonnees(texte: string): FichierDonnees {
       throw new Error(`Compte « ${id} » : solde (nombre) et date (AAAA-MM-JJ) attendus.`)
   if (f.bornesFc && (!Array.isArray(f.bornesFc) || f.bornesFc.some((b) => typeof b !== 'number' || !Number.isFinite(b))))
     throw new Error('Bornes de FC : 4 nombres attendus.')
+  if (f.saisonFixe) f.saisonFixe = verifierSaisonFixe(f.saisonFixe)
   return f
 }
 
@@ -75,5 +79,11 @@ export async function importerDonnees(f: FichierDonnees) {
     comptes++
   }
   if (comptes) fait.push(`${comptes} comptes du Budget`)
+  if (f.saisonFixe) {
+    await enregistrer(db.reglages, { id: CLE_SAISON_FIXE, valeur: f.saisonFixe })
+    const { appliquerSaisonFixe } = await import('../modules/entrainement/fixe/saisonFixe')
+    await appliquerSaisonFixe()
+    fait.push(`ta saison (${f.saisonFixe.semaines.length} semaines)`)
+  }
   return fait
 }

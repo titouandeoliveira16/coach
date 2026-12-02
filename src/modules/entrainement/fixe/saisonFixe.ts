@@ -1,0 +1,183 @@
+import { db } from '../../../core/db'
+import { aujourdhui, decalerJour } from '../../../core/dates'
+import { enregistrer, supprimer } from '../../../core/stockage'
+import type { Etape, SeanceVelo } from '../../../metrics/programme'
+import type { ReglagesEntrainement, SeancePrevue, TypeSeance } from '../types'
+
+/**
+ * Saison fixe (2/12/2026, choix de Titouan) : la saison est écrite et vérifiée à la main (outils/saison-fixe), puis
+ * importée depuis un fichier privé (le dépôt est public : aucune valeur personnelle ici). Quand elle existe, le moteur
+ * ne recalcule plus rien pour ce compte : l'appli écrit les séances prévues depuis le fichier, et seul le feu du jour
+ * adapte la séance du jour. Les watts sont donnés pour `cpRef` et recalés sur ta CP actuelle après un test.
+ */
+export type TypeJourFixe = 'z2' | 'long' | 'dur' | 'sv1' | 'test' | 'course' | 'ouv' | 'muscu' | 'repos' | 'fait'
+export interface JourFixe {
+  t: TypeJourFixe
+  titre: string
+  min?: number
+  kj?: number
+  det: string[]
+  /** Segments : [minutes, watts pour cpRef] ; 600 W ou plus = à fond */
+  seg: [number, number][]
+  /** Z2 suivie de la muscu (semaines où la longue du dimanche est dure) */
+  muscuAvec?: boolean
+}
+export interface SemaineFixe {
+  lundi: string
+  bloc: string
+  type: string
+  note?: string | null
+  jours: JourFixe[]
+  min?: number
+  kj?: number
+  facile?: number
+  cat?: Record<string, number>
+}
+export interface SaisonFixe {
+  version: 1
+  /** CP pour laquelle les watts sont écrits */
+  cpRef: number
+  semaines: SemaineFixe[]
+}
+
+export const CLE_SAISON_FIXE = 'saison-fixe'
+export const A_FOND_W = 600
+
+export async function lireSaisonFixe() {
+  const v = (await db.reglages.get(CLE_SAISON_FIXE))?.valeur as SaisonFixe | undefined
+  return v?.semaines?.length ? v : undefined
+}
+/** Vrai pour un compte dont la saison est fixe : le moteur ne génère plus ses semaines. */
+export const modeFixe = async () => !!(await lireSaisonFixe())
+
+/** Contrôle d'un fichier importé : lève une erreur lisible si quelque chose manque. */
+export function verifierSaisonFixe(s: unknown): SaisonFixe {
+  const f = s as Partial<SaisonFixe>
+  if (!f || typeof f.cpRef !== 'number' || f.cpRef < 50 || !Array.isArray(f.semaines) || !f.semaines.length) throw new Error('Saison fixe : CP de référence et semaines attendues.')
+  for (const w of f.semaines) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(w.lundi) || new Date(`${w.lundi}T12:00:00`).getDay() !== 1) throw new Error(`Saison fixe : « ${w.lundi} » n'est pas un lundi.`)
+    if (!Array.isArray(w.jours) || w.jours.length !== 7) throw new Error(`Saison fixe : la semaine du ${w.lundi} doit avoir 7 jours.`)
+  }
+  return { version: 1, cpRef: f.cpRef, semaines: f.semaines }
+}
+
+const arrondi5 = (n: number) => Math.round(n / 5) * 5
+
+/** Famille de la séance (pour le feu orange, l'envoi et le contrôle des blocs) selon son type et son titre. */
+function familleDe(j: JourFixe): SeanceVelo['famille'] {
+  if (j.t === 'long') return 'z2-long'
+  if (j.t === 'test') return 'test'
+  if (j.t === 'course') return 'course'
+  if (j.t !== 'dur') return 'z2'
+  if (/sprint/i.test(j.titre)) return 'sprints'
+  if (/shuttling/i.test(j.titre)) return 'seuil-variable'
+  if (/VO2max ·/.test(j.titre)) return 'vo2-longs'
+  if (/VO2|30\/15|40\/20|Mixte/.test(j.titre)) return 'vo2-courts'
+  if (/tiré/.test(j.titre)) return 'seuil-plus'
+  if (/Sweet spot|Long col/.test(j.titre)) return 'sweet-spot'
+  return 'seuil'
+}
+
+/** Nom d'une étape selon ses watts (en part de la CP), pour le déroulé et l'envoi à Zwift / Garmin. */
+function libelleDe(w: number, cp: number, echauffement: boolean) {
+  if (w >= A_FOND_W) return 'Sprint à fond'
+  if (echauffement) return 'Échauffement'
+  const p = w / cp
+  if (p > 1.05) return 'Effort au-dessus de la CP'
+  if (p > 0.92) return 'Seuil'
+  if (p > 0.85) return 'Sweet spot'
+  if (p > 0.77) return 'Rythme des cols'
+  if (p > 0.72) return '1er seuil'
+  if (p > 0.58) return 'Z2'
+  return 'Souple'
+}
+
+/** Nombre de segments d'échauffement : standard (5′ + 3 × 2′ à la CP) ou mise en route simple. */
+function nEchauffement(j: JourFixe) {
+  const s = j.seg
+  if (j.t !== 'dur' && j.t !== 'test') return 0
+  if (s.length > 2 && s[0][0] === 5 && s[1][0] === 2) return 7
+  return 2
+}
+
+/** Déroulé (étapes) d'une journée, watts recalés sur la CP actuelle. */
+export function etapesDe(j: JourFixe, cpRef: number, cpW: number): Etape[] {
+  const k = cpW / cpRef
+  const nEch = nEchauffement(j)
+  let t = 0
+  return j.seg.map(([m, w], i) => {
+    const dureeSec = Math.round(m * 60)
+    const e: Etape = { debutSec: t, dureeSec, libelle: libelleDe(w, cpRef, i < nEch) }
+    if (w < A_FOND_W) e.w = k === 1 ? w : arrondi5(w * k)
+    t += dureeSec
+    return e
+  })
+}
+
+const TYPES: Partial<Record<TypeJourFixe, TypeSeance>> = { z2: 'Endurance', long: 'Sortie longue', sv1: 'Endurance', test: 'Test', course: 'Compétition', ouv: 'Endurance' }
+
+/** Séances prévues d'une saison fixe (une par jour d'entraînement), watts recalés sur `cpW`. */
+export function prevuesDeLaSaison(s: SaisonFixe, cpW: number): SeancePrevue[] {
+  const k = cpW / s.cpRef
+  const res: SeancePrevue[] = []
+  for (const w of s.semaines) {
+    w.jours.forEach((j, i) => {
+      if (j.t === 'repos' || j.t === 'fait') return
+      const date = decalerJour(w.lundi, i)
+      const min = Math.round(j.min ?? j.seg.reduce((a, x) => a + x[0], 0))
+      const base = { date, titre: j.titre, dureeMin: min, detail: j.det.join(' · '), statut: 'prevue' as const, origine: 'auto' as const }
+      if (j.t === 'muscu') {
+        res.push({ ...base, id: `auto-${date}-muscu`, sport: 'renfo', intensite: 'moyenne', priorite: 'normale' })
+        return
+      }
+      const famille = familleDe(j)
+      const dure = j.t === 'dur' || j.t === 'test' || j.t === 'course'
+      const velo: SeanceVelo = {
+        famille, cpW, etapes: etapesDe(j, s.cpRef, cpW), fixe: true,
+        ...(j.t === 'sv1' ? { formatId: 'sv1-dedie' } : j.t === 'ouv' ? { formatId: 'ouverture' } : {}),
+        ...(j.t === 'z2' || j.t === 'long' ? { cibleW: arrondi5(z2De(j) * k) } : {}),
+      }
+      res.push({
+        ...base, id: `auto-${date}-velo`, sport: 'velo', type: dure ? (j.t === 'dur' && /VO2|30\/15|40\/20|sprint|Mixte/i.test(j.titre) ? 'Fractionné / VMA' : TYPES[j.t] ?? 'Seuil') : TYPES[j.t],
+        intensite: dure ? 'haute' : j.t === 'sv1' || (j.t === 'long' && j.seg.some(([, x]) => x > 0.77 * s.cpRef && x < A_FOND_W)) ? 'moyenne' : 'basse',
+        priorite: dure || j.t === 'long' ? 'cle' : 'normale', ...(j.t === 'long' ? { longue: true } : {}),
+        kjPrevu: Math.round((j.kj ?? 0) * k), velo,
+      })
+    })
+  }
+  return res
+}
+
+/** Watts de Z2 d'une sortie : ceux où elle passe le plus de temps. */
+function z2De(j: JourFixe) {
+  const temps = new Map<number, number>()
+  for (const [m, w] of j.seg) if (w < A_FOND_W) temps.set(w, (temps.get(w) ?? 0) + m)
+  return [...temps].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0
+}
+
+/** Ce qui compte pour savoir si une séance prévue a changé (évite de réécrire 150 séances à chaque ouverture). */
+const empreinte = (p: SeancePrevue) => JSON.stringify([p.date, p.titre, p.dureeMin, p.detail, p.kjPrevu, p.intensite, p.velo?.etapes])
+
+/**
+ * Écrit les séances de la saison fixe à partir d'aujourd'hui. Les séances faites, déplacées à la main ou ajoutées à
+ * la main ne sont jamais touchées ; les anciennes séances du moteur encore à venir sont retirées.
+ */
+export async function appliquerSaisonFixe() {
+  const s = await lireSaisonFixe()
+  if (!s) return false
+  const e = (await db.reglages.get('entrainement'))?.valeur as Partial<ReglagesEntrainement> | undefined
+  const cpW = e?.cpW && e.cpW >= 50 ? e.cpW : s.cpRef
+  const jour = aujourdhui()
+  const voulues = prevuesDeLaSaison(s, cpW).filter((p) => p.date >= jour)
+  const ids = new Set(voulues.map((p) => p.id))
+  const existantes = await db.prevues.where('date').aboveOrEqual(jour).toArray()
+  const parId = new Map((await db.prevues.bulkGet([...ids])).filter((p): p is SeancePrevue => !!p).map((p) => [p.id, p]))
+  const intouchable = (p: SeancePrevue) => p.statut !== 'prevue' || !!p.deplacee || !!p.reporteeDu || !!p.rattrapageDe
+  for (const p of existantes) if (p.origine === 'auto' && !intouchable(p) && !ids.has(p.id)) await supprimer(db.prevues, p.id)
+  for (const p of voulues) {
+    const ex = parId.get(p.id)
+    if (ex && (intouchable(ex) || empreinte(ex) === empreinte(p))) continue
+    await enregistrer(db.prevues, ex ? { ...ex, ...p } : p)
+  }
+  return true
+}

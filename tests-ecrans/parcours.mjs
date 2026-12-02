@@ -52,8 +52,6 @@ const PARCOURS = [
   ['#/budget/mois', /./],
   ['#/budget/mois', /Courses/, async () => page.getByRole('button', { name: 'Nouveau mouvement' }).click()],
   ['#/budget/reglages', /Catégories de dépenses/],
-  ['#/revision', /./],
-  ['#/revision/sujets', /./],
   ['#/reglages', /Compte/],
 ]
 

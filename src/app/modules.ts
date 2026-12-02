@@ -2,7 +2,6 @@ import type { ComponentType } from 'react'
 import { moduleBudget } from '../modules/budget'
 import { moduleCatalogue } from '../modules/catalogue'
 import { moduleEntrainement } from '../modules/entrainement'
-import { moduleRevision } from '../modules/revision'
 
 /**
  * Description d'un module de l'appli (Entraînement, Nutrition…).
@@ -33,7 +32,6 @@ export interface ModuleApp {
 
 export const MODULES: ModuleApp[] = [
   moduleEntrainement,
-  moduleRevision,
   moduleBudget,
   { ...moduleCatalogue, masque: true },
   // Plus tard : moduleNutrition

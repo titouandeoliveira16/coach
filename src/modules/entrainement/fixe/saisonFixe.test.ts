@@ -1,0 +1,74 @@
+// Saison fixe (2/12/2026) : la saison écrite à la main remplace le moteur pour ce compte ; le feu adapte le jour même.
+import 'fake-indexeddb/auto'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { db } from '../../../core/db'
+import { enregistrer } from '../../../core/stockage'
+import { adapterDuJour, raccourcirFixe } from '../plan/adaptation'
+import { genererSemaineVelo } from '../plan/programme'
+import { CLE_SAISON_FIXE, appliquerSaisonFixe, prevuesDeLaSaison, verifierSaisonFixe, type JourFixe, type SaisonFixe } from './saisonFixe'
+
+// Saison d'exemple (valeurs fictives, CP de référence 200 W)
+const z2: JourFixe = { t: 'z2', titre: 'Endurance Z2', min: 60, kj: 470, det: ['Z2'], seg: [[5, 120], [9, 130], [1, 100], [9, 130], [1, 100], [9, 130], [1, 100], [9, 130], [1, 100], [9, 130], [1, 100], [2, 130], [3, 120]] }
+const seuil: JourFixe = {
+  t: 'dur', titre: 'Seuil · 3 × 10′', min: 60, kj: 600, det: ['3 × 10′'],
+  seg: [[5, 125], [2, 200], [1, 110], [2, 200], [1, 110], [2, 200], [1, 110], [5, 130], [10, 195], [3, 100], [10, 195], [3, 100], [10, 195], [0, 130], [5, 110]],
+}
+const repos: JourFixe = { t: 'repos', titre: 'Repos', det: [], seg: [] }
+const muscu: JourFixe = { t: 'muscu', titre: 'Muscu · entretien', min: 40, det: ['Squat 2 × 4'], seg: [] }
+const SAISON: SaisonFixe = { version: 1, cpRef: 200, semaines: [{ lundi: '2026-12-07', bloc: 'base', type: 'chargee', jours: [z2, seuil, z2, repos, z2, muscu, z2] }] }
+
+describe('saison fixe', () => {
+  afterEach(() => { vi.useRealTimers() })
+
+  it('séances prévues : une par jour d’entraînement, watts recalés sur la CP actuelle', () => {
+    const p = prevuesDeLaSaison(SAISON, 220)
+    expect(p.map((x) => x.id)).toEqual(['auto-2026-12-07-velo', 'auto-2026-12-08-velo', 'auto-2026-12-09-velo', 'auto-2026-12-11-velo', 'auto-2026-12-12-muscu', 'auto-2026-12-13-velo'])
+    const mardi = p[1]
+    expect(mardi.velo?.famille).toBe('seuil')
+    expect(mardi.intensite).toBe('haute')
+    // +10 % de CP : 195 W → 215 W (arrondi à 5 W)
+    expect(mardi.velo?.etapes?.find((e) => e.libelle === 'Seuil')?.w).toBe(215)
+    expect(p[0].velo?.cibleW).toBe(145)
+    expect(p[4].sport).toBe('renfo')
+  })
+
+  it('le fichier est contrôlé : un lundi et 7 jours par semaine', () => {
+    expect(() => verifierSaisonFixe({ ...SAISON, semaines: [{ ...SAISON.semaines[0], lundi: '2026-12-08' }] })).toThrow(/lundi/)
+    expect(() => verifierSaisonFixe({ ...SAISON, semaines: [{ ...SAISON.semaines[0], jours: [z2] }] })).toThrow(/7 jours/)
+  })
+
+  it('feu orange : deux tiers des efforts, mêmes watts', () => {
+    const p = prevuesDeLaSaison(SAISON, 200)[1]
+    const r = raccourcirFixe(p.velo!.etapes!, 200)!
+    expect(r.gardes).toBe(2)
+    expect(r.etapes.filter((e) => e.libelle === 'Seuil').map((e) => e.w)).toEqual([195, 195])
+    expect(adapterDuJour(p, 'orange').texte).toMatch(/2 efforts sur 3/)
+    // Rouge : endurance basse sur la durée prévue, rien à rattraper
+    expect(adapterDuJour(p, 'rouge').texte).toMatch(/Endurance basse 60 min/)
+  })
+
+  it('le moteur ne touche plus aux semaines ; les séances faites ou déplacées restent', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-08T07:00:00'))
+    await db.prevues.clear()
+    // Séance du moteur encore à venir, une séance faite, une séance déplacée à la main
+    await enregistrer(db.prevues, { id: 'auto-2026-12-10-velo', date: '2026-12-10', sport: 'velo', titre: 'Ancienne séance', intensite: 'basse', dureeMin: 45, priorite: 'normale', statut: 'prevue', origine: 'auto' })
+    await enregistrer(db.prevues, { id: 'auto-2026-12-08-velo', date: '2026-12-08', sport: 'velo', titre: 'Faite', intensite: 'haute', dureeMin: 60, priorite: 'cle', statut: 'faite', origine: 'auto' })
+    await enregistrer(db.prevues, { id: 'auto-2026-12-09-velo', date: '2026-12-11', sport: 'velo', titre: 'Déplacée', intensite: 'basse', dureeMin: 60, priorite: 'normale', statut: 'prevue', origine: 'auto', deplacee: true })
+    await enregistrer(db.reglages, { id: CLE_SAISON_FIXE, valeur: SAISON })
+    await enregistrer(db.reglages, { id: 'entrainement', valeur: { cpW: 200 } })
+    expect(await appliquerSaisonFixe()).toBe(true)
+    const apres = await db.prevues.toArray()
+    expect(apres.find((p) => p.id === 'auto-2026-12-10-velo')).toBeUndefined()
+    expect(apres.find((p) => p.id === 'auto-2026-12-08-velo')?.titre).toBe('Faite')
+    expect(apres.find((p) => p.id === 'auto-2026-12-09-velo')?.titre).toBe('Déplacée')
+    expect(apres.find((p) => p.id === 'auto-2026-12-13-velo')?.titre).toBe('Endurance Z2')
+    // Le moteur ne génère plus rien pour ce compte
+    const avant = JSON.stringify(await db.prevues.toArray())
+    expect(await genererSemaineVelo('2026-12-07')).toEqual([])
+    expect(JSON.stringify(await db.prevues.toArray())).toBe(avant)
+    // Rien ne change si on réapplique
+    await appliquerSaisonFixe()
+    expect(JSON.stringify(await db.prevues.toArray())).toBe(avant)
+  })
+})

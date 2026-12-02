@@ -1,3 +1,4 @@
+import { appliquerSaisonFixe, modeFixe } from '../fixe/saisonFixe'
 import { duree as dureeTexte } from '../../../core/format'
 import { db } from '../../../core/db'
 import { estMineur, type Profil } from '../../../core/profil'
@@ -353,7 +354,8 @@ export async function facteursPersonnels(r: Pick<ReglagesEntrainement, 'tests' |
  */
 let fileCalculs: Promise<unknown> = Promise.resolve()
 export function genererSemaineVelo(lundi: string): Promise<string[]> {
-  const tache = fileCalculs.then(() => genererSemaineVeloSeule(lundi))
+  // Saison fixe (2/12/2026) : le moteur ne touche plus aux semaines de ce compte
+  const tache = fileCalculs.then(async () => ((await modeFixe()) ? [] : genererSemaineVeloSeule(lundi)))
   fileCalculs = tache.catch(() => {})
   return tache
 }
@@ -1380,6 +1382,7 @@ export function ecouterSaison(f: () => void) {
 }
 
 async function construireSaisonSeule(forcer: boolean) {
+  if (await modeFixe()) return
   const jour = aujourdhui()
   const fait = (await db.reglages.get('saison-construite'))?.valeur as string | undefined
   if (!forcer && fait === jour) return
@@ -1401,6 +1404,8 @@ async function refaireSemainesApres(lundi: string) {
 }
 
 export async function actualiserSemaineEnCours() {
+  // Saison fixe : les séances viennent du fichier (watts recalés sur ta CP actuelle), rien d'autre ne se recalcule
+  if (await appliquerSaisonFixe()) return
   // Zones de puissance enregistrées avec des trous entre elles (avant le 17/11/2026) : chaque zone repart 1 W au-dessus de la précédente
   const e = (await db.reglages.get('entrainement'))?.valeur as ReglagesEntrainement | undefined
   const z = e?.zonesVelo

@@ -24,6 +24,7 @@ import { BandeauAVoir } from '../forme/BandeauAVoir'
 import { AstuceDuJour, VisiteGuidee } from '../forme/VisiteGuidee'
 import { BravoSeance, CarteVictoire } from '../forme/Celebration'
 import { QUESTIONS, mesuresRecentes } from '../forme/donnees'
+import { useSaisonFixe } from '../fixe/EcransFixes'
 
 /** Aujourd'hui sur un seul écran : ta forme, la séance (la plus grande), la nutrition, puis pesée et imprévu en bas.
  *  Les cartes se partagent toute la hauteur ; ce qu'on ouvre prend sa place, et la page ne défile qu'ensuite. */
@@ -42,6 +43,8 @@ function AujourdhuiDuJour() {
   const nutrition = useNutritionActive()
   // Bilan du dimanche : une fois le bilan nutrition rempli, il quitte Aujourd'hui (rappel le lundi dans Semaine)
   const bilanRempli = useLiveQuery(async () => !!(await lireReglagesNutrition()).bilans?.some((b) => b.date === aujourdhui()))
+  // Saison fixe : pas de bilan du moteur, ni de séances clés ou hors plan à recalculer
+  const fixe = !!useSaisonFixe()
 
   if (!recentes) return null
   const jourSemaine = new Date(`${aujourdhui()}T12:00:00`).getDay()
@@ -58,15 +61,15 @@ function AujourdhuiDuJour() {
       <AstuceDuJour />
       <BandeauAVoir>
         {/* Le dimanche : bilan de la semaine en premier (audit du 18/11/2026) ; le lundi, il est rappelé dans Semaine */}
-        {jourSemaine === 0 && !(nutrition && bilanRempli) && <CarteBilan lundi={lundiDuBilan()!} />}
+        {!fixe && jourSemaine === 0 && !(nutrition && bilanRempli) && <CarteBilan lundi={lundiDuBilan()!} />}
         <CarteVictoire />
         <CarteResultat />
         <CarteEnchainement />
-        <CarteSeancesCles />
+        {!fixe && <CarteSeancesCles />}
         <CarteFcMax />
         <CarteCleIntervals />
         <CarteCpEnHausse />
-        <CarteHorsPlan />
+        {!fixe && <CarteHorsPlan />}
         <CarteBilanNutrition lieu="aujourdhui" />
         <CarteCalibration />
       </BandeauAVoir>
