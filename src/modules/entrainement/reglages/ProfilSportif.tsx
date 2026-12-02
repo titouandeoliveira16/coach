@@ -1,3 +1,4 @@
+import { useSaisonFixe } from '../fixe/EcransFixes'
 import { estMineur, useProfil } from '../../../core/profil'
 import { APPAREILS, conseilsConnexions } from '../appareils'
 import { aujourdhui, decalerJour } from '../../../core/dates'
@@ -73,6 +74,8 @@ export function SectionProfilSportif() {
   const [profil, modifierProfil] = useProfil()
   const [r, modifier] = useReglagesEntrainement()
   const prog = programmeDe(r.programme)
+  // Saison fixe : les questions qui réglaient le programme (courses, niveau, temps) disparaissent
+  const fixe = !!useSaisonFixe()
   // Durées changées : à partir de lundi prochain, la semaine en cours ne bouge pas (25/11/2026)
   const changerProg = async (c: Partial<ReglagesProgramme>) => {
     await modifier({ programme: { ...prog, ...c } })
@@ -119,7 +122,8 @@ export function SectionProfilSportif() {
   return (
     <Repliable titre="Mon profil sportif" resume={resume || 'à remplir'}>
       {/* Regroupé en blocs (16/11/2026), les lignes restent les mêmes */}
-      <p className="mb-1 text-xs text-texte-3">Tes réponses règlent le programme. Touche une ligne pour la changer.</p>
+      <p className="mb-1 text-xs text-texte-3">{fixe ? 'Ta saison est écrite à la main : ici, seulement ton matériel, ta santé et la nutrition.' : 'Tes réponses règlent le programme. Touche une ligne pour la changer.'}</p>
+      {!fixe && <>
       <p className="mt-4 mb-1 text-[13px] font-semibold text-texte-3 first:mt-0">Ma discipline et mes courses</p>
       <Ligne {...props('sports')} libelle="Sports pratiqués" valeur={ps.sports.join(', ')}>
         {choixMultiple(SPORTS, ps.sports, (sports) => modifierPs({ sports }))}
@@ -190,6 +194,7 @@ export function SectionProfilSportif() {
         <p className="mb-1.5 text-xs text-texte-3">Entre 8 et 3 semaines avant ta course A, ta sortie longue peut dépasser ton maximum et s'allonger peu à peu (+10 % par semaine au plus) jusqu'à 75 % de la durée de ta course.</p>
         {choixUnique(['Oui', 'Non'], prog.allongerAvantCourse ? 'Oui' : 'Non', (v) => changerProg({ allongerAvantCourse: v === 'Oui' }))}
       </Ligne>
+      </>}
       <p className="mt-4 mb-1 text-[13px] font-semibold text-texte-3 first:mt-0">Matériel, santé, nutrition, muscu</p>
       <Ligne {...props('materiel')} libelle="Matériel" valeur={ps.materiel.join(', ')}>{choixMultiple(MATERIEL, ps.materiel, (materiel) => modifierPs({ materiel }))}</Ligne>
       <Ligne {...props('appareils')} libelle="Mes appareils" valeur={(ps.appareils ?? []).join(', ')}>

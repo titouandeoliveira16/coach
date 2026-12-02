@@ -84,7 +84,7 @@ function AujourdhuiDuJour() {
       {!(complet && !edition) && (
         <div className="flex shrink-0 gap-2">
           <CartePesee compact />
-          <CartePanne compact />
+          {!fixe && <CartePanne compact />}
         </div>
       )}
     </div>

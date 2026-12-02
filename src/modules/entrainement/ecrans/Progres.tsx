@@ -15,6 +15,8 @@ import { donneesProgres, HAUSSE_CP } from '../analyse/progres'
 import { progressionFamilles } from '../plan/programme'
 import { programmeDe, useReglagesEntrainement } from '../reglagesEntrainement'
 import { construireTest, NOMS_FAMILLES } from '../../../metrics/programme'
+import { useSaisonFixe } from '../fixe/EcransFixes'
+import { aujourdhui, decalerJour } from '../../../core/dates'
 
 /** Durée réelle d'un test (celle de sa fiche), ex. « 1 h 52 » */
 const dureeTest = () => { const m = construireTest(250).dureeMin; return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` }
@@ -33,14 +35,17 @@ export function Progres() {
   const [dateTest, setDateTest] = useState('')
   const [testsOuverts, setTestsOuverts] = useState(false)
   const nVictoires = useLiveQuery(async () => (await victoiresRecentes(30)).length)
-  if (!t) return null
+  const fixe = useSaisonFixe()
+  if (!t || fixe === undefined) return null
+  // Saison fixe : les tests viennent de la saison écrite à la main (on ne les ajoute plus ici)
+  const testsPrevus = fixe ? fixe.semaines.flatMap((s) => s.jours.map((j, k) => (j.t === 'test' ? decalerJour(s.lundi, k) : ''))).filter((d) => d && d >= aujourdhui()) : t.testsPrevus
   const pct = (a?: number, b?: number) => (a !== undefined && b ? ((a - b) / b) * 100 : undefined)
   const prog = programmeDe(r.programme)
   const premierTest = t.tests[0]
   const dernierTest = t.tests[t.tests.length - 1]
   const avantDernier = t.tests[t.tests.length - 2]
 
-  const prochain = t.testsPrevus[0]
+  const prochain = testsPrevus[0]
 
   return (
     <div className="space-y-3">
@@ -54,23 +59,23 @@ export function Progres() {
           <p className="text-[13px] font-semibold text-texte-2">Prochain test</p>
           <p className="chiffre mt-0.5 text-2xl">{prochain ? depuisJour(prochain).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '–'}</p>
           <p className="text-xs text-texte-3">{prochain ? "3′ + 12′" : 'aucun prévu'}</p>
-          <p className="text-xs font-semibold text-accent">{t.testsPrevus.length ? `${t.testsPrevus.length} test${t.testsPrevus.length > 1 ? 's' : ''} prévu${t.testsPrevus.length > 1 ? 's' : ''} ${testsOuverts ? '▴' : '›'}` : 'Ajouter un test ›'}</p>
+          <p className="text-xs font-semibold text-accent">{testsPrevus.length ? `${testsPrevus.length} test${testsPrevus.length > 1 ? 's' : ''} prévu${testsPrevus.length > 1 ? 's' : ''} ${testsOuverts ? '▴' : '›'}` : fixe ? 'les courses servent de test' : 'Ajouter un test ›'}</p>
         </button>
       </div>
       {testsOuverts && (
         <Carte titre="Mes prochains tests" className="border-accent!">
           <p className="text-sm text-texte-2">Chaque test recale tes zones et les watts de tes séances à venir.</p>
-          {t.testsPrevus.map((d) => (
+          {testsPrevus.map((d) => (
             <div key={d} className="flex items-center justify-between py-1 text-sm">
               <span>
                 <span className="inline-block first-letter:uppercase">{depuisJour(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
                 <span className="text-texte-3"> · 3′ + 12′</span>
               </span>
-              <button type="button" className="min-h-11 px-2 text-texte-3" aria-label="Retirer ce test"
-                onClick={() => modifier({ programme: { ...prog, testsCp: prog.testsCp.filter((x) => x !== d), testsCourts: (prog.testsCourts ?? []).filter((x) => x !== d) } })}>×</button>
+              {!fixe && <button type="button" className="min-h-11 px-2 text-texte-3" aria-label="Retirer ce test"
+                onClick={() => modifier({ programme: { ...prog, testsCp: prog.testsCp.filter((x) => x !== d), testsCourts: (prog.testsCourts ?? []).filter((x) => x !== d) } })}>×</button>}
             </div>
           ))}
-          <div className="mt-2 flex items-center gap-2">
+          {!fixe && <div className="mt-2 flex items-center gap-2">
             <input type="date" value={dateTest} onChange={(e) => setDateTest(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-bordure bg-surface-2 px-2 py-2 text-sm" />
             <button type="button" disabled={!dateTest} className="px-2 text-sm font-semibold text-accent disabled:opacity-40"
               onClick={() => {
@@ -78,7 +83,7 @@ export function Progres() {
                   testsCourts: [...new Set([...(prog.testsCourts ?? []), dateTest])] } })
                 setDateTest('')
               }}>OK</button>
-          </div>
+          </div>}
           <p className="mt-2 text-xs text-texte-3">Deux tests par prépa (début, puis avant la phase proche de ta course), frais, après une semaine allégée. En saison, tes courses servent de test. Durée : {dureeTest()} (3′ à fond, 30′ très facile, 12′ à fond). Résultat à saisir dans <Link to="/entrainement/reglages" className="text-accent">Réglages → Vélo</Link>.</p>
         </Carte>
       )}
@@ -118,7 +123,7 @@ export function Progres() {
         </p>
       ) : undefined} />
 
-      {familles && familles.length > 0 && (
+      {!fixe && familles && familles.length > 0 && (
         <Carte titre="Mes séances d'intensité">
           <ul className="space-y-2 text-sm">
             {familles.map((f) => (

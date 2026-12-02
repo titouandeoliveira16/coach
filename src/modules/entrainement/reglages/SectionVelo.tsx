@@ -1,3 +1,5 @@
+import { useSaisonFixe } from '../fixe/EcransFixes'
+import { appliquerSaisonFixe } from '../fixe/saisonFixe'
 import { FTP_SUR_CP } from '../../../metrics/puissance'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
@@ -30,6 +32,8 @@ export function SectionVelo() {
   const poidsJour = useLiveQuery(() => poidsAu(aujourdhui()), []) ?? profil.poidsKg
   const poids = [...(reglages.tests ?? [])].reverse().find((t) => t.poidsKg)?.poidsKg ?? poidsJour
   const wkg = reglages.cpW && poids ? reglages.cpW / poids : undefined
+  // Saison fixe : pas de semaine type (les jours viennent de ta saison) ; une nouvelle CP recale toutes les watts
+  const fixe = !!useSaisonFixe()
 
   return (
     <section className={`rounded-2xl border bg-surface p-3.5 ${cpOuvert ? 'border-accent' : 'border-bordure'}`}>
@@ -42,7 +46,7 @@ export function SectionVelo() {
       </div>
       {cpOuvert && (
         <div className="mt-2">
-          <ChampNombre libelle="CP" unite="W" decimales={0} min={80} max={600} valeur={reglages.cpW} onValider={(v) => modifier({ cpW: v })} />
+          <ChampNombre libelle="CP" unite="W" decimales={0} min={80} max={600} valeur={reglages.cpW} onValider={async (v) => { await modifier({ cpW: v }); if (fixe) await appliquerSaisonFixe() }} />
           <p className="text-xs text-texte-3">Elle se met à jour toute seule après chaque test CP.</p>
           <button type="button" onClick={() => setCalculateur(!calculateur)} className="mt-1 w-full py-2 text-left text-sm font-semibold text-accent">
             {calculateur ? '× Fermer le calculateur' : '+ Calculer depuis mon test'}
@@ -58,6 +62,7 @@ export function SectionVelo() {
                 await modifier({ cpW, wPrimeKj, wPrimeComplet, zonesVelo, tests: [...reglages.tests, { date: aujourdhui(), type: 'cp', valeur: cpW, poidsKg }] })
                 setCalculateur(false)
                 await recalculerApresTest()
+                if (fixe) await appliquerSaisonFixe()
                 setMessage(`CP ${cpW} W enregistrée : zones et watts de tes séances à venir recalculés. Mets ta FTP à ${Math.round(cpW * FTP_SUR_CP)} W (97 % de ta CP) dans Intervals.icu et dans Zwift (Menu → Paramètres → FTP), puis renvoie tes séances déjà envoyées.`)
               }}
             />
@@ -66,6 +71,7 @@ export function SectionVelo() {
       )}
       {message && <p className="mt-2 text-sm text-nutrition">{message}</p>}
 
+      {!fixe && <>
       <p className="mt-3 mb-1 text-xs text-texte-3">Ma semaine type : l'appli place le vélo sur ces jours. Un changement s'applique à partir de lundi prochain : ta semaine en cours ne bouge pas.</p>
       <EditeurSemaine semaine={prog.semaineType} debutant={niveauDuProfil(ps) === 'debutant'} onChanger={async (semaineType) => {
         await modifier({ programme: { ...prog, semaineType } })
@@ -77,6 +83,7 @@ export function SectionVelo() {
         await modifier({ programme: { ...prog, semainesTypesFutures, conseils: undefined } })
         await recalculerApresReglage()
       }} />
+      </>}
     </section>
   )
 }

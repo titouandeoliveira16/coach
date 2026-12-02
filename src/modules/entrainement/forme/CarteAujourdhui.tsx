@@ -241,7 +241,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
           <p className="text-[13px] font-semibold text-texte-2">Séance du jour</p>
           <span className="flex items-baseline gap-1.5 text-xs text-texte-2">
             {prevue && <span>{prevue.sport === 'velo' ? 'vélo' : prevue.sport}{prevue.kjPrevu ? ` · ${prevue.kjPrevu} kJ` : ''} ·</span>}
-            <CartePanne lien />
+            {!fixe && <CartePanne lien />}
           </span>
         </div>
         {reprise ? (
