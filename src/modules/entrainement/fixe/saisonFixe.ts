@@ -107,7 +107,8 @@ export function etapesDe(j: JourFixe, cpRef: number, cpW: number): Etape[] {
   let t = 0
   return j.seg.map(([m, w], i) => {
     const dureeSec = Math.round(m * 60)
-    const e: Etape = { debutSec: t, dureeSec, libelle: libelleDe(w, cpRef, i < nEch) }
+    const libelle = i === 0 && nEch === 0 && w < A_FOND_W ? 'Mise en route' : i === j.seg.length - 1 && i > 0 && w < 0.7 * cpRef ? 'Retour au calme' : libelleDe(w, cpRef, i < nEch)
+    const e: Etape = { debutSec: t, dureeSec, libelle }
     if (w < A_FOND_W) e.w = k === 1 ? w : arrondi5(w * k)
     t += dureeSec
     return e

@@ -8,8 +8,9 @@ import { GraphiqueLignes, SERIES } from '../../../core/ui/graphiques'
 import { DUREES_COURBE } from '../../../metrics/puissance'
 
 const NOMS = ['1 s', '2 s', '5 s', '10 s', '20 s', '30 s', '1 min', '2 min', '5 min', '10 min', '20 min', '30 min', '1 h', '2 h']
-/** Durées clés affichées en chiffres sous la courbe */
-const CLES = [1, 5, 60, 300, 1200, 3600]
+/** Durées clés affichées en chiffres sous la courbe (3/12/2026 : celles des tests et des efforts repères, 10″, 30″, 1′, 3′, 12′) */
+const CLES = [5, 10, 30, 60, 180, 300, 720, 1200, 3600]
+const nomDuree = (d: number) => (d < 60 ? `${d} s` : d < 3600 ? `${d / 60} min` : `${d / 3600} h`)
 const date = (j: string) => depuisJour(j).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: '2-digit' })
 
 interface Effort {
@@ -49,18 +50,20 @@ export function CourbePuissance({ pied }: { pied?: ReactNode } = {}) {
       ]} />
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         {CLES.map((d) => {
-          const i = DUREES_COURBE.indexOf(d as (typeof DUREES_COURBE)[number])
+          // Toute durée gardée dans les meilleurs efforts (3′ et 12′ servent aussi à estimer la CP)
+          const rec = meilleur(d, false)
+          const rec6 = meilleur(d, true)
           return (
             <div key={d} className="rounded-xl bg-surface-2 py-2">
-              <p className="text-xs text-texte-2">{NOMS[i]}</p>
-              <p className="chiffre text-lg">{record[i] ? `${formatNombre(record[i]!.w)} W` : '–'}</p>
-              <p className="text-[11px] text-texte-3">{record[i] ? date(record[i]!.date) : ' '}</p>
-              <p className="text-[11px] text-texte-3">{recent[i] ? `6 sem. : ${formatNombre(recent[i]!.w)}` : '6 sem. : –'}</p>
+              <p className="text-xs text-texte-2">{nomDuree(d)}</p>
+              <p className="chiffre text-lg">{rec ? `${formatNombre(rec.w)} W` : '–'}</p>
+              <p className="text-[11px] text-texte-3">{rec ? date(rec.date) : ' '}</p>
+              <p className="text-[11px] text-texte-3">{rec6 ? `6 sem. : ${formatNombre(rec6.w)}` : '6 sem. : –'}</p>
             </div>
           )
         })}
       </div>
-      <p className="mt-2 text-xs text-texte-3">Record : meilleure puissance moyenne tenue sur chaque durée (séances de l'appli et records importés). Touche la courbe pour les autres durées.</p>
+      <p className="mt-2 text-xs text-texte-3">Record : meilleure puissance moyenne tenue sur chaque durée, mise à jour à chaque séance importée avec des watts (séances de l'appli et records importés). 10″, 30″, 1′ : tes efforts repères ; 3′ et 12′ : ton test CP. Touche la courbe pour les autres durées.</p>
       {pied}
     </Carte>
   )

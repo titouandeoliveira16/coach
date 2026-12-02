@@ -10,6 +10,8 @@ import { AIDES } from '../aides'
 import { Profil } from '../plan/Deroule'
 import { useReglagesEntrainement } from '../reglagesEntrainement'
 import { CLE_SAISON_FIXE, etapesDe, type JourFixe, type SaisonFixe, type SemaineFixe } from './saisonFixe'
+import { DetailSeance } from '../ecrans/Semaine'
+import type { SeancePrevue } from '../types'
 
 export const BLOCS_FIXES: Record<string, string> = {
   base: '1er seuil', tire: '2e seuil tiré', pousse: '2e seuil poussé', vo2: 'VO2max', spe: 'Spécifique course', spe2: 'Spécifique course',
@@ -41,6 +43,9 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
   const i = saison.semaines.findIndex((s) => s.lundi === lundi)
   const s: SemaineFixe | undefined = saison.semaines[i]
   const prevues = useLiveQuery(() => db.prevues.where('date').between(lundi, decalerJour(lundi, 6), true, true).toArray(), [lundi])
+  // Touche une séance : son détail, l'envoi à Intervals / Zwift / ton compteur, changer de jour (comme avant)
+  const [choisie, setChoisie] = useState<SeancePrevue | null>(null)
+  const [message, setMessage] = useState<string[]>()
   const premier = saison.semaines[0].lundi
   const dernier = saison.semaines[saison.semaines.length - 1].lundi
   return (
@@ -53,13 +58,16 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
         </div>
         <button type="button" aria-label="Semaine suivante" disabled={lundi >= dernier} onClick={() => setLundi(decalerJour(lundi, 7))} className="p-2 text-texte-2 disabled:opacity-30"><ChevronRight size={20} /></button>
       </div>
+      {message && <Carte><p className="text-sm">{message.join(' ')}</p><button type="button" onClick={() => setMessage(undefined)} className="mt-1 text-xs text-texte-3">OK</button></Carte>}
       {s?.note && <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm text-texte-2">{s.note}</p>}
       {s ? s.jours.map((j, n) => {
         const date = decalerJour(lundi, n)
-        const faite = prevues?.find((p) => p.date === date && p.statut === 'faite' && (j.t === 'muscu' ? p.sport === 'renfo' : p.sport === 'velo'))
+        const duJour = prevues?.find((p) => p.date === date && (j.t === 'muscu' ? p.sport === 'renfo' : p.sport === 'velo') && p.statut !== 'abandonnee')
+        const faite = duJour?.statut === 'faite' ? duJour : undefined
         const min = minutesDe(j)
         return (
-          <Carte key={date} className={date === aujourdhui() ? 'ring-1 ring-accent' : ''}>
+          <Carte key={date} className={`${date === aujourdhui() ? 'ring-1 ring-accent' : ''} ${duJour ? 'cursor-pointer' : ''}`}>
+            <div role={duJour ? 'button' : undefined} tabIndex={duJour ? 0 : undefined} onClick={() => duJour && setChoisie(duJour)} onKeyDown={(e) => { if (duJour && (e.key === 'Enter' || e.key === ' ')) setChoisie(duJour) }}>
             <div className="flex items-baseline justify-between gap-2">
               <p className="min-w-0"><span className="mr-2 text-xs text-texte-3">{JOURS[n]} {Number(date.slice(8))}</span><span className={j.t === 'repos' ? 'text-texte-3' : 'font-semibold'}>{j.titre.replace(/ \(fait\)$/, '')}</span></p>
               <p className="shrink-0 text-xs text-texte-2">{faite || j.t === 'fait' ? <span className="font-semibold text-bon">Faite ✓</span> : j.t === 'repos' ? '' : j.t === 'muscu' ? `${min} min` : `${duree(min)} · ${formatNombre(Math.round((j.kj ?? 0) * k))} kJ`}</p>
@@ -68,11 +76,15 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
               <div style={{ width: `${Math.min(100, (min / ECHELLE_MIN) * 100)}%`, minWidth: '22%' }}><Profil etapes={etapesDe(j, saison.cpRef, cpW)} cpW={cpW} /></div>
             )}
             {j.det.length > 0 && j.t !== 'fait' && (
-              <details className="mt-1"><summary className="cursor-pointer text-xs text-accent">Détail</summary><p className="mt-1 text-xs text-texte-2">{j.det.join(' · ')}</p></details>
+              <p className="mt-1 text-xs text-accent">{duJour ? (duJour.statut === 'prevue' && date >= aujourdhui() ? 'Détail et envoi ›' : 'Détail ›') : ''}</p>
             )}
+            </div>
           </Carte>
         )
       }) : <Carte><p className="text-sm text-texte-2">Pas de semaine écrite ici : la suite de ta saison sera ajoutée plus tard.</p></Carte>}
+      {choisie && prevues && (
+        <DetailSeance p={choisie} jours={Array.from({ length: 7 }, (_, n) => decalerJour(lundi, n))} prevues={prevues} onFermer={() => setChoisie(null)} onMessage={setMessage} />
+      )}
     </div>
   )
 }

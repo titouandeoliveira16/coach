@@ -245,7 +245,7 @@ function AVoir({ lundi, deps, onMessage }: { lundi: string; deps: unknown[]; onM
 }
 
 /** Détail d'une séance prévue : consignes, faite, pas faite, modifier, supprimer. */
-function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
+export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
   p: SeancePrevue; jours: string[]; prevues: SeancePrevue[]; onFermer: () => void; onMessage: (m: string[]) => void
 }) {
   const navigate = useNavigate()
