@@ -17,7 +17,7 @@ export function FormulaireCompte() {
   const [message, setMessage] = useState<string>()
   const [oubli, setOubli] = useState(false)
   const [accord, setAccord] = useState(false)
-  // Session fermée parce que le compte s'est connecté sur un autre appareil
+  // Session fermée sur le serveur
   const [fermee] = useState(() => {
     try { return !!sessionStorage.getItem(CLE_SESSION_FERMEE) } catch { return false }
   })
@@ -59,7 +59,7 @@ export function FormulaireCompte() {
       )}
       <button type="submit" disabled={!pret} className="presse w-full rounded-xl bg-texte py-3.5 text-[17px] font-bold text-fond disabled:opacity-40">{occupe ? 'Un instant…' : avecCode ? 'Créer mon compte' : 'Me connecter'}</button>
       {message && <p className="text-sm text-mauvais">{message}</p>}
-      {fermee && <p className="text-sm text-attention">Ton compte s’est connecté sur un autre appareil : cette session a été fermée (une seule à la fois).</p>}
+      {fermee && <p className="text-sm text-attention">Ta session a été fermée sur le serveur : reconnecte-toi.</p>}
       {!avecCode && (
         <button type="button" className="w-full py-1 text-sm text-texte-2 underline" onClick={() => setOubli(!oubli)}>Mot de passe oublié ?</button>
       )}

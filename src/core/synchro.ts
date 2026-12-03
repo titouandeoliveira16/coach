@@ -343,9 +343,8 @@ function planifier() {
 export async function seConnecter(email: string, motDePasse: string) {
   const { error } = await supabase.auth.signInWithPassword({ email, password: motDePasse })
   if (error) throw new Error(traduire(error.message))
-  // Une seule session active à la fois : les autres appareils sont déconnectés (leurs saisies non envoyées restent
-  // chez eux et partiront à leur prochaine connexion). Évite que deux appareils s'écrasent leurs réglages.
-  await supabase.auth.signOut({ scope: 'others' }).catch(() => {})
+  // Plus de « une seule session à la fois » (3/12/2026) : Cycle et l'appli Budget ont chacune leur session sur le même
+  // téléphone, et se connecter dans l'une déconnectait l'autre. Les écritures sont horodatées : rien ne s'écrase.
 }
 
 /** Compte à qui appartiennent les données de cet appareil (un appareil déconnecté à distance les garde). */
@@ -473,18 +472,18 @@ export function demarrerSynchro() {
 export const CLE_SESSION_FERMEE = 'coach-session-fermee'
 
 /**
- * Une seule session active (12/11/2026) : la connexion sur un autre appareil ferme les autres sessions sur le serveur,
- * mais cet appareil ne s'en rendait compte qu'à l'expiration de son jeton (jusqu'à 1 h). On demande donc au serveur, au
- * retour dans l'appli et toutes les 5 minutes, si la session existe encore ; sinon, déconnexion de cet appareil (ses
- * saisies non envoyées restent ici et partiront à la prochaine connexion du même compte).
+ * Session fermée sur le serveur : on demande au serveur, au retour dans l'appli et toutes les 5 minutes, si la session
+ * existe encore ; sinon, déconnexion de cet appareil (ses saisies non envoyées restent ici et partiront à la prochaine
+ * connexion du même compte). Depuis le 3/12/2026, se connecter ailleurs ne ferme plus les autres sessions.
  */
 async function verifierSessionActive() {
   if (!etat.session || !navigator.onLine) return
   const { error } = await supabase.auth.getUser()
   if (!error) return
-  const code = (error as { code?: string; status?: number }).code
-  const status = (error as { status?: number }).status
-  if (code === 'session_not_found' || code === 'refresh_token_not_found' || status === 401 || status === 403) {
+  const code = (error as { code?: string }).code
+  // Seulement une session vraiment fermée sur le serveur. Avant (jusqu'au 3/12/2026), un simple 401/403 déconnectait :
+  // au retour dans l'appli, le jeton expiré pendant la nuit n'était pas encore renouvelé, et l'appli se déconnectait
+  if (code === 'session_not_found' || code === 'refresh_token_not_found') {
     try { sessionStorage.setItem(CLE_SESSION_FERMEE, '1') } catch { /* stockage indisponible */ }
     await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
   }
