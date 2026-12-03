@@ -23,7 +23,7 @@ describe('tests CP : deux par prépa (migration du 1/12/2026)', () => {
       testsCp: ['2026-11-15', '2026-12-27', '2027-02-21', '2027-03-23'], testsCourts: ['2027-03-23'],
     } } })
     await migrerTestsV8()
-    const prog = ((await db.reglages.get('entrainement'))?.valeur as { programme: { testsCp: string[]; testsCourts: string[]; testsV8: boolean } }).programme
+    const prog = ((await db.reglages.get('entrainement'))!.valeur as { programme: { testsCp: string[]; testsCourts: string[]; testsV8: boolean } }).programme
     // Le test passé reste ; à venir, celui déjà prévu près du début de la phase spécifique (2 semaines près) est gardé
     expect(prog.testsCp).toEqual(['2026-11-15', '2027-03-23'])
     expect(prog.testsCourts).toContain('2027-03-23')
@@ -31,6 +31,6 @@ describe('tests CP : deux par prépa (migration du 1/12/2026)', () => {
     // Une seule fois
     await enregistrer(db.reglages, { id: 'entrainement', valeur: { cpW: 260, programme: { ...prog, testsCp: [...prog.testsCp, '2027-05-01'] } } })
     await migrerTestsV8()
-    expect(((await db.reglages.get('entrainement'))?.valeur as { programme: { testsCp: string[] } }).programme.testsCp).toContain('2027-05-01')
+    expect(((await db.reglages.get('entrainement'))!.valeur as { programme: { testsCp: string[] } }).programme.testsCp).toContain('2027-05-01')
   })
 })

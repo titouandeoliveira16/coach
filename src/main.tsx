@@ -9,6 +9,7 @@ import { apresPremiereSynchro, demarrerSynchro } from './core/synchro'
 import { synchroniserRappels } from './core/notifications'
 import { rechargerPourNouvelleVersion, signalerErreur, surveillerErreurs } from './core/erreurs'
 import { mesurerOuverture } from './core/vitesse'
+import { APPLI_BUDGET } from './app/appli'
 
 surveillerErreurs()
 demanderStockagePersistant()
@@ -55,11 +56,12 @@ apresPremiereSynchro().then(async () => {
     // Séances faites restées sans contrôle bloc par bloc : fichier redemandé (23/11/2026)
     ['contrôles manquants', () => import('./modules/entrainement/import/intervals').then((m) => m.completerControles())],
   ]
-  for (const [nom, etape] of etapes) await etape().catch((e) => signalerErreur(e, `Démarrage (${nom})`))
+  // Appli Budget (3/12/2026) : seulement les tâches du Budget (l'Entraînement se met à jour dans Cycle)
+  for (const [nom, etape] of etapes.filter(([n]) => !APPLI_BUDGET || n === 'budget')) await etape().catch((e) => signalerErreur(e, `Démarrage (${nom})`))
 })
 // Au retour dans l'appli : l'historique de 6 mois est relu (au plus une fois par heure) tant qu'il est incomplet
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return
+  if (document.visibilityState !== 'visible' || APPLI_BUDGET) return
   import('./modules/entrainement/arrivee/donnees').then((m) => m.completerHistorique()).catch(() => {})
   // Watts par bloc des séances importées avant que le fichier de la montre soit prêt (au plus une fois par heure)
   import('./modules/entrainement/import/intervals').then((m) => m.completerControles()).catch(() => {})

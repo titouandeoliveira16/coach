@@ -37,7 +37,8 @@ export function PageMuscu() {
   const s: SeanceForce | undefined = brute && orange && brute.liste ? { ...brute, liste: brute.liste.map((x) => ({ ...x, series: Math.max(1, x.series - 1) })) }
     : brute && orange && brute.series > 1 ? { ...brute, series: brute.series - 1 } : brute
   const exos = s ? exosDe(s) : []
-  useEffect(() => { if (!ouvert && exos[0]) setOuvert(exos[0].id) }, [ouvert, exos])
+  const premier = exos[0]?.id
+  useEffect(() => { if (!ouvert && premier) setOuvert(premier) }, [ouvert, premier])
 
   if (p === undefined) return null
   if (!p || !s) return <div className="pt-sur px-4"><button type="button" onClick={() => navigate(-1)} className="py-2 text-accent">‹ Retour</button><p className="mt-4 text-texte-2">Séance introuvable.</p></div>
@@ -79,7 +80,6 @@ export function PageMuscu() {
         {p.date !== aujourdhui() ? <><b className="text-texte">{new Date(`${p.date}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</b> · aperçu · </> : ''}
         {nFaites} exercice{nFaites > 1 ? 's' : ''} fait{nFaites > 1 ? 's' : ''} sur {exos.length}
       </p>
-      <p className="rounded-xl border border-attention/40 bg-attention/10 px-3 py-2 text-[13px] text-attention">⌚ Lance ta montre : activité <b>Musculation</b>. Sinon ta séance ne remonte pas dans ta charge.</p>
       {s.liste ? (
         <p className="mt-2 text-[13px] text-texte-2">
           {s.consigne ? `${s.consigne}. ` : s.legere ? 'Léger : garde 2 répétitions en réserve. ' : 'Lourd : une charge que tu pourrais soulever 1 ou 2 fois de plus, jamais jusqu’à l’échec. '}Descente lente (2-3 s), montée vive · repos 2-3 min entre les séries.{orange ? ' Feu orange : une série de moins, mêmes charges.' : ''}
@@ -94,7 +94,7 @@ export function PageMuscu() {
         const ch0 = premier && !premier.sansCharge ? charge(premier) : undefined
         const pct = (x: number) => (ch0 ? ` (≈ ${Math.max(premier.pas || 1, Math.round((ch0 * x) / (premier.pas || 1)) * (premier.pas || 1))} kg)` : '')
         return (
-          <button type="button" disabled={p.date > aujourdhui()} onClick={() => setEchauffe(!echauffe)} className={`mt-3 flex disabled:opacity-50 w-full items-start gap-3 rounded-2xl border-[1.5px] bg-surface p-3 text-left ${echauffe ? 'border-transparent' : 'border-muscu'}`}>
+          <button type="button" disabled={p.date > aujourdhui()} onClick={() => setEchauffe(!echauffe)} className={`mt-3 flex w-full items-start gap-3 rounded-2xl border-[1.5px] bg-surface p-3 text-left ${echauffe ? 'border-transparent' : 'border-muscu'}`}>
             <span className="min-w-0 flex-1">
               <b className="block text-[15px]">{echauffe ? '✓ ' : ''}Échauffement · 10 min</b>
               <span className="block text-xs text-texte-2">5 min de vélo ou de cardio léger, puis sur {premier?.nom.toLowerCase() ?? 'le 1er exercice'} : 8 répétitions à ~50 %{pct(0.5)}, 4 à ~70 %{pct(0.7)}, 2 à ~85 %{pct(0.85)} de ta charge.</span>
@@ -104,7 +104,8 @@ export function PageMuscu() {
         )
       })()}
 
-      <fieldset disabled={p.date > aujourdhui()} className={`mt-2 min-w-0 space-y-2 ${p.date > aujourdhui() ? 'opacity-50' : ''}`}>
+      {/* Aperçu (avant le jour J) lisible normalement : seuls les champs sont bloqués (rapport du 3/12/2026) */}
+      <fieldset disabled={p.date > aujourdhui()} className="mt-2 min-w-0 space-y-2">
         {exos.map((e) => {
           const x = saisies[e.id] ?? VIDE
           const ch = charge(e)
@@ -172,7 +173,10 @@ export function PageMuscu() {
       {p.date > aujourdhui() ? (
         <p className="mt-4 rounded-xl bg-surface px-3 py-3 text-center text-sm text-texte-2">Séance prévue le {new Date(`${p.date}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} : tu pourras la commencer ce jour-là.</p>
       ) : !fin ? (
-        <button type="button" onClick={() => setFin(true)} className="mt-4 min-h-12 w-full rounded-xl bg-muscu text-base font-bold text-encre">Terminer la séance</button>
+        <>
+        <p className="mt-4 text-center text-[13px] text-texte-2">⌚ Montre lancée en activité <b className="text-texte">Musculation</b> ? Sinon la séance ne compte pas dans ta charge.</p>
+        <button type="button" onClick={() => setFin(true)} className="mt-2 min-h-12 w-full rounded-xl bg-muscu text-base font-bold text-encre">Terminer la séance</button>
+        </>
       ) : (
         <div className="mt-4 rounded-2xl bg-surface p-3">
           <p className="text-sm">Ton ressenti sur la séance (RPE) ?</p>

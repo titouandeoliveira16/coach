@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Groupe } from '../../../core/ui/Groupe'
 import { Aide } from '../../../core/ui/Aide'
 import { Carte } from '../../../core/ui/Carte'
 import { Tuile } from '../../../core/ui/Repliable'
@@ -27,16 +28,18 @@ export function SectionReglagesEntrainement() {
   const [profil] = useProfil()
   return (
     <>
+      {/* Trois groupes (rapport designer du 3/12/2026) : Moi, Appareils, puis L'appli (posé par l'écran Réglages) */}
+      <Groupe titre="Moi" />
       <SectionProfil />
       <SectionProfilSportif />
       <SectionVelo />
+      <Groupe titre="Appareils et agenda" />
       <SectionIntervals />
       <SectionIgpsport />
-      <div className="flex flex-col gap-2">
-        <Tuile titre="Google Agenda" ouvert={agenda} onClick={() => setAgenda(!agenda)} />
-        <Tuile titre="Avancé : zones et calculs" ouvert={avance} onClick={() => setAvance(!avance)} />
-      </div>
+      <div className="flex flex-col"><Tuile titre="Google Agenda" ouvert={agenda} onClick={() => setAgenda(!agenda)} /></div>
       {agenda && <SectionAgenda className="border-accent!" />}
+      <Groupe titre="Avancé" />
+      <div className="flex flex-col"><Tuile titre="Zones et calculs" ouvert={avance} onClick={() => setAvance(!avance)} /></div>
       {avance && (
         <Carte titre="Zones vélo" className="border-accent!">
           <p className="text-sm text-texte-2">En % de ta CP (domaines physiologiques).<Aide titre="Zones" texte={AIDES.zonesCp} /></p>

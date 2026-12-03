@@ -1,8 +1,9 @@
 import { lazy } from 'react'
 import type { ModuleApp } from '../../app/modules'
 import { IconeEntrainement } from '../../core/ui/icones'
-import { EcranEntrainement } from './EcranEntrainement'
-import { SectionReglagesEntrainement } from './reglages/SectionReglages'
+// Chargés à la demande (3/12/2026) : l'appli Budget et l'accueil n'embarquent plus tout l'Entraînement
+const EcranEntrainement = lazy(() => import('./EcranEntrainement').then((x) => ({ default: x.EcranEntrainement })))
+const SectionReglagesEntrainement = lazy(() => import('./reglages/SectionReglages').then((x) => ({ default: x.SectionReglagesEntrainement })))
 
 const ModeEmploiEntrainement = lazy(() => import('./ModeEmploi').then((x) => ({ default: x.ModeEmploi })))
 

@@ -4,11 +4,10 @@ import { FiletErreur } from '../core/ui/FiletErreur'
 import { aujourdhui } from '../core/dates'
 import { db } from '../core/db'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { BarreNavigation } from './BarreNavigation'
+import { APPLI_BUDGET } from './appli'
 import { Accueil } from './Accueil'
 import { MODULES } from './modules'
 import { Reglages } from './Reglages'
-import { ReglagesGeneraux } from './ReglagesGeneraux'
 import { Entree } from './Entree'
 import { EcranInstallation } from './EcranInstallation'
 import { doitInstaller } from './installation'
@@ -31,6 +30,8 @@ function Coquille() {
   const [compte] = useReglage<ReglageCompte>('compte', {})
   const [arrivee] = useReglage<EtatArrivee>('arrivee', {})
   const moduleActif = MODULES.find((m) => pathname.startsWith(m.chemin))
+  // Appli Budget (3/12/2026) : le Budget seul ; ailleurs, les modules de Cycle
+  const modules = APPLI_BUDGET ? MODULES.filter((m) => m.id === 'budget') : MODULES
   // --color-accent est aussi redéfini ici : sinon il garde la valeur calculée à la racine (orange)
   const accent = moduleActif?.couleur ?? 'var(--color-texte)'
   // Lueur en haut de l'écran (10/11/2026) : la couleur du feu du jour dans l'Entraînement, bleu léger dans la Révision
@@ -58,22 +59,23 @@ function Coquille() {
   // Dans un module, la page est toujours un peu plus haute que l'écran : sur iPhone (appli installée),
   // la barre du bas ne reste collée en bas que si la page peut défiler
   return (
-    <div style={style} className={`coquille mx-auto max-w-lg ${moduleActif ? 'min-h-[calc(100vh+1px)] pb-44' : 'min-h-full pb-8'}`}>
+    <div style={style} className={`coquille mx-auto max-w-lg ${moduleActif ? 'min-h-[calc(100vh+1px)] pb-28' : 'min-h-full pb-8'}`}>
       {moduleActif && <div aria-hidden className="lueur pointer-events-none fixed inset-x-0 top-0 -z-10 h-[380px]" />}
       {/* Écrans des modules chargés à la demande : rien d'affiché pendant le (très court) chargement */}
       <FiletErreur key={pathname.split('/')[1]}>
       <Suspense fallback={null}>
       <Routes>
-        {MODULES.map((m) => (
+        {modules.map((m) => (
           <Route key={m.id} path={`${m.chemin}/*`} element={compte.invite && m.id !== 'entrainement' && m.id !== 'catalogue' ? <Navigate to="/entrainement" replace /> : <m.Ecran />} />
         ))}
         {/* Mode d'emploi et réglages : propres à chaque module */}
-        {MODULES.filter((m) => m.ModeEmploi).map((m) => <Route key={`${m.id}-aide`} path={`${m.chemin}/aide`} element={m.ModeEmploi && <m.ModeEmploi />} />)}
-        {MODULES.filter((m) => m.SectionReglages).map((m) => <Route key={`${m.id}-reglages`} path={`${m.chemin}/reglages`} element={<Reglages module={m} />} />)}
+        {modules.filter((m) => m.ModeEmploi).map((m) => <Route key={`${m.id}-aide`} path={`${m.chemin}/aide`} element={m.ModeEmploi && <m.ModeEmploi />} />)}
+        {modules.filter((m) => m.SectionReglages).map((m) => <Route key={`${m.id}-reglages`} path={`${m.chemin}/reglages`} element={<Reglages module={m} />} />)}
         {/* Compte invité (élève, frère) : l'Entraînement seul, sans passer par un accueil à une seule carte */}
-        <Route path="/" element={compte.invite ? <Navigate to="/entrainement" replace /> : <Accueil />} />
+        <Route path="/" element={APPLI_BUDGET ? <Navigate to="/budget" replace /> : compte.invite ? <Navigate to="/entrainement" replace /> : <Accueil />} />
         {/* Anciennes adresses (notifications, liens) */}
-        <Route path="/reglages" element={<ReglagesGeneraux />} />
+        {/* Un seul écran Réglages par module (3/12/2026) : l'ancienne adresse y mène */}
+        <Route path="/reglages" element={<Navigate to={APPLI_BUDGET ? '/budget/reglages' : '/entrainement/reglages'} replace />} />
         <Route path="/aide" element={<Navigate to="/entrainement/aide" replace />} />
         <Route path="/argent/*" element={<Navigate to="/budget" replace />} />
         {/* Par défaut : l'accueil */}
@@ -81,8 +83,6 @@ function Coquille() {
       </Routes>
       </Suspense>
       </FiletErreur>
-      {/* Pas de barre sur l'accueil : il sert seulement à choisir un module */}
-      {moduleActif && <BarreNavigation module={moduleActif} />}
     </div>
   )
 }

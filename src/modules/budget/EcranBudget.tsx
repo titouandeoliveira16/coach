@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { EnTete } from '../../core/ui/EnTete'
-import { Onglets } from '../../core/ui/Onglets'
+import { Onglets, useOngletActif } from '../../core/ui/Onglets'
+import { BoutonsHaut } from '../../app/BoutonsHaut'
+import { CalendarDays, ChartPie, List, PiggyBank } from 'lucide-react'
 import { Pager } from '../../core/ui/Pager'
 import { IconePlus } from '../../core/ui/icones'
 import { mettreAJour, useBudget } from './donnees'
@@ -16,10 +18,10 @@ import { Saisie } from './Saisie'
 import type { Mouvement } from './types'
 
 const ONGLETS = [
-  { libelle: 'Mois', vers: '/budget/mois' },
-  { libelle: 'Liste', vers: '/budget/mouvements' },
-  { libelle: 'Patrimoine', vers: '/budget/patrimoine' },
-  { libelle: 'Analyses', vers: '/budget/analyses' },
+  { libelle: 'Mois', vers: '/budget/mois', Icone: CalendarDays },
+  { libelle: 'Liste', vers: '/budget/mouvements', Icone: List },
+  { libelle: 'Patrimoine', vers: '/budget/patrimoine', Icone: PiggyBank },
+  { libelle: 'Analyses', vers: '/budget/analyses', Icone: ChartPie },
 ]
 
 /** Écran racine du module Budget : onglets en haut, bouton « + » toujours accessible. */
@@ -29,6 +31,7 @@ export function EcranBudget() {
   const [message, setMessage] = useState<string>()
   // Pas de « + » sur l'écran des plafonds (il y cacherait un champ)
   const surPlafonds = useLocation().pathname.includes('/plafonds')
+  const onglet = useOngletActif(ONGLETS)
 
   // Mise à jour unique des données (catégories choisies ensemble, départ au 1er octobre)
   const demarre = !!d?.comptes.length
@@ -51,7 +54,7 @@ export function EcranBudget() {
         <Route path="plafonds" element={<Plafonds />} />
         <Route path="*" element={
           <>
-            <EnTete titre="Budget">
+            <EnTete titre={onglet?.libelle ?? 'Budget'} aDroite={<BoutonsHaut chemin="/budget" />}>
               <Onglets onglets={ONGLETS} />
             </EnTete>
             <Pager pages={[
@@ -67,13 +70,13 @@ export function EcranBudget() {
       {/* Annoncé par VoiceOver (aria-live) : la zone existe toujours, le message y apparaît */}
       <div role="status" aria-live="polite">
         {message && (
-          <div className="fixed inset-x-4 bottom-60 z-30 mx-auto max-w-md rounded-[14px] bg-surface-2 px-4 py-3 text-center font-semibold shadow-lg shadow-black/50"
+          <div className="fixed inset-x-4 bottom-44 z-30 mx-auto max-w-md rounded-[14px] bg-surface-2 px-4 py-3 text-center font-semibold shadow-lg shadow-black/50"
             onClick={() => setMessage(undefined)}>{message}</div>
         )}
       </div>
 
       {!surPlafonds && <button type="button" onClick={() => setSaisie({})} aria-label="Nouveau mouvement"
-        className="fixed right-5 bottom-44 z-20 flex h-16 w-16 items-center justify-center rounded-full bg-accent text-encre shadow-lg shadow-black/50 active:scale-95">
+        className="fixed right-5 bottom-28 z-20 flex h-16 w-16 items-center justify-center rounded-full bg-accent text-encre shadow-lg shadow-black/50 active:scale-95">
         <IconePlus className="h-8 w-8" />
       </button>}
 

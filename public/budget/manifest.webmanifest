@@ -1,0 +1,18 @@
+{
+  "name": "Budget",
+  "short_name": "Budget",
+  "description": "Ton mois, ton reste à vivre et ton patrimoine, en saisie manuelle.",
+  "lang": "fr",
+  "start_url": "/coach/budget/",
+  "scope": "/coach/",
+  "id": "/coach/budget/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "/coach/budget/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/coach/budget/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/coach/budget/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

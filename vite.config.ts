@@ -21,8 +21,22 @@ const securite = {
   transformIndexHtml: (html: string) => html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
 }
 
+// Page de l'appli Budget : on retire le manifeste de Cycle ajouté par le module PWA (elle a le sien)
+const manifesteBudget = {
+  name: 'manifeste-budget',
+  apply: 'build' as const,
+  enforce: 'post' as const,
+  transformIndexHtml: {
+    order: 'post' as const,
+    handler: (html: string, ctx: { filename: string }) =>
+      ctx.filename.includes('budget') ? html.replace(/<link rel="manifest" href="\/coach\/manifest\.webmanifest">/, '') : html,
+  },
+}
+
 export default defineConfig({
   base: BASE,
+  // Deux pages d'entrée : Cycle (index.html) et l'appli Budget (budget/index.html, 3/12/2026)
+  build: { rollupOptions: { input: { main: 'index.html', budget: 'budget/index.html' } } },
   // Numéro de version affiché dans Réglages
   define: { __VERSION__: JSON.stringify(process.env.npm_package_version) },
   plugins: [
@@ -56,7 +70,11 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png}', '**/archivo-latin-wdth-*.woff2'],
         // Réception des notifications (rappels)
         importScripts: ['push-sw.js'],
+        // L'appli Budget a sa propre page : hors ligne, elle ne doit pas tomber sur celle de Cycle
+        navigateFallbackDenylist: [/\/budget\//],
+        globIgnores: ['**/budget/manifest.webmanifest'],
       },
     }),
+    manifesteBudget,
   ],
 })

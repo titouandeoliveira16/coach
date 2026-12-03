@@ -22,7 +22,8 @@ for (let i = 0; i < 40; i++) {
 
 const navigateur = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM, args: ['--no-sandbox'] } : {})
 const ctx = await navigateur.newContext({ viewport: { width: 390, height: 844 } })
-await ctx.route(/supabase\.co|intervals\.icu|igpsport/, (r) => r.abort())
+// Seulement les serveurs extérieurs (un morceau de l’appli peut s’appeler « igpsport-….js »)
+await ctx.route(/^https?:\/\/[^/]*(supabase\.co|intervals\.icu|igpsport)/, (r) => r.abort())
 await ctx.addInitScript(() => {
   if (localStorage.getItem('coach-proprietaire')) return
   const id = '00000000-0000-0000-0000-000000000001'
@@ -53,6 +54,8 @@ const PARCOURS = [
   ['#/budget/mois', /Courses/, async () => page.getByRole('button', { name: 'Nouveau mouvement' }).click()],
   ['#/budget/reglages', /Catégories de dépenses/],
   ['#/reglages', /Compte/],
+  // Appli Budget séparée (3/12/2026) : sa propre page, le Budget seul
+  ['budget/#/budget/mois', /Mois/],
 ]
 
 let echecs = 0

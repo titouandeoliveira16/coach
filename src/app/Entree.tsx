@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { creerCompteAvecCode } from '../core/inscription'
 import { CLE_SESSION_FERMEE, seConnecter } from '../core/synchro'
 import { RoueCycle } from './RoueCycle'
+import { LogoBudget } from './LogoBudget'
+import { APPLI_BUDGET, NOM_APPLI } from './appli'
 
 const champ = 'w-full rounded-xl border border-bordure bg-surface-2 px-4 py-3 text-lg outline-none focus:border-accent'
 
@@ -75,6 +77,8 @@ export function FormulaireCompte() {
 /** Premier écran quand personne n'est connecté (maquette « E1 + auréole + roue », validée le 12/11/2026). */
 export function Entree() {
   const [pose, setPose] = useState(false)
+  // Appli Budget : pas d'animation de roue, le texte apparaît tout de suite
+  useEffect(() => { if (!APPLI_BUDGET) return; const t = setTimeout(() => setPose(true), 150); return () => clearTimeout(t) }, [])
   const [mentions, setMentions] = useState(false)
   const apparait = (delai: number) => ({
     className: `transition-[opacity,transform] duration-[600ms] ease-[cubic-bezier(.22,1,.36,1)] ${pose ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`,
@@ -87,10 +91,10 @@ export function Entree() {
           {/* L'auréole blanche s'allume quand la roue s'est posée en C */}
           <div aria-hidden className={`pointer-events-none absolute top-1/2 left-1/2 size-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[6px] transition-[opacity,scale] duration-[1100ms] ease-[cubic-bezier(.22,1,.36,1)] ${pose ? 'scale-100 opacity-100' : 'scale-60 opacity-0'}`}
             style={{ background: 'radial-gradient(circle, rgba(255,255,255,.30) 0%, rgba(255,255,255,.135) 35%, rgba(255,255,255,0) 70%)' }} />
-          <div className="relative"><RoueCycle taille={130} onFini={() => setPose(true)} /></div>
+          <div className="relative">{APPLI_BUDGET ? <LogoBudget taille={130} /> : <RoueCycle taille={130} onFini={() => setPose(true)} />}</div>
         </div>
-        <h1 {...apparait(250)} className={`${apparait(250).className} text-[38px] font-extrabold tracking-[.06em] [font-stretch:125%]`}>CYCLE</h1>
-        <p {...apparait(400)} className={`${apparait(400).className} text-center text-[15px] leading-snug text-texte-2`}>Ton plan vélo, ajusté chaque matin<br />à ta forme.</p>
+        <h1 {...apparait(250)} className={`${apparait(250).className} text-[38px] font-extrabold tracking-[.06em] [font-stretch:125%]`}>{NOM_APPLI.toUpperCase()}</h1>
+        <p {...apparait(400)} className={`${apparait(400).className} text-center text-[15px] leading-snug text-texte-2`}>{APPLI_BUDGET ? <>Ton mois, ton reste à vivre<br />et ton patrimoine.</> : <>Ton plan vélo, ajusté chaque matin<br />à ta forme.</>}</p>
       </div>
       <div {...apparait(600)} className={`${apparait(600).className} mt-auto pt-10`}>
         <FormulaireCompte />

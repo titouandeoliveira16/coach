@@ -1,7 +1,5 @@
-import { Link } from 'react-router-dom'
-import type { CSSProperties } from 'react'
+import { APPLI_BUDGET } from './appli'
 import { Carte } from '../core/ui/Carte'
-import { EnTete } from '../core/ui/EnTete'
 import { SectionCodes } from './SectionCodes'
 import { SectionCompte } from './SectionCompte'
 import { SectionImport } from './SectionImport'
@@ -22,8 +20,11 @@ function estInstallee() {
   )
 }
 
-/** Réglages communs à toute l'appli (depuis l'accueil) : compte, notifications, état. */
-export function ReglagesGeneraux() {
+/**
+ * Réglages communs à toute l'appli : compte, notifications, import, état. Depuis le 3/12/2026, ils sont en bas de
+ * l'écran Réglages de chaque module (un seul écran Réglages, groupe « L'appli »).
+ */
+export function SectionsAppli() {
   const installee = estInstallee()
   const [compte] = useReglage<ReglageCompte>('compte', {})
   const [mesures] = useReglage<MesureVitesse[]>('vitesse', [])
@@ -32,10 +33,7 @@ export function ReglagesGeneraux() {
   const naviguer = useNavigate()
   return (
     <>
-      {/* Retour en haut (16/11/2026) : avant, seulement tout en bas de la page */}
-      <EnTete titre="Réglages" aDroite={<Link to="/" className="inline-block py-2 pl-4 text-base text-texte">‹ Accueil</Link>} />
-      {/* Boutons principaux en orange, comme dans l'Entraînement (l'accueil a un accent blanc) */}
-      <div className="space-y-3 px-4" style={{ '--color-accent': '#ff6a13' } as CSSProperties}>
+      <div className="space-y-3">
         <SectionCompte />
         <SectionCodes />
         {!compte.invite && <SectionErreurs />}
@@ -54,11 +52,10 @@ export function ReglagesGeneraux() {
             </ol>
           )}
         </Carte>
-        <button type="button" className="presse w-full rounded-[14px] bg-surface p-4 text-left font-semibold"
+        {!APPLI_BUDGET && <button type="button" className="presse w-full rounded-[14px] bg-surface p-4 text-left font-semibold"
           onClick={async () => { await modifierVisite({ faite: false }); naviguer('/entrainement/aujourdhui') }}>
           Revoir la visite guidée
-        </button>
-        <p className="text-center text-sm text-texte-3">Les réglages propres à chaque module sont dans son onglet Réglages.</p>
+        </button>}
       </div>
     </>
   )

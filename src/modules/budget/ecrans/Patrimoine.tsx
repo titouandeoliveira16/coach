@@ -45,7 +45,7 @@ export function Patrimoine() {
         {premier >= 0 && mois.length - premier >= 2 && (
           <div className="mt-3">
             <GraphiqueLignes etiquettes={mois.slice(premier).map(moisCourt)} zero
-              series={[{ nom: 'Patrimoine', couleur: '#facc15', valeurs: serie.slice(premier).map((v) => (v === undefined ? undefined : v / 100)) }]}
+              series={[{ nom: 'Patrimoine', couleur: 'var(--color-argent)', valeurs: serie.slice(premier).map((v) => (v === undefined ? undefined : v / 100)) }]}
               format={(n) => formatEuros(Math.round(n * 100))}
               formatAxe={(n) => (n >= 1000 ? `${(n / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} k€` : `${Math.round(n)} €`)} />
           </div>

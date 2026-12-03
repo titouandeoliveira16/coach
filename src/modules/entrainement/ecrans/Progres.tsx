@@ -52,8 +52,8 @@ export function Progres() {
     <div className="space-y-3">
       {/* Progrès allégé (maquette validée le 18/11/2026) : CP et prochain test, puis ce qui dit « je progresse » */}
       <div className="grid grid-cols-2 gap-2">
-        <Tuile libelle="CP" aide={AIDES.wkg} valeur={fixe ? (t.cpW ? `${Math.round(t.cpW)} W` : '–') : dernierTest?.wkg ? formatNombre(dernierTest.wkg, 2) : dernierTest ? `${dernierTest.w}` : t.cpW ? `${Math.round(t.cpW)}` : '–'}
-          sous={fixe ? `${dernierTest?.wkg ? `${formatNombre(dernierTest.wkg, 2)} W/kg` : ''}${t.cpW ? `${dernierTest?.wkg ? ' · ' : ''}FTP ≈ ${Math.round(t.cpW * FTP_SUR_CP)} W` : ''}` : `${dernierTest ? (dernierTest.wkg ? `W/kg · ${dernierTest.w} W` : 'W') : t.cpW ? 'W · déclarée' : 'après ton 1er test'}${(t.cpW ?? t.cpEstimee) ? ` · FTP ≈ ${Math.round((t.cpW ?? t.cpEstimee)! * FTP_SUR_CP)} W` : ''}`}
+        <Tuile libelle="CP" aide={AIDES.wkg} valeur={fixe ? `${Math.round(t.cpW ?? fixe.cpRef)} W` : dernierTest?.wkg ? formatNombre(dernierTest.wkg, 2) : dernierTest ? `${dernierTest.w}` : t.cpW ? `${Math.round(t.cpW)}` : '–'}
+          sous={fixe ? (t.cpW ? `${dernierTest?.wkg ? `${formatNombre(dernierTest.wkg, 2)} W/kg · ` : ''}FTP ≈ ${Math.round(t.cpW * FTP_SUR_CP)} W` : 'celle de ta saison, à confirmer au test') : `${dernierTest ? (dernierTest.wkg ? `W/kg · ${dernierTest.w} W` : 'W') : t.cpW ? 'W · déclarée' : 'après ton 1er test'}${(t.cpW ?? t.cpEstimee) ? ` · FTP ≈ ${Math.round((t.cpW ?? t.cpEstimee)! * FTP_SUR_CP)} W` : ''}`}
           evolution={dernierTest?.wkg && avantDernier?.wkg ? `${dernierTest.wkg >= avantDernier.wkg ? '+' : ''}${formatNombre(dernierTest.wkg - avantDernier.wkg, 2)}` : undefined}
           hausse={dernierTest?.wkg && avantDernier?.wkg ? dernierTest.wkg >= avantDernier.wkg : undefined} />
         <button type="button" onClick={() => setTestsOuverts(!testsOuverts)} className={`entree rounded-[14px] border-[1.5px] bg-surface p-3 text-left ${testsOuverts ? 'border-accent' : 'border-transparent'}`}>

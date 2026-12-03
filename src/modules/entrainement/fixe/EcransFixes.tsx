@@ -40,14 +40,13 @@ function MiniProfil({ j, cpRef, cpW, zones }: { j: JourFixe; cpRef: number; cpW:
   const total = blocs.reduce((t, e) => t + e.dureeSec, 0)
   if (!total) return null
   const wMax = Math.max(...blocs.map((e) => e.w ?? 0), cpW * 1.3)
-  let x = 0
+  // Abscisse de chaque bloc = somme des durées d'avant (calculée d'avance, sans variable modifiée pendant l'affichage)
+  const xs = blocs.map((_, i) => (blocs.slice(0, i).reduce((t, e) => t + e.dureeSec, 0) / total) * 1000)
   return (
-    <svg viewBox="0 0 1000 24" preserveAspectRatio="none" className="mt-1 block h-3.5 w-full rounded bg-surface-2" aria-hidden>
+    <svg viewBox="0 0 1000 24" preserveAspectRatio="none" className="mt-1.5 block h-6 w-full rounded bg-surface-2" aria-hidden>
       {blocs.map((e, i) => {
         const w = (e.dureeSec / total) * 1000, h = e.w ? Math.max(0.15, e.w / wMax) * 22 : 22
-        const r = <rect key={i} x={x} y={24 - h} width={Math.max(w - 2, 2)} height={h} rx="2" fill={e.w ? couleurW(e.w, cpW, zones) : COULEUR_A_FOND} />
-        x += w
-        return r
+        return <rect key={i} x={xs[i]} y={24 - h} width={Math.max(w - 2, 2)} height={h} rx="2" fill={e.w ? couleurW(e.w, cpW, zones) : COULEUR_A_FOND} />
       })}
     </svg>
   )
@@ -86,6 +85,16 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
         </div>
         <button type="button" aria-label="Semaine suivante" disabled={lundi >= dernier} onClick={() => setLundi(decalerJour(lundi, 7))} className="flex min-h-11 min-w-11 items-center justify-center text-texte-2 disabled:opacity-30"><ChevronRight size={22} /></button>
       </div>
+      {/* Bilan de la semaine en haut, avec sa jauge (rapport designer du 3/12/2026 ; avant : une petite ligne en bas) */}
+      {s && (
+        <div className="rounded-xl bg-surface px-3 py-2.5">
+          <div className="flex items-baseline justify-between gap-2 whitespace-nowrap text-[13px] text-texte-2">
+            <span><b className="text-texte">{duree(minFaites)}</b> / {duree(s.min ?? 0)}</span>
+            <span><b className="text-texte">{formatNombre(kjFaits)}</b> / {formatNombre(Math.round((s.kj ?? 0) * k))} kJ</span>
+          </div>
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, s.kj ? (kjFaits / (s.kj * k)) * 100 : 0)}%` }} /></div>
+        </div>
+      )}
       {message && <Carte><p className="text-sm">{message.join(' ')}</p><button type="button" onClick={() => setMessage(undefined)} className="mt-1 min-h-9 text-xs text-texte-3">OK</button></Carte>}
       {s?.note && (
         <details className="rounded-xl bg-surface px-3 py-2 text-sm">
@@ -127,12 +136,6 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
           </div>
         )
       }) : <Carte><p className="text-sm text-texte-2">Pas de semaine écrite ici : la suite de ta saison sera ajoutée plus tard.</p></Carte>}
-      {s && (
-        <div className="flex items-baseline justify-between px-1 pt-1 text-xs">
-          <span className="font-semibold text-texte-2">Fait</span>
-          <span className="text-texte-2">{duree(minFaites)} / {duree(s.min ?? 0)} · {formatNombre(kjFaits)} / {formatNombre(Math.round((s.kj ?? 0) * k))} kJ</span>
-        </div>
-      )}
       {choisie && prevues && (
         <DetailSeance p={choisie} jours={Array.from({ length: 7 }, (_, n) => decalerJour(lundi, n))} prevues={prevues} onFermer={() => setChoisie(null)} onMessage={setMessage} />
       )}
@@ -154,10 +157,10 @@ export function nomBloc(saison: SaisonFixe, i: number) {
   return base
 }
 
-const CATS = [['int', 'Intensité', '#3b9eff'], ['z2', 'Endurance Z2', '#46a758'], ['long', 'Sortie longue', '#ffc53d'], ['course', 'Course', '#9b87f5']] as const
+const CATS = [['int', 'Intensité', 'var(--color-z2)'], ['z2', 'Endurance Z2', 'var(--color-z3)'], ['long', 'Sortie longue', 'var(--color-z4)'], ['course', 'Course', 'var(--color-sommeil)']] as const
 
 /** Couleurs des blocs (frise) : validées pour le daltonisme (palette de la page saison, 2/12/2026). */
-const COULEURS_BLOCS: Record<string, string> = { base: '#3b9eff', tire: '#f47230', pousse: '#00b894', vo2: '#f2a600', spe: '#ee7fac', spe2: '#ee7fac', aff: '#6a4ce2', recup: '#7c7b74' }
+const COULEURS_BLOCS: Record<string, string> = { base: 'var(--color-z2)', tire: '#f47230', pousse: '#00b894', vo2: '#f2a600', spe: '#ee7fac', spe2: '#ee7fac', aff: '#6a4ce2', recup: 'var(--color-z1)' }
 const COURT_BLOCS: Record<string, string> = { base: '1er seuil', tire: 'Tiré', pousse: 'Poussé', vo2: 'VO2', spe: 'Spé', spe2: 'Spé', aff: 'Aff', recup: '' }
 /** Ouvre la Semaine sur un lundi donné (depuis la Saison) */
 export const EVT_SEMAINE = 'cycle-aller-semaine'
@@ -178,6 +181,12 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
   const courses = S.flatMap((s, i) => s.jours.filter((j) => j.t === 'course').map((j) => ({ i, nom: nomBloc(saison, i).replace(/^(Affûtage|Spécifique) /, ''), date: s.lundi, titre: j.titre })))
   const sel = S[choisie]
   const blocSel = blocs.find((x) => choisie >= x.de && choisie <= x.a)
+  // Sous le graphique (rapport du 3/12/2026) : où tu en es, la prochaine course, les kJ de la saison
+  const debutSaison = S[0].lundi, finSaison = decalerJour(S[S.length - 1].lundi, 6)
+  const kjSaison = useLiveQuery(async () => (await db.seances.where('date').between(debutSaison, finSaison, true, true).toArray()).filter((x) => x.sport === 'velo').reduce((t, x) => t + (x.kj ?? 0), 0), [debutSaison, finSaison])
+  const auj = aujourdhui()
+  const prochaine = courses.map((c) => ({ ...c, jour: decalerJour(S[c.i].lundi, S[c.i].jours.findIndex((j) => j.t === 'course')) })).find((c) => c.jour >= auj)
+  const dans = prochaine ? Math.round((Date.parse(`${prochaine.jour}T12:00:00`) - Date.parse(`${auj}T12:00:00`)) / 86_400_000) : 0
   const ouvrirSemaine = () => { window.dispatchEvent(new CustomEvent(EVT_SEMAINE, { detail: sel.lundi })); navigate('/entrainement/semaine') }
   return (
     <div className="space-y-2.5">
@@ -192,8 +201,9 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
             return (
               <button key={n} type="button" onClick={() => setChoisie(x.de)} aria-label={`${nomBloc(saison, x.de)}, ${x.a - x.de + 1} semaines`}
                 className="grid min-w-0 place-items-center overflow-hidden rounded-md text-xs font-extrabold text-black"
-                style={{ flex: x.a - x.de + 1, background: COULEURS_BLOCS[x.bloc] ?? '#7c7b74', outline: dedans ? '2px solid var(--color-texte)' : undefined, outlineOffset: 1 }}>
-                {x.a - x.de >= 1 ? COURT_BLOCS[x.bloc] ?? '' : ''}
+                style={{ flex: x.a - x.de + 1, background: COULEURS_BLOCS[x.bloc] ?? 'var(--color-z1)', outline: dedans ? '2px solid var(--color-texte)' : undefined, outlineOffset: 1 }}>
+                {/* Le nom seulement s'il a la place (rapport du 3/12/2026 : « SpéAff » collés) */}
+                {((x.a - x.de + 1) / S.length) * 320 >= (COURT_BLOCS[x.bloc] ?? '').length * 7.5 + 10 ? COURT_BLOCS[x.bloc] ?? '' : ''}
               </button>
             )
           })}
@@ -243,6 +253,11 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
           </button>
         )}
       </Carte>
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-xl bg-surface px-2 py-2.5"><b className="block text-lg">{actuelle >= 0 ? `S${actuelle + 1}` : '–'}</b><span className="text-xs text-texte-2">sur {S.length} semaines</span></div>
+        <div className="rounded-xl bg-surface px-2 py-2.5"><b className="block truncate text-lg">{prochaine ? (dans < 21 ? `${dans} j` : `${Math.round(dans / 7)} sem.`) : '–'}</b><span className="block truncate text-xs text-texte-2">{prochaine ? `avant ${prochaine.nom}` : 'pas de course'}</span></div>
+        <div className="rounded-xl bg-surface px-2 py-2.5"><b className="block text-lg">{formatNombre(Math.round((kjSaison ?? 0) / 1000))}k</b><span className="text-xs text-texte-2">sur {formatNombre(Math.round(S.reduce((t, s) => t + (s.kj ?? 0), 0) * k / 1000))}k kJ</span></div>
+      </div>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { createElement } from 'react'
 /**
  * Icônes au trait des catégories (audit visuel du 18/11/2026 : plus d'emoji, rendu inégal selon l'iPhone).
  * Le champ `emoji` des catégories reste la clé enregistrée (pas de migration des données synchronisées) : il est
@@ -29,6 +30,5 @@ export function iconeDe(cle?: string): LucideIcon {
 }
 
 export function IconeCategorie({ cle, icone, className = 'h-5 w-5' }: { cle?: string; icone?: LucideIcon; className?: string }) {
-  const I = icone ?? iconeDe(cle)
-  return <I className={className} strokeWidth={1.8} aria-hidden />
+  return createElement(icone ?? iconeDe(cle), { className, strokeWidth: 1.8, 'aria-hidden': true })
 }

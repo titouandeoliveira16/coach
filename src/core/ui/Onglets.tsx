@@ -1,58 +1,46 @@
-import { useEffect, useState } from 'react'
+import type { ComponentType } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
 export interface Onglet {
   libelle: string
   /** Chemin complet de l'onglet */
   vers: string
+  Icone?: ComponentType<{ className?: string; strokeWidth?: number }>
 }
 
-/** Hauteur de la barre du bas (fixe) : les onglets se posent juste au-dessus. */
-function useHauteurBarre() {
-  const [bas, setBas] = useState(84)
-  useEffect(() => {
-    const mesurer = () => {
-      const barre = [...document.querySelectorAll('nav[data-barre-bas]')][0]
-      if (barre) setBas(window.innerHeight - barre.getBoundingClientRect().top)
-    }
-    mesurer()
-    const t = setTimeout(mesurer, 300)
-    window.addEventListener('resize', mesurer)
-    return () => { clearTimeout(t); window.removeEventListener('resize', mesurer) }
-  }, [])
-  return bas
+/** Onglet affiché (pour le titre de l'en-tête). */
+export function useOngletActif(onglets: Onglet[]) {
+  const { pathname } = useLocation()
+  return onglets.find((o) => pathname === o.vers || pathname.startsWith(`${o.vers}/`))
 }
 
 /**
- * Onglets d'un module (style « segmenté » iOS), posés en bas juste au-dessus de la barre, à portée du pouce
- * (maquette O2, 10/11/2026). Le glissement entre les pages est géré par le Pager (core/ui/Pager.tsx).
+ * Barre d'onglets du module, seule barre en bas de l'écran (rapport designer du 3/12/2026 : avant, les onglets
+ * flottaient au-dessus d'une 2e barre Accueil · module · Réglages ; l'accueil et les réglages sont maintenant en haut).
+ * Le glissement entre les pages est géré par le Pager (core/ui/Pager.tsx).
  */
 export function Onglets({ onglets }: { onglets: Onglet[] }) {
-  const bas = useHauteurBarre()
-  const { pathname } = useLocation()
-  const actif = onglets.findIndex((o) => pathname === o.vers || pathname.startsWith(`${o.vers}/`))
-
-  // Pas de portail : les onglets gardent la couleur du module (variable --accent posée sur la page)
-  const n = onglets.length
+  const actif = useOngletActif(onglets)
   return (
-    <div className="pointer-events-none fixed inset-x-0 z-20 mx-auto max-w-lg bg-linear-to-b from-transparent to-fond to-40% px-4 pt-3 pb-2" style={{ bottom: bas }}>
-      <nav data-onglets data-proche={actif} data-visite="onglets" className="pointer-events-auto relative flex rounded-full bg-surface-2 p-1 shadow-lg shadow-black/60">
-        {/* La bulle de l'onglet actif glisse d'un onglet à l'autre */}
-        {actif >= 0 && (
-          <span aria-hidden data-bulle className="absolute top-1 bottom-1 left-1 rounded-full bg-accent transition-transform duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
-            style={{ width: `calc((100% - 0.5rem) / ${n})`, transform: `translate3d(${actif * 100}%, 0, 0)` }} />
-        )}
-        {onglets.map((o) => (
-          <NavLink
-            key={o.vers}
-            to={o.vers}
-            end
-            className="presse relative flex-1 rounded-full py-2 text-center text-sm font-semibold text-texte-2 transition-colors duration-200"
-          >
-            {o.libelle}
-          </NavLink>
-        ))}
-      </nav>
-    </div>
+    <nav data-barre-bas data-onglets data-visite="onglets" className="pb-barre fixed inset-x-0 bottom-0 z-20 border-t border-bordure bg-fond">
+      <ul className="mx-auto flex max-w-lg">
+        {onglets.map((o) => {
+          const estActif = o === actif
+          return (
+            <li key={o.vers} className="flex-1">
+              <NavLink to={o.vers} end aria-current={estActif ? 'page' : undefined}
+                className={`presse flex flex-col items-center gap-1 pt-2 pb-1 text-[11px] font-semibold transition-colors ${estActif ? 'text-accent' : 'text-texte-3'}`}>
+                {o.Icone && (
+                  <span className={`flex h-7 w-14 items-center justify-center rounded-full transition-colors ${estActif ? 'bg-accent/15' : ''}`}>
+                    <o.Icone className="h-[22px] w-[22px]" strokeWidth={estActif ? 2.3 : 1.9} />
+                  </span>
+                )}
+                {o.libelle}
+              </NavLink>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
   )
 }

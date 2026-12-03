@@ -32,6 +32,6 @@ export interface ModuleApp {
 export const MODULES: ModuleApp[] = [
   moduleEntrainement,
   moduleBudget,
-  // Catalogue (banque de séances) retiré de l'appli le 3/12/2026 : le code reste dans src/modules/catalogue/
+  // Catalogue (banque de séances) retiré de l'appli le 3/12/2026 : le module est supprimé, les données catalogue/ restent
   // Plus tard : moduleNutrition
 ]

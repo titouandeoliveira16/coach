@@ -34,7 +34,7 @@ import { RAISONS, type Raison, type Seance, type SeancePrevue } from '../types'
 const VERT = 'var(--color-bon)'
 const ORANGE = 'var(--color-attention)'
 const ROUGE = 'var(--color-mauvais)'
-const JAUNE = '#facc15'
+const JAUNE = 'var(--color-argent)'
 
 /**
  * Couleur d'une séance prévue :
@@ -283,7 +283,11 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
         </button>
       )}
       <p className={`text-sm text-texte-2 ${p.realiseDifferent ? 'line-through' : ''}`}>{duree(p.dureeMin)}{p.kjPrevu ? ` · ${p.kjPrevu} kJ` : ''}</p>
-      {p.detail && <p className="mt-2 text-sm">{p.detail}</p>}
+      {/* Une seule phrase courte : avec le déroulé, on retire ce qui répète les watts des blocs (rapport du 3/12/2026) */}
+      {p.detail && (() => {
+        const t = p.velo?.etapes ? p.detail.split(' · ').map((x) => x.split(', ').filter((y) => !/\d\s?W\b/.test(y)).join(', ')).filter(Boolean).join(' · ') : p.detail
+        return t ? <p className="mt-2 text-sm">{t.charAt(0).toUpperCase() + t.slice(1)}</p> : null
+      })()}
       {p.velo?.etapes && <Deroule etapes={p.velo.etapes} />}
       {p.velo?.etapes && p.statut === 'prevue' && p.date >= aujourdhui() && <BoutonsEnvoi p={p} etapes={p.velo.etapes} />}
       {nutrition && <NutritionSeance p={p} />}

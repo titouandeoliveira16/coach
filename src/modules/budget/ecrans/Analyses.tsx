@@ -67,7 +67,7 @@ export function Analyses() {
 
       <Carte titre="Patrimoine">
         {!courbes ? attente : <GraphiqueLignes etiquettes={etiquettes} format={eurosExacts} formatAxe={euros}
-          series={[{ nom: 'Patrimoine', couleur: '#facc15', valeurs: patrimoineParMois(d, mois, jour).map((v) => (v === undefined ? undefined : v / 100)) }]} />}
+          series={[{ nom: 'Patrimoine', couleur: 'var(--color-argent)', valeurs: patrimoineParMois(d, mois, jour).map((v) => (v === undefined ? undefined : v / 100)) }]} />}
       </Carte>
 
       <Carte titre="Investi chaque mois">

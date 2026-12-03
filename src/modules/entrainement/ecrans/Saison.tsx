@@ -16,7 +16,7 @@ import { ecouterSaison, recalculerApresReglage, saison, saisonEnConstruction } f
 
 /** Couleur de chaque phase (rampe validée sur fond sombre). */
 /** Couleur de chaque phase = la zone qu'elle travaille, comme Zwift (Z1 gris → Z6 rouge), 12/11/2026 */
-const COULEURS: Record<TypePhase, string> = { reprise: '#7c7b74', base: '#3b9eff', entretien: '#46a758', seuil: '#ffc53d', 'seuil-tirage': '#ffc53d', 'seuil-maintien': '#ffc53d', vo2: '#f76b15', 'fin-prepa': '#f76b15', specifique: '#e5484d', affutage: '#b4474a', recuperation: '#5d5c57' }
+const COULEURS: Record<TypePhase, string> = { reprise: 'var(--color-z1)', base: 'var(--color-z2)', entretien: 'var(--color-z3)', seuil: 'var(--color-z4)', 'seuil-tirage': 'var(--color-z4)', 'seuil-maintien': 'var(--color-z4)', vo2: 'var(--color-z5)', 'fin-prepa': 'var(--color-z5)', specifique: 'var(--color-z6)', affutage: '#b4474a', recuperation: '#5d5c57' }
 const jm = (d: string) => depuisJour(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 
 const BADGES: Record<SemaineSaison['type'], { texte: string; classe: string } | undefined> = {

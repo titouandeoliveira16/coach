@@ -70,12 +70,20 @@ export function NutritionSeance({ p }: { p: SeancePrevue }) {
   const note = notes[p.date]
   return (
     <div className="mt-2 rounded-[10px] bg-surface-2 p-2.5 text-sm">
-      <p className="etiquette mb-1">Pendant la séance<Aide titre="Nutrition de la séance" texte={AIDES.nutritionSeance} /></p>
-      <ul className="space-y-1">
-        {lignes.map(([titre, texte]) => (
-          <li key={titre}><b>{titre} :</b> <span className="text-texte-2">{texte}</span></li>
-        ))}
-      </ul>
+      {/* Repliée en une ligne (rapport designer du 3/12/2026) : on la déplie pour les quantités */}
+      <details>
+        <summary className="flex cursor-pointer items-center gap-2">
+          <span className="etiquette shrink-0">Pendant</span>
+          <span className="min-w-0 flex-1 truncate text-texte-2">{c.pendant}</span>
+          <span className="shrink-0 text-texte-3">›</span>
+        </summary>
+        <ul className="mt-1.5 space-y-1">
+          {lignes.map(([titre, texte]) => (
+            <li key={titre}><b>{titre} :</b> <span className="text-texte-2">{texte}</span></li>
+          ))}
+        </ul>
+        <p className="mt-1 text-xs text-texte-3">Repères de nutrition<Aide titre="Nutrition de la séance" texte={AIDES.nutritionSeance} /></p>
+      </details>
       {ventre && (
         <div className="mt-2 border-t border-bordure pt-2">
           <p className="text-xs text-texte-2">Habituer ton ventre · semaine {ventre.semaine + 1}/{SEMAINES_VENTRE} · {ventre.palier} g/h<Aide titre="Habituer ton ventre" texte={AIDES.ventre} /></p>

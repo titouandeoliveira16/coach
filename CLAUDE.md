@@ -2,14 +2,17 @@
 
 PWA en français (iPhone d'abord, thème sombre) : un accueil, puis des modules. **Entraînement** est construit
 (vélo seul depuis 11/2026 : la course à pied et le plan Campus sont retirés ; système kJ, CP, feu du jour par VFC) ; **Budget** est construit (saisie manuelle, plafonds, patrimoine) ;
-**Révision CAPEPS** est retirée de l'appli (2/12/2026 : le code reste dans `src/modules/revision/`, les notions restent sur le compte) ;
+**Révision CAPEPS** est retirée (code supprimé le 3/12/2026 ; seul `src/modules/revision/types.ts` reste pour les tables de la base, les notions restent sur le compte) ;
 l'ancien module **Muscu** (développé couché 5/3/1) est supprimé (19/11/2026) ; la muscu du cycliste est
 dans l'Entraînement (`modules/entrainement/muscu/` : force lourde, réglage `force`, séances `renfo` avec `muscu`, page
 `/entrainement/muscu/:id`) ;
 **Catalogue** affiche le catalogue scientifique de séances (`catalogue/` : route, VTT par discipline, renfo, méthodes ; course à pied et enduro retirés le 19/11/2026 ;
-l'Entraînement y pioche ses formats d'intensité vélo ; retiré de l'appli le 3/12/2026 : plus d'écran, plus d'encart dans
-les réglages, plus de « fiche scientifique » dans le détail des séances ; le code reste dans `src/modules/catalogue/`).
-L'accueil n'affiche que Entraînement et Budget (modules `masque` dans `src/app/modules.ts`). Le Budget deviendra plus tard une appli séparée.
+l'Entraînement y pioche ses formats d'intensité vélo ; retiré de l'appli le 3/12/2026 : plus d'écran, plus de « fiche scientifique » ; le module `src/modules/catalogue/` est supprimé, les données `catalogue/` restent).
+L'accueil n'affiche que Entraînement et Budget (modules `masque` dans `src/app/modules.ts`).
+**Appli Budget séparée** (3/12/2026) : même code, 2e page `budget/index.html` (build multi-pages dans `vite.config.ts`,
+manifeste et icônes jaunes dans `public/budget/`, dessinées par `outils/icones/budget.py`), en ligne sur `/coach/budget/` ;
+`src/app/appli.ts` (`APPLI_BUDGET`) la limite au Budget. Sur iPhone chaque appli de l'écran d'accueil a son propre stockage :
+il se connecte une fois dans chacune. Une icône d'écran d'accueil de PWA ne peut pas suivre le thème clair/sombre.
 
 ## Saison fixe (depuis le 2/12/2026, compte de Titouan)
 - Sa saison est **écrite et vérifiée à la main**, plus calculée par le moteur : fichier privé importé (clé `saisonFixe`,
@@ -58,8 +61,11 @@ En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé
 - Un hook bloque `git push` si les types ou les tests échouent.
 
 ## Repères dans le code
-- `src/app/` : coquille (accueil, barre du bas propre à chaque module, registre `modules.ts`). Réglages communs
-  (compte, notifications, version) : Accueil → Réglages (`ReglagesGeneraux.tsx`) ; chaque module n'affiche que les siens.
+- `src/app/` : coquille (accueil, registre `modules.ts`). Navigation (3/12/2026) : une seule barre en bas, les onglets du
+  module (`core/ui/Onglets.tsx`) ; titre de l'en-tête = onglet ; accueil et réglages en haut à droite (`BoutonsHaut.tsx`).
+  Un seul écran Réglages par module (`Reglages.tsx`) : réglages du module en groupes (`core/ui/Groupe.tsx`), puis
+  « L'appli » (compte, notifications, version : `SectionsAppli` dans `ReglagesGeneraux.tsx`).
+  Couleurs : jetons de `src/index.css` (graphiques compris : `var(--color-z1…z6)`, `--color-argent`) ; texte sur bouton coloré = `text-encre`.
 - `src/core/` : base locale Dexie (IndexedDB), écritures via `stockage.ts` (horodatage + suppressions),
   synchro « local d'abord » avec Supabase (`synchro.ts`), notifications (`notifications.ts`), composants `ui/`.
 - `src/metrics/` : formules pures et testées (charge, VFC, signal du jour, programme vélo, planification).
@@ -68,10 +74,7 @@ En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé
   import Intervals.icu / .FIT.
 - `src/modules/budget/` : écrans Mois · Liste · Patrimoine · Analyses, saisie rapide (`Saisie.tsx`), calculs purs et
   testés (`calculs.ts`, montants en centimes), plafonds par mois (`plafonds`, repris les mois suivants), relevés d'investissement.
-- `src/modules/revision/` : écrans Aujourd'hui · Notions · Semaine · Sujets ; planification pure et testée
-  (`programme.ts` : périodes, capacités de rappels, journées types, placement, projection) ; paramètres dans `reglages|revision`.
-- `catalogue/` : séances appuyées sur la littérature (`seances.json` généré par `generer.py`, voir son README) ;
-  module `src/modules/catalogue/` pour le parcourir.
+- `catalogue/` : séances appuyées sur la littérature (`seances.json` généré par `generer.py`, voir son README).
 - Séances : activités enchaînées regroupées (`seances/enchainements.ts`), watts par bloc vs cible (`plan/blocs.ts`),
   contrôle FC et question « en réserve » selon le type de séance (`plan/controleFc.ts`, repères d'entraîneur).
 - Journal des repas du soir (Entraînement) : table `repas`, carte « Nutrition du jour » `forme/CarteNutrition.tsx` (besoin / mangé / écart ; formulaire dans `forme/CarteRepas.tsx`), suivi dans Progrès.
