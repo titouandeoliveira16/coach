@@ -1,6 +1,6 @@
 # Cycle (ex-Coach) — appli personnelle de Titouan
 
-PWA en français (iPhone d'abord, thème sombre) : un accueil, puis des modules. **Entraînement** est construit
+PWA en français (iPhone d'abord, thème sombre) : Cycle (Entraînement) et une appli Budget à part. **Entraînement** est construit
 (vélo seul depuis 11/2026 : la course à pied et le plan Campus sont retirés ; système kJ, CP, feu du jour par VFC) ; **Budget** est construit (saisie manuelle, plafonds, patrimoine) ;
 **Révision CAPEPS** est retirée (code supprimé le 3/12/2026 ; seul `src/modules/revision/types.ts` reste pour les tables de la base, les notions restent sur le compte) ;
 l'ancien module **Muscu** (développé couché 5/3/1) est supprimé (19/11/2026) ; la muscu du cycliste est
@@ -8,7 +8,7 @@ dans l'Entraînement (`modules/entrainement/muscu/` : force lourde, réglage `fo
 `/entrainement/muscu/:id`) ;
 **Catalogue** affiche le catalogue scientifique de séances (`catalogue/` : route, VTT par discipline, renfo, méthodes ; course à pied et enduro retirés le 19/11/2026 ;
 l'Entraînement y pioche ses formats d'intensité vélo ; retiré de l'appli le 3/12/2026 : plus d'écran, plus de « fiche scientifique » ; le module `src/modules/catalogue/` est supprimé, les données `catalogue/` restent).
-L'accueil n'affiche que Entraînement et Budget (modules `masque` dans `src/app/modules.ts`).
+Plus d’écran d’accueil (3/12/2026) : Cycle s’ouvre sur l’Entraînement et n’a que lui ; le Budget n’existe plus que dans son appli.
 **Appli Budget séparée** (3/12/2026) : même code, 2e page `budget/index.html` (build multi-pages dans `vite.config.ts`,
 manifeste et icônes jaunes dans `public/budget/`, dessinées par `outils/icones/budget.py`), en ligne sur `/coach/budget/` ;
 `src/app/appli.ts` (`APPLI_BUDGET`) la limite au Budget. Sur iPhone chaque appli de l'écran d'accueil a son propre stockage :
@@ -42,7 +42,7 @@ En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé
 - **Le dépôt GitHub est public : aucune donnée personnelle dans le code, les tests ou les docs** (montants, soldes,
   poids, taille, date de naissance, FC, records, employeur, proches). Ses valeurs vivent dans ses données synchronisées ;
   pour les lui faire entrer, préparer un fichier privé (scratchpad, envoyé avec SendUserFile) à importer via
-  Accueil → Réglages → « Importer mes données » (`src/app/importDonnees.ts`) ou Budget → Réglages → « Importer des mouvements ».
+  Réglages → « Importer mes données » (`src/app/importDonnees.ts`) ou Budget → Réglages → « Importer des mouvements ».
 
 ## Comptes
 - Une seule appli pour Titouan, son frère et ses élèves : chacun son compte (données séparées par RLS), même moteur.
@@ -61,8 +61,8 @@ En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé
 - Un hook bloque `git push` si les types ou les tests échouent.
 
 ## Repères dans le code
-- `src/app/` : coquille (accueil, registre `modules.ts`). Navigation (3/12/2026) : une seule barre en bas, les onglets du
-  module (`core/ui/Onglets.tsx`) ; titre de l'en-tête = onglet ; accueil et réglages en haut à droite (`BoutonsHaut.tsx`).
+- `src/app/` : coquille (registre `modules.ts`). Navigation (3/12/2026) : une seule barre en bas, les onglets du
+  module (`core/ui/Onglets.tsx`) ; titre de l'en-tête = onglet ; réglages en haut à droite (`BoutonsHaut.tsx`).
   Un seul écran Réglages par module (`Reglages.tsx`) : réglages du module en groupes (`core/ui/Groupe.tsx`), puis
   « L'appli » (compte, notifications, version : `SectionsAppli` dans `ReglagesGeneraux.tsx`).
   Couleurs : jetons de `src/index.css` (graphiques compris : `var(--color-z1…z6)`, `--color-argent`) ; texte sur bouton coloré = `text-encre`.

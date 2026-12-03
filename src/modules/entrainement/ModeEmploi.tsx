@@ -30,7 +30,7 @@ export function ModeEmploi() {
         <Rubrique titre="L'idée en 30 secondes" ouverte>
           <p>L'appli construit ton <b className="text-texte">vélo</b> : ta saison jusqu'à ton objectif, ta semaine sur tes jours, et chaque séance adaptée le matin à ta forme.</p>
           <p>Ton travail : <b className="text-texte">30 secondes le matin</b>, <b className="text-texte">5 minutes le dimanche</b>. Le reste se fait tout seul.</p>
-          <p>À l'ouverture, l'<b className="text-texte">Accueil</b> te propose les modules. Le bouton Accueil en bas y ramène.</p>
+          <p>L'appli s'ouvre sur <b className="text-texte">Aujourd'hui</b>. Les onglets sont en bas, les réglages en haut à droite (⚙️).</p>
         </Rubrique>
 
         <Rubrique titre="Chaque matin : Aujourd'hui">
@@ -92,12 +92,12 @@ export function ModeEmploi() {
 
         <Rubrique titre="Rappels">
           <p>Chaque matin à 8 h 30 pour tes 5 notes (les chiffres de ta montre arrivent seuls), les lundi, mardi, mercredi, samedi et dimanche à 7 h pour la pesée. Rien n'arrive si c'est déjà fait.</p>
-          <p>À activer une fois dans <b className="text-texte">Accueil → Réglages → Rappels</b>, sur l'iPhone.</p>
+          <p>À activer une fois dans <b className="text-texte">Réglages → Rappels</b>, sur l'iPhone.</p>
         </Rubrique>
 
         <Rubrique titre="Sauvegarde et mises à jour">
           <p>Tout se sauvegarde <b className="text-texte">seul sur le serveur</b> : téléphone et ordi voient les mêmes données.</p>
-          <p>Après une mise à jour : <b className="text-texte">ferme complètement l'appli puis rouvre-la</b>. Le numéro de version est en bas de Accueil → Réglages.</p>
+          <p>Après une mise à jour : <b className="text-texte">ferme complètement l'appli puis rouvre-la</b>. Le numéro de version est en bas des Réglages.</p>
         </Rubrique>
       </div>
     </>

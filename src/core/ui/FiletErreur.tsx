@@ -40,7 +40,7 @@ export class FiletErreur extends Component<{ children: ReactNode }, { erreur?: E
         <p className="text-xl font-bold">Oups, cet écran a planté</p>
         <p className="text-sm text-texte-2">Ce n'est pas de ta faute : l'erreur a été envoyée pour être corrigée. Tes données ne sont pas touchées.</p>
         <button type="button" className="presse mt-2 rounded-[14px] bg-accent px-6 py-3 font-bold text-encre" onClick={() => location.reload()}>Recharger l'appli</button>
-        <button type="button" className="text-sm text-texte-3" onClick={() => { location.hash = '#/'; this.setState({ erreur: undefined }) }}>Revenir à l'accueil</button>
+        <button type="button" className="text-sm text-texte-3" onClick={() => { location.hash = '#/'; this.setState({ erreur: undefined }) }}>Revenir au début</button>
       </div>
     )
   }

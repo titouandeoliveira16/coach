@@ -5,7 +5,6 @@ import { aujourdhui } from '../core/dates'
 import { db } from '../core/db'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { APPLI_BUDGET } from './appli'
-import { Accueil } from './Accueil'
 import { MODULES } from './modules'
 import { Reglages } from './Reglages'
 import { Entree } from './Entree'
@@ -30,8 +29,8 @@ function Coquille() {
   const [compte] = useReglage<ReglageCompte>('compte', {})
   const [arrivee] = useReglage<EtatArrivee>('arrivee', {})
   const moduleActif = MODULES.find((m) => pathname.startsWith(m.chemin))
-  // Appli Budget (3/12/2026) : le Budget seul ; ailleurs, les modules de Cycle
-  const modules = APPLI_BUDGET ? MODULES.filter((m) => m.id === 'budget') : MODULES
+  // Deux applis (3/12/2026) : Budget n'a que le Budget, Cycle que l'Entraînement (plus d'accueil ni de Budget dans Cycle)
+  const modules = MODULES.filter((m) => m.id === (APPLI_BUDGET ? 'budget' : 'entrainement'))
   // --color-accent est aussi redéfini ici : sinon il garde la valeur calculée à la racine (orange)
   const accent = moduleActif?.couleur ?? 'var(--color-texte)'
   // Lueur en haut de l'écran (10/11/2026) : la couleur du feu du jour dans l'Entraînement, bleu léger dans la Révision
@@ -72,7 +71,7 @@ function Coquille() {
         {modules.filter((m) => m.ModeEmploi).map((m) => <Route key={`${m.id}-aide`} path={`${m.chemin}/aide`} element={m.ModeEmploi && <m.ModeEmploi />} />)}
         {modules.filter((m) => m.SectionReglages).map((m) => <Route key={`${m.id}-reglages`} path={`${m.chemin}/reglages`} element={<Reglages module={m} />} />)}
         {/* Compte invité (élève, frère) : l'Entraînement seul, sans passer par un accueil à une seule carte */}
-        <Route path="/" element={APPLI_BUDGET ? <Navigate to="/budget" replace /> : compte.invite ? <Navigate to="/entrainement" replace /> : <Accueil />} />
+        <Route path="/" element={<Navigate to={APPLI_BUDGET ? '/budget' : '/entrainement'} replace />} />
         {/* Anciennes adresses (notifications, liens) */}
         {/* Un seul écran Réglages par module (3/12/2026) : l'ancienne adresse y mène */}
         <Route path="/reglages" element={<Navigate to={APPLI_BUDGET ? '/budget/reglages' : '/entrainement/reglages'} replace />} />

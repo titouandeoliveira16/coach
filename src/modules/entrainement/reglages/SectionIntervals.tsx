@@ -49,7 +49,7 @@ export function SectionIntervals() {
   return (
     <Repliable titre="Intervals.icu" libelle="Gérer" resume={!session ? 'Connecte-toi à ton compte' : connecte ? <span className="text-nutrition">✓ Relié{etat?.dernierImport ? ` · dernier import ${depuis(etat.dernierImport)}` : ''}</span> : connecte === false ? 'Pas encore relié' : ''}>
       {!session ? (
-        <p className="text-sm text-texte-2">Connecte-toi à ton compte (Accueil → Réglages) pour relier Intervals.icu.</p>
+        <p className="text-sm text-texte-2">Connecte-toi à ton compte (Réglages → L'appli → Compte) pour relier Intervals.icu.</p>
       ) : connecte ? (
         <div className="space-y-2">
           <p className="text-sm text-nutrition">✓ Intervals.icu relié{etat?.dernierImport ? ` · dernier import ${depuis(etat.dernierImport)}` : ''}</p>

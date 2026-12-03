@@ -40,8 +40,9 @@ let ecran = ''
 page.on('pageerror', (e) => erreurs.push(`${ecran} : ${e.message}`))
 
 /** [adresse, texte attendu à l'écran, action facultative] */
+// Cycle n'a que l'Entraînement ; le Budget est sa propre appli (budget/, 3/12/2026)
 const PARCOURS = [
-  ['#/', /Entraînement/],
+  ['#/', /Aujourd/],
   ['#/entrainement/aujourdhui', /Imprévu/],
   ['#/entrainement/aujourdhui', /Je ne peux pas rouler/, async () => page.getByRole('button', { name: /Imprévu/ }).first().click()],
   ['#/entrainement/semaine', /Sem/],
@@ -49,13 +50,11 @@ const PARCOURS = [
   ['#/entrainement/progres', /./],
   ['#/entrainement/reglages', /Mode d'emploi/],
   ['#/entrainement/aide', /L'idée en 30 secondes/],
-  ['#/budget', /./, async () => { const b = page.getByText("C'est parti"); if (await b.count()) await b.click() }],
-  ['#/budget/mois', /./],
-  ['#/budget/mois', /Courses/, async () => page.getByRole('button', { name: 'Nouveau mouvement' }).click()],
-  ['#/budget/reglages', /Catégories de dépenses/],
+  ['budget/#/budget', /./, async () => { const b = page.getByText("C'est parti"); if (await b.count()) await b.click() }],
+  ['budget/#/budget/mois', /./],
+  ['budget/#/budget/mois', /Courses/, async () => page.getByRole('button', { name: 'Nouveau mouvement' }).click()],
+  ['budget/#/budget/reglages', /Catégories de dépenses/],
   ['#/reglages', /Compte/],
-  // Appli Budget séparée (3/12/2026) : sa propre page, le Budget seul
-  ['budget/#/budget/mois', /Mois/],
 ]
 
 let echecs = 0

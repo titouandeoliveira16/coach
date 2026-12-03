@@ -54,7 +54,7 @@ export function AstuceDuJour() {
 
 /**
  * Visite guidée (11/11/2026) : au premier passage sur Aujourd'hui, 5 bulles montrent chaque zone de l'écran.
- * « Passer » à tout moment ; elle se relance depuis Accueil → ⚙️.
+ * « Passer » à tout moment ; elle se relance depuis les Réglages (⚙️).
  */
 export function VisiteGuidee() {
   const [v, modifier] = useVisite()
