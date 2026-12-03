@@ -1,4 +1,5 @@
 import type { Etape, SousEtape } from '../../../metrics/programme'
+import { seriesCompletes } from './envoi'
 
 /**
  * Séance Cycle → séance personnalisée iGPSPORT (16/11/2026). Format du « EditCustomWorkOut » de l'appli iGPSPORT
@@ -42,7 +43,8 @@ function pas(e: Etape | SousEtape, premier = false): PasIgp {
 /** Étapes d'une séance → structure iGPSPORT ; `derniere` : la dernière répétition ne garde que ses 1res sous-étapes. */
 export function versIgpsport(etapes: Etape[]): PasIgp[] {
   const out: PasIgp[] = []
-  etapes.forEach((e, i) => {
+  // Séries complètes, comme pour Zwift et Garmin (3/12/2026)
+  seriesCompletes(etapes).forEach((e, i) => {
     if (!e.repetition) {
       if (e.dureeSec > 0) out.push(pas(e, i === 0))
       return

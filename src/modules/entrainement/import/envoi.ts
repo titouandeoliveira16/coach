@@ -29,6 +29,7 @@ export function dureeIntervals(sec: number) {
 /** Libellé court (avant les « : »), sans chiffres ni zones que le lecteur d'Intervals prendrait pour une durée, des watts ou une zone. */
 const NOMS_ZONES: Record<string, string> = { Z1: 'Récup', Z2: 'Endurance', Z3: 'Tempo', Z4: 'Seuil', Z5: 'VO2' }
 const libelle = (t: string) => t.split(':')[0]
+  .replace(/\b1er\b/g, 'Premier').replace(/\b2e\b/g, 'Deuxième')
   .replace(/\bZ([1-5])\b/g, (z) => NOMS_ZONES[z])
   .replace(/[0-9'"%×+/()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 35)
 
@@ -42,11 +43,31 @@ const cadenceMilieu = (c: string) => {
 const ligne = (e: Pick<Etape, 'libelle' | 'dureeSec' | 'w' | 'cadence'>) =>
   `- ${libelle(e.libelle)} ${dureeIntervals(e.dureeSec)} ${e.w ? `${e.w}w` : 'freeride'}${e.cadence ? ` ${cadenceMilieu(e.cadence)}rpm` : ''}`.replace(/\s+/g, ' ')
 
-/** Texte envoyé : chaque répétition écrite une par une (30", 15", 30", 15"…), comme le profil de l'appli. */
+/**
+ * Séries complètes (3/12/2026, demande de Titouan) : une boucle « sans la dernière récup » part en « 3x » entier (sinon
+ * Zwift et Intervals voyaient « 2x » puis un effort seul) ; la récup ajoutée est reprise sur l'étape facile qui suit.
+ */
+export function seriesCompletes(etapes: Etape[]): Etape[] {
+  const liste = etapes.map((e) => ({ ...e }))
+  for (const [i, e] of liste.entries()) {
+    const r = e.repetition
+    const apres = liste[i + 1]
+    if (!r || r.derniere === undefined || r.derniere >= r.etapes.length || !apres || apres.repetition) continue
+    const manque = r.etapes.slice(r.derniere)
+    // L'étape qui suit doit être plus facile que l'effort (récup, retour au calme) : on y prend la récup ajoutée
+    const ajout = manque.reduce((t, s) => t + s.dureeSec, 0)
+    // Au plus 1 minute de plus sur la séance, sinon la boucle garde sa fin courte
+    if (apres.w === undefined || ajout > apres.dureeSec + 60 || r.etapes.every((s) => s.w !== undefined && apres.w! >= s.w)) continue
+    liste[i] = { ...e, dureeSec: e.dureeSec + ajout, repetition: { fois: r.fois, etapes: r.etapes } }
+    apres.dureeSec = apres.dureeSec - ajout >= 60 ? apres.dureeSec - ajout : 0
+  }
+  return liste.filter((e) => e.dureeSec > 0)
+}
+
+/** Texte envoyé : une répétition part en bloc « 3x » (Zwift et Garmin le lisent), pas une ligne par minute. */
 export function texteIntervals(etapes: Etape[]) {
-  // Boucles (3/12/2026) : une répétition part en bloc « 3x » (Zwift et Garmin le lisent), pas une ligne par minute
   const blocs: string[] = []
-  for (const e of etapes) {
+  for (const e of seriesCompletes(etapes)) {
     if (!e.repetition) { if (e.dureeSec > 0) blocs.push(ligne(e)); continue }
     const { fois, etapes: sous, derniere } = e.repetition
     const pleines = derniere !== undefined && derniere < sous.length ? fois - 1 : fois
@@ -57,6 +78,8 @@ export function texteIntervals(etapes: Etape[]) {
   }
   return blocs.join('\n').replace(/\n{3,}/g, '\n\n').trim()
 }
+/** Durée de ce qui part vraiment (séries complètes comprises). */
+const dureeEnvoyee = (etapes: Etape[]) => seriesCompletes(etapes).reduce((t, e) => t + e.dureeSec, 0)
 /** Étapes déroulées (une par effort) : pour qui en a besoin. */
 export const etapesDeroulees = (etapes: Etape[]) => deplier(etapes)
 
@@ -67,7 +90,7 @@ export async function envoyerSeance(p: SeancePrevue, etapes: Etape[], cible: Cib
   const avant = envois[p.id]
   const { id } = await appeler<{ id: string }>('planifier', {
     id: avant?.id, date: p.date, nom: p.titre, description: texteIntervals(etapes),
-    dureeSec: etapes.reduce((t, e) => t + e.dureeSec, 0), indoor: cible === 'zwift',
+    dureeSec: dureeEnvoyee(etapes), indoor: cible === 'zwift',
   })
   await enregistrer(db.reglages, { id: CLE, valeur: { ...(await lireEnvois()), [p.id]: { id, cible, le: new Date().toISOString(), signature: signatureSeance(p, etapes), date: p.date } } })
 }

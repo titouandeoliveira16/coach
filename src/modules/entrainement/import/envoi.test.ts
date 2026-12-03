@@ -33,8 +33,10 @@ describe('envoi vers Intervals.icu', () => {
   it('séries envoyées en boucles « Nx » (3/12/2026 : moins de lignes sur Zwift et Garmin), sans décimales', () => {
     const v = texteIntervals(construireIntervalles(formatDe('30-15')!, 0, 235, 0).velo.etapes!)
     expect(v).toMatch(/^\d+x$/m)
-    expect(v).toMatch(/^9x$/m)
-    expect(v.match(/- Effort 30s 280w/g)).toHaveLength(4)
+    // Séries complètes (3/12/2026) : 10x deux fois, plus de « 9x » suivi d'un effort seul
+    expect(v.match(/^10x$/gm)).toHaveLength(2)
+    expect(v).not.toMatch(/^9x$/m)
+    expect(v.match(/- Effort 30s 280w/g)).toHaveLength(2)
     const z = construireZ2(62.9999999, 160, { n: 6, sec: 10 })
     expect(z.dureeMin).toBe(63)
     const t = texteIntervals(z.velo.etapes!)

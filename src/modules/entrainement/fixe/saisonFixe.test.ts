@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../../../core/db'
 import { enregistrer } from '../../../core/stockage'
 import { adapterDuJour, raccourcirFixe } from '../plan/adaptation'
-import { deplier } from '../../../metrics/programme'
+import { deplier, type Etape } from '../../../metrics/programme'
 import { genererSemaineVelo } from '../plan/programme'
-import { CLE_SAISON_FIXE, appliquerSaisonFixe, muscuDe, prevuesDeLaSaison, verifierSaisonFixe, type JourFixe, type SaisonFixe } from './saisonFixe'
+import { CLE_SAISON_FIXE, appliquerSaisonFixe, etapesDe, muscuDe, prevuesDeLaSaison, verifierSaisonFixe, type JourFixe, type SaisonFixe } from './saisonFixe'
 
 // Saison d'exemple (valeurs fictives, CP de référence 200 W)
 const z2: JourFixe = { t: 'z2', titre: 'Endurance Z2', min: 60, kj: 470, det: ['Z2'], seg: [[5, 120], [9, 130], [1, 100], [9, 130], [1, 100], [9, 130], [1, 100], [9, 130], [1, 100], [9, 130], [1, 100], [2, 130], [3, 120]] }
@@ -30,7 +30,7 @@ describe('saison fixe', () => {
     // +10 % de CP : 195 W → 215 W (arrondi à 5 W)
     expect(deplier(mardi.velo!.etapes!).find((e) => e.libelle === 'Seuil')?.w).toBe(215)
     // Boucles : échauffement 3 × (2′ + 1′) et 3 × (10′ + 3′) sans la dernière récup, sur une ligne chacune
-    expect(mardi.velo!.etapes!.filter((e) => e.repetition).map((e) => e.libelle)).toEqual(['3 × (2′ à 220 W + 1′ à 120 W)', '3 × (10′ à 215 W + 3′ à 110 W), sans la dernière récup'])
+    expect(mardi.velo!.etapes!.filter((e) => e.repetition).map((e) => e.libelle)).toEqual(['3 × (2′ à 220 W + 1′ à 120 W)', '3 × (10′ à 215 W + 3′ à 110 W)'])
     expect(p[0].velo?.cibleW).toBe(145)
     expect(p[4].sport).toBe('renfo')
   })
@@ -90,3 +90,27 @@ describe('saison fixe', () => {
     expect(JSON.stringify(await db.prevues.toArray())).toBe(avant)
   })
 })
+
+describe('séries complètes (3/12/2026)', () => {
+  const total = (e: Etape[]) => e.reduce((t, x) => t + x.dureeSec, 0)
+  it('3 × 15′ : trois séries entières, la récup prise sur la Z2 qui suit', () => {
+    const plats = grouperDe([[9, 145], [1, 150], [2, 155], [15, 175], [3, 155], [15, 175], [3, 155], [15, 175], [2, 155], [5, 130]])
+    const boucle = plats.find((e) => e.repetition)!
+    expect(boucle.libelle).toBe('3 × (15′ à 175 W + 3′ à 155 W)')
+    expect(boucle.repetition!.derniere).toBeUndefined()
+    expect(total(plats)).toBe((70 + 1) * 60)
+  })
+  it('sprints : la boucle commence au sprint, même durée, tous les sprints gardés', () => {
+    const seg: [number, number][] = [[5, 140], [9, 155], [1, 115], [0.133, 650], [4.367, 155], [0.133, 650], [4.367, 155], [1, 115], [0.133, 650], [4.367, 155], [0.133, 650], [4.367, 155], [1, 115], [0.133, 650], [4.367, 155], [0.133, 650], [4.367, 155], [1, 115], [2, 155], [3, 140]]
+    const e = grouperDe(seg)
+    const boucle = e.find((x) => x.repetition)!
+    expect(boucle.repetition!.derniere).toBeUndefined()
+    expect(boucle.repetition!.fois).toBe(3)
+    expect(boucle.repetition!.etapes[0].w).toBeUndefined()
+    expect(total(e)).toBe(seg.reduce((t, [m]) => t + Math.round(m * 60), 0))
+  })
+})
+
+function grouperDe(seg: [number, number][]): Etape[] {
+  return etapesDe({ t: 'sv1', titre: '', seg, det: [] }, 235, 235)
+}

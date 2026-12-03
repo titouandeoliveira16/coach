@@ -109,7 +109,8 @@ const pareil = (a: Etape, b: Etape) => a.dureeSec === b.dureeSec && a.w === b.w 
  * (« 3 × (15′ à 175 W + 3′ à 155 W) »), dans le déroulé comme dans l'envoi à Zwift, Garmin et iGPSPORT. La dernière
  * répétition peut s'arrêter avant la fin du bloc (pas de récupération après le dernier effort).
  */
-export function grouper(plats: Etape[]): Etape[] {
+export function grouper(entree: Etape[]): Etape[] {
+  const plats = entree.map((e) => ({ ...e }))
   const out: Etape[] = []
   let i = 0
   while (i < plats.length) {
@@ -122,18 +123,53 @@ export function grouper(plats: Etape[]): Etape[] {
       const fois = k + (part ? 1 : 0), couvre = k * L + part
       // Au moins deux répétitions complètes (sinon « 2 × (tout le corps de séance) »)
       // ou un bloc entier suivi du même bloc sans sa récup (« 2 × (20′ + 5′), sans la dernière récup »)
-      if ((k >= 2 || (L >= 2 && part === L - 1)) && couvre >= 3 && couvre > meilleur.couvre) meilleur = { L, fois, part, couvre }
+      // Une boucle commence par l'effort : pas de « 2 × (1′ souple + 9′) » quand il n'y a qu'un bloc et sa moitié
+      const effortDabord = plats[i].w === undefined || plats.slice(i, i + L).every((e) => e.w !== undefined && e.w <= plats[i].w!)
+      if ((k >= 2 || (L >= 2 && part === L - 1 && effortDabord)) && couvre >= 3 && couvre > meilleur.couvre) meilleur = { L, fois, part, couvre }
     }
     if (!meilleur.L) { out.push(plats[i]); i++; continue }
-    const { L, fois, part, couvre } = meilleur
-    const sous = plats.slice(i, i + L)
+    const { L, couvre } = meilleur
+    let { fois, part } = meilleur
+    let sous = plats.slice(i, i + L)
+    let suite = i + couvre
+    // Séries complètes (3/12/2026, demande de Titouan) : « 3 × (15′ + 3′) » plutôt que « 2 × (15′ + 3′) » puis 15′ seul,
+    // que Zwift et Intervals découpaient mal.
+    if (part) {
+      // 1) La récup manquante de la dernière série est prise sur les étapes faciles qui suivent (Z2, retour au calme),
+      //    au plus 1 minute de plus sur la séance
+      const effortMax = Math.max(...sous.map((e) => e.w ?? A_FOND_W))
+      let manque = sous.slice(part).reduce((t, e) => t + e.dureeSec, 0)
+      const repris: Etape[] = []
+      let j = suite
+      while (manque > 60 && j < plats.length && plats[j].w !== undefined && plats[j].w! < effortMax) {
+        const pris = Math.min(manque, plats[j].dureeSec)
+        manque -= pris
+        if (plats[j].dureeSec - pris >= 60) repris.push({ ...plats[j], dureeSec: plats[j].dureeSec - pris })
+        j++
+      }
+      if (manque <= 60) {
+        plats.splice(suite, j - suite, ...repris)
+        part = 0
+      } else if (fois - 1 >= 2 && (sous[part].w === undefined || sous.every((e) => e.w !== undefined && e.w <= sous[part].w!))) {
+        // 2) Sinon, la boucle commence à l'effort (sprints, Z2) : « 1′ souple » puis « 5 × (sprint + Z2 + … + 1′ souple) »,
+        //    complète, même durée
+        for (const e of sous.slice(0, part)) out.push(e)
+        sous = [...sous.slice(part), ...sous.slice(0, part)]
+        fois--
+        part = 0
+      }
+    }
+    const totalSec = sous.reduce((t, e) => t + e.dureeSec, 0) * (fois - 1) + sous.slice(0, part || L).reduce((t, e) => t + e.dureeSec, 0)
     out.push({
-      debutSec: plats[i].debutSec, dureeSec: plats.slice(i, i + couvre).reduce((t, e) => t + e.dureeSec, 0), w: sous[0].w,
+      debutSec: 0, dureeSec: totalSec, w: sous[0].w,
       libelle: `${fois} × (${sous.map((s) => `${temps(s.dureeSec)} ${s.w ? `à ${s.w} W` : 'à fond'}`).join(' + ')})${part ? ', sans la dernière récup' : ''}`,
       repetition: { fois, etapes: sous.map(({ dureeSec, libelle, w }) => ({ dureeSec, libelle, ...(w ? { w } : {}) })), ...(part ? { derniere: part } : {}) },
     })
-    i += couvre
+    i = suite
   }
+  // Débuts recalculés (une récup ajoutée décale la suite)
+  let t = 0
+  for (const e of out) { e.debutSec = t; t += e.dureeSec }
   return out
 }
 
