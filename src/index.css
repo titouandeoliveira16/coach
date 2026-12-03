@@ -109,7 +109,10 @@ body {
   /* Évite le surlignage gris au toucher sur iPhone */
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
+  /* Pas de mot tout seul sur la dernière ligne (3/12/2026) ; titres répartis sur leurs lignes */
+  text-wrap: pretty;
 }
+h1, h2, h3 { text-wrap: balance; }
 
 /* Marges de sécurité (encoche, barre d'accueil de l'iPhone) */
 .pt-sur {

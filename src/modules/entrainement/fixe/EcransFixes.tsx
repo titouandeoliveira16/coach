@@ -170,7 +170,7 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
   const S = saison.semaines
   const actuelle = S.findIndex((s) => s.lundi === lundiDe(aujourdhui()))
   const [choisie, setChoisie] = useState(() => Math.max(0, actuelle))
-  const W = 360, H = 170, g = 24, b = 16, h = 10, larg = (W - g) / S.length
+  const W = 330, H = 230, g = 26, b = 18, h = 14, larg = (W - g) / S.length
   const max = Math.ceil((Math.max(...S.map((s) => s.kj ?? 0)) * k) / 1000) * 1000 || 1000
   const y = (v: number) => H - b - (v / max) * (H - b - h)
   const blocs: { bloc: string; de: number; a: number }[] = []
@@ -183,33 +183,33 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
     <div className="space-y-2.5">
       <Carte>
         <div className="flex items-center justify-between">
-          <p className="text-[13px] font-semibold text-texte-2">Ta saison</p>
+          <p className="text-[15px] font-semibold text-texte-2">Ta saison</p>
           <Aide titre="Saison fixe" texte={AIDES.saisonFixe} />
         </div>
-        <div className="mt-2 flex h-8 gap-0.5">
+        <div className="mt-2 flex h-11 gap-0.5">
           {blocs.map((x, n) => {
             const dedans = actuelle >= x.de && actuelle <= x.a
             return (
               <button key={n} type="button" onClick={() => setChoisie(x.de)} aria-label={`${nomBloc(saison, x.de)}, ${x.a - x.de + 1} semaines`}
-                className="grid min-w-0 place-items-center overflow-hidden rounded-md text-[10px] font-extrabold text-black"
+                className="grid min-w-0 place-items-center overflow-hidden rounded-md text-xs font-extrabold text-black"
                 style={{ flex: x.a - x.de + 1, background: COULEURS_BLOCS[x.bloc] ?? '#7c7b74', outline: dedans ? '2px solid var(--color-texte)' : undefined, outlineOffset: 1 }}>
                 {x.a - x.de >= 1 ? COURT_BLOCS[x.bloc] ?? '' : ''}
               </button>
             )
           })}
         </div>
-        <div className="relative mt-1 h-4 text-[10px] text-texte-3">
+        <div className="relative mt-1.5 h-5 text-xs text-texte-3">
           <span className="absolute left-0">{court(S[0].lundi)}</span>
           {courses.map((c) => <span key={c.i} className="absolute -translate-x-full whitespace-nowrap" style={{ left: `${((c.i + 1) / S.length) * 100}%` }}>🏁 {c.nom}</span>)}
         </div>
       </Carte>
       <Carte>
-        <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-texte-2">
-          {CATS.map(([, l, c]) => <span key={l} className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm" style={{ background: c }} />{l}</span>)}
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[13px] text-texte-2">
+          {CATS.map(([, l, c]) => <span key={l} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: c }} />{l}</span>)}
         </div>
         <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 block h-auto w-full" role="img" aria-label="kJ par semaine">
           {Array.from({ length: max / 1000 + 1 }, (_, n) => n * 1000).map((v) => (
-            <g key={v}><line x1={g} x2={W} y1={y(v)} y2={y(v)} stroke="var(--color-bordure)" /><text x={g - 4} y={y(v) + 3} textAnchor="end" fontSize="9" fill="var(--color-texte-3)">{v ? `${v / 1000}k` : '0'}</text></g>
+            <g key={v}><line x1={g} x2={W} y1={y(v)} y2={y(v)} stroke="var(--color-bordure)" /><text x={g - 4} y={y(v) + 3} textAnchor="end" fontSize="11" fill="var(--color-texte-3)">{v ? `${v / 1000}k` : '0'}</text></g>
           ))}
           {S.map((s, i) => {
             let base = 0
@@ -224,21 +224,21 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
                   base += v
                   return <rect key={c} x={x} y={y1} width={w} height={Math.max(0, y0 - y1 - 1)} rx="1.5" fill={couleur} opacity={actuelle >= 0 && i < actuelle ? 0.5 : 1} />
                 })}
-                {i % 4 === 0 && <text x={x + w / 2} y={H - 4} textAnchor="middle" fontSize="8.5" fill="var(--color-texte-3)">{court(s.lundi)}</text>}
+                {i % 4 === 0 && <text x={x + w / 2} y={H - 4} textAnchor="middle" fontSize="10.5" fill="var(--color-texte-3)">{court(s.lundi)}</text>}
               </g>
             )
           })}
-          {actuelle >= 0 && <><line x1={g + (actuelle + 0.5) * larg} x2={g + (actuelle + 0.5) * larg} y1={h - 4} y2={H - b} stroke="var(--color-accent)" strokeWidth="2" /><text x={g + (actuelle + 0.5) * larg + 4} y={h + 4} fontSize="9" fontWeight="700" fill="var(--color-accent)">aujourd’hui</text></>}
+          {actuelle >= 0 && <><line x1={g + (actuelle + 0.5) * larg} x2={g + (actuelle + 0.5) * larg} y1={h - 4} y2={H - b} stroke="var(--color-accent)" strokeWidth="2" /><text x={g + (actuelle + 0.5) * larg + 4} y={h + 6} fontSize="11" fontWeight="700" fill="var(--color-accent)">aujourd’hui</text></>}
         </svg>
         {sel && (
           <button type="button" onClick={ouvrirSemaine} className="presse mt-2 block w-full border-t border-bordure pt-2 text-left">
             <span className="flex items-baseline justify-between gap-2">
-              <b className="text-sm">S{choisie + 1} · {nomBloc(saison, choisie)}{blocSel ? ` · semaine ${choisie - blocSel.de + 1} sur ${blocSel.a - blocSel.de + 1}` : ''}</b>
+              <b className="text-base">S{choisie + 1} · {nomBloc(saison, choisie)}{blocSel ? ` · semaine ${choisie - blocSel.de + 1} sur ${blocSel.a - blocSel.de + 1}` : ''}</b>
               <span className="text-accent">›</span>
             </span>
-            <span className="block text-xs text-texte-2">{court(sel.lundi)} – {court(decalerJour(sel.lundi, 6))} · {duree(sel.min ?? 0)} · {formatNombre(Math.round((sel.kj ?? 0) * k))} kJ · {sel.facile} % facile{TYPES[sel.type] ? ` · ${TYPES[sel.type]}` : ''}</span>
-            <span className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-texte-3">
-              {CATS.filter(([c]) => sel.cat?.[c]).map(([c, l, couleur]) => <span key={c} className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm" style={{ background: couleur }} />{l} {formatNombre(Math.round((sel.cat?.[c] ?? 0) * k))}</span>)}
+            <span className="mt-0.5 block text-sm text-texte-2">{court(sel.lundi)} – {court(decalerJour(sel.lundi, 6))} · {duree(sel.min ?? 0)} · {formatNombre(Math.round((sel.kj ?? 0) * k))} kJ · {sel.facile} % facile{TYPES[sel.type] ? ` · ${TYPES[sel.type]}` : ''}</span>
+            <span className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[13px] text-texte-2">
+              {CATS.filter(([c]) => sel.cat?.[c]).map(([c, l, couleur]) => <span key={c} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: couleur }} />{l} {formatNombre(Math.round((sel.cat?.[c] ?? 0) * k))}</span>)}
             </span>
           </button>
         )}

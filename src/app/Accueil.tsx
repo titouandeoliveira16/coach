@@ -44,9 +44,11 @@ function SemaineCarres({ s, kjPrevus }: { s: { jours: string[]; faites: number; 
           </span>
         ))}
       </span>
-      <span className="mt-1 flex justify-between gap-2 text-xs text-texte-2">
-        <span>{s.faites} séance{s.faites > 1 ? 's' : ''} faite{s.faites > 1 ? 's' : ''} sur {s.total}</span>
-        <span>{h(s.minFaites)} / {h(s.minPrevues)} · {formatNombre(s.kjFaits)} / {formatNombre(Math.round(kjPrevus))} kJ</span>
+      {/* Une seule ligne (3/12/2026) : séances, heures, kJ, chacun d'un bloc */}
+      <span className="mt-1 flex justify-between gap-2 whitespace-nowrap text-xs text-texte-2">
+        <span><b className="text-texte">{s.faites}</b>/{s.total} séances</span>
+        <span><b className="text-texte">{h(s.minFaites)}</b> / {h(s.minPrevues)}</span>
+        <span><b className="text-texte">{formatNombre(s.kjFaits)}</b> / {formatNombre(Math.round(kjPrevus))} kJ</span>
       </span>
     </>
   )
@@ -105,7 +107,7 @@ export function Accueil() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-lg font-bold">{nom}</span>
-              <span className="block text-sm leading-snug text-texte-2">{id === 'entrainement' ? resume?.seance : id === 'revision' && resume ? resumeRevision(joursAvant(jour, paramRevision), resume.rappels) : id === 'budget' && resumeBudget ? resumeBudget : SOUS_TITRES[id] ?? ''}</span>
+              <span className="block truncate text-sm leading-snug text-texte-2">{id === 'entrainement' ? resume?.seance : id === 'revision' && resume ? resumeRevision(joursAvant(jour, paramRevision), resume.rappels) : id === 'budget' && resumeBudget ? resumeBudget : SOUS_TITRES[id] ?? ''}</span>
             </span>
             <ChevronRight className="h-5 w-5 shrink-0 text-texte-3" strokeWidth={1.8} />
             {resume && <span className="basis-full pl-[62px]">{

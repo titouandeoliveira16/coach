@@ -7,8 +7,8 @@ l'ancien module **Muscu** (développé couché 5/3/1) est supprimé (19/11/2026)
 dans l'Entraînement (`modules/entrainement/muscu/` : force lourde, réglage `force`, séances `renfo` avec `muscu`, page
 `/entrainement/muscu/:id`) ;
 **Catalogue** affiche le catalogue scientifique de séances (`catalogue/` : route, VTT par discipline, renfo, méthodes ; course à pied et enduro retirés le 19/11/2026 ;
-l'Entraînement y pioche ses formats d'intensité vélo ; plus sur l'accueil : encart dépliable dans Entraînement → Réglages,
-limité aux sports du profil sportif, `catalogue/ListeCatalogue.tsx`).
+l'Entraînement y pioche ses formats d'intensité vélo ; retiré de l'appli le 3/12/2026 : plus d'écran, plus d'encart dans
+les réglages, plus de « fiche scientifique » dans le détail des séances ; le code reste dans `src/modules/catalogue/`).
 L'accueil n'affiche que Entraînement et Budget (modules `masque` dans `src/app/modules.ts`). Le Budget deviendra plus tard une appli séparée.
 
 ## Saison fixe (depuis le 2/12/2026, compte de Titouan)
@@ -75,6 +75,8 @@ En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé
 - Séances : activités enchaînées regroupées (`seances/enchainements.ts`), watts par bloc vs cible (`plan/blocs.ts`),
   contrôle FC et question « en réserve » selon le type de séance (`plan/controleFc.ts`, repères d'entraîneur).
 - Journal des repas du soir (Entraînement) : table `repas`, carte « Nutrition du jour » `forme/CarteNutrition.tsx` (besoin / mangé / écart ; formulaire dans `forme/CarteRepas.tsx`), suivi dans Progrès.
+- Mise en page : chaque ligne de chiffres tient sur une ligne, ou sur deux lignes bien réparties (jamais un mot seul à la
+  ligne) ; `text-wrap: pretty` est posé sur tout le texte. Thème clair ou sombre selon le téléphone (`src/index.css`).
 - Nommage en français dans le code (`seance`, `prevue`, `enregistrer`…) : garder ce style.
 - Nouveau module : un dossier dans `src/modules/`, déclaré dans `src/app/modules.ts`.
 

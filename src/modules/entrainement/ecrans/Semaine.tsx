@@ -21,7 +21,6 @@ import { CarteBilanNutrition } from '../forme/CarteBilanNutrition'
 import { useNutritionEffort } from '../reglages/ProfilSportif'
 import { BoutonsEnvoi } from '../plan/BoutonsEnvoi'
 import { Deroule } from '../plan/Deroule'
-import { FicheSeance } from '../plan/FicheSeance'
 import { NutritionSeance } from '../plan/NutritionSeance'
 import { joursPanneVelo } from '../plan/imprevus'
 import { annulerSemaineChargee, lireSemaineChargee, passerSemaineChargee } from '../plan/semaineChargee'
@@ -296,7 +295,6 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
       {!!p.velo?.blocsSv1 && <p className="mt-1 text-xs text-texte-3">Blocs au 1er seuil : haut de ta Z2{p.velo.fcSv1 ? `, FC ${p.velo.fcSv1[0]}-${p.velo.fcSv1[1]}` : ''}, le cœur ne dérive pas.<Aide titre="1er seuil" texte={AIDES.blocsSv1} /></p>}
       {p.velo?.etapes?.some((e) => e.repetition?.etapes.some((x) => x.libelle === 'Sprint à fond')) && <p className="mt-1 text-xs text-texte-3">Sprints à fond, longue récupération.<Aide titre="Sprints" texte={AIDES.sprintsSemaine} /></p>}
       {p.velo?.famille === 'course' && <CiblesDeLaCourse date={p.date} />}
-      <FicheSeance velo={p.velo} />
       {mode === 'actions' ? (
         <div className="mt-4 space-y-2">
           {/* Muscu (13/11/2026) : la séance détaillée, même si ce n'est pas le jour */}

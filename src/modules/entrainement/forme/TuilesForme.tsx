@@ -12,7 +12,7 @@ import { peseesValides } from './pesees'
 
 /**
  * Ta forme en 4 tuiles (3/12/2026, choix de Titouan) : récupération, pouls au repos, nuit, poids, avec juste le chiffre et
- * un mot. Toucher une tuile ouvre une feuille qui monte du bas : grand chiffre, moyenne 7 jours, graphique 7 ou 30 jours
+ * un mot. Toucher une tuile ouvre une feuille qui monte du bas : grand chiffre, moyenne de la période, graphique 7 ou 30 jours
  * avec ta normale (les mêmes bornes que le feu, `plagesForme`) et une phrase qui dit ce que ça veut dire.
  */
 type Cle = 'recuperation' | 'pouls' | 'nuit' | 'poids'
@@ -82,6 +82,7 @@ function FeuilleForme({ cle, d, plage, onFermer, onPoids }: { cle: Cle; d: Donne
     })
   const sept = (cle === 'poids' ? d.pesees.map((p) => ({ date: p.date, v: p.poidsKg })) : points).filter((p) => p.date >= decalerJour(jour, -6)).map((p) => p.v)
   const m7 = moyenne(sept)
+  const mPeriode = points.length ? moyenne(points.map((p) => p.v)) : m7
   const dernier = points.at(-1)
   const TITRES: Record<Cle, string> = { recuperation: 'Récupération (VFC)', pouls: 'Pouls au repos', nuit: 'Nuit', poids: 'Poids' }
   const unite = cle === 'recuperation' ? 'ms' : cle === 'pouls' ? 'bpm' : cle === 'poids' ? 'kg' : ''
@@ -99,7 +100,8 @@ function FeuilleForme({ cle, d, plage, onFermer, onPoids }: { cle: Cle; d: Donne
     <Feuille titre={TITRES[cle]} onFermer={onFermer}>
       <div className="flex items-end justify-between gap-2">
         <p className="chiffre text-[34px] leading-none">{dernier ? fmt(dernier.v) : '–'}{unite && <small className="ml-1.5 text-sm font-semibold text-texte-2">{unite}{dernier?.date === jour ? ' ce matin' : ''}</small>}</p>
-        {m7 !== undefined && <p className="text-right text-xs text-texte-2">moyenne 7 j<br /><b className="text-sm text-texte">{fmt(m7)}</b></p>}
+        {/* Moyenne de la période choisie (7 ou 30 jours, 3/12/2026) */}
+        {mPeriode !== undefined && <p className="text-right text-xs text-texte-2">moyenne {jours} j<br /><b className="text-sm text-texte">{fmt(mPeriode)}</b></p>}
       </div>
       <div className="mt-3 flex gap-2">
         {([7, 30] as const).map((n) => (
@@ -157,12 +159,8 @@ function BarresNuit({ points, couleur }: { points: { date: string; v: number; no
             </g>
           )
         })}
-        {/* Repère des 6 h devant les barres, pour qu'il reste visible */}
-        <line x1="0" x2={W} y1={y(6)} y2={y(6)} stroke="var(--color-mauvais)" strokeWidth="2" strokeDasharray="5 4" />
-        <rect x={W - 30} y={y(6) - 15} width="30" height="13" rx="4" fill="var(--color-surface-2)" />
-        <text x={W - 4} y={y(6) - 5} textAnchor="end" fontSize="10" fontWeight="700" fill="var(--color-mauvais)">6 h</text>
       </svg>
-      <p className="mt-1.5 text-xs text-texte-3">Barre : durée de la nuit{n <= 7 ? ' · chiffre : ton ressenti du sommeil sur 5' : ''} · trait rouge : 6 h</p>
+      <p className="mt-1.5 text-xs text-texte-3">Barre : durée de la nuit{n <= 7 ? ' · chiffre : ton ressenti du sommeil sur 5' : ''}</p>
     </>
   )
 }

@@ -1,6 +1,5 @@
 import type { ComponentType } from 'react'
 import { moduleBudget } from '../modules/budget'
-import { moduleCatalogue } from '../modules/catalogue'
 import { moduleEntrainement } from '../modules/entrainement'
 
 /**
@@ -33,6 +32,6 @@ export interface ModuleApp {
 export const MODULES: ModuleApp[] = [
   moduleEntrainement,
   moduleBudget,
-  { ...moduleCatalogue, masque: true },
+  // Catalogue (banque de séances) retiré de l'appli le 3/12/2026 : le code reste dans src/modules/catalogue/
   // Plus tard : moduleNutrition
 ]

@@ -144,11 +144,11 @@ export function Progres() {
 
       <CarteSuiviMuscu />
 
-      <Repliable titre="Répartition des zones" libelle="Voir" resume="Ton vélo des 4 dernières semaines, par intensité">
+      <Repliable titre="Répartition des zones" libelle="Voir" resume="Ton vélo des 4 dernières semaines">
         <Repartition nu />
       </Repliable>
 
-      <Repliable titre="Historique des séances" libelle="Voir" resume={nVictoires ? `Tes séances semaine par semaine · ${nVictoires} victoire${nVictoires > 1 ? 's' : ''} ce mois-ci` : 'Tes séances semaine par semaine, et tes petites victoires'}>
+      <Repliable titre="Historique des séances" libelle="Voir" resume={nVictoires ? `Tes séances semaine par semaine · ${nVictoires} victoire${nVictoires > 1 ? 's' : ''} ce mois-ci` : 'Tes séances, semaine par semaine'}>
         <ListeVictoires />
         <PetitesVictoires t={t} nu />
         <div className="mt-3"><Historique /></div>
