@@ -195,7 +195,7 @@ export function SectionProfilSportif() {
         {choixUnique(['Oui', 'Non'], prog.allongerAvantCourse ? 'Oui' : 'Non', (v) => changerProg({ allongerAvantCourse: v === 'Oui' }))}
       </Ligne>
       </>}
-      <p className="mt-4 mb-1 text-[13px] font-semibold text-texte-3 first:mt-0">Matériel, santé, nutrition, muscu</p>
+      <p className="mt-4 mb-1 text-[13px] font-semibold text-texte-3 first:mt-0">{fixe ? 'Matériel, santé, nutrition' : 'Matériel, santé, nutrition, muscu'}</p>
       <Ligne {...props('materiel')} libelle="Matériel" valeur={ps.materiel.join(', ')}>{choixMultiple(MATERIEL, ps.materiel, (materiel) => modifierPs({ materiel }))}</Ligne>
       <Ligne {...props('appareils')} libelle="Mes appareils" valeur={(ps.appareils ?? []).join(', ')}>
         {choixMultiple([...APPAREILS], ps.appareils ?? [], (appareils) => modifierPs({ appareils }))}
@@ -223,9 +223,12 @@ export function SectionProfilSportif() {
         {choixUnique(['Activée', 'Désactivée'], ps.nutritionEffort === false ? 'Désactivée' : 'Activée', (v) => modifierPs({ nutritionEffort: v === 'Activée' }))}
         <p className="mt-1.5 text-xs text-texte-3">Activée : les glucides par heure à prendre sur tes sorties longues et tes courses. Et, avant une course A de plus de 2 h 30, 6 semaines pour habituer ton ventre.</p>
       </Ligne>
-      <Ligne {...props('muscu')} libelle="Musculation" valeur={ps.muscu ?? ''}>
-        <DetailMuscu />
-      </Ligne>
+      {/* Saison fixe : la muscu est écrite dans la saison, plus réglée ici */}
+      {!fixe && (
+        <Ligne {...props('muscu')} libelle="Musculation" valeur={ps.muscu ?? ''}>
+          <DetailMuscu />
+        </Ligne>
+      )}
     </Repliable>
   )
 }

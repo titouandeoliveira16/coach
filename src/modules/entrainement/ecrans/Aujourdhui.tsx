@@ -2,6 +2,7 @@ import { useJour } from '../../../core/useJour'
 import { CarteCleIntervals } from '../forme/CarteCleIntervals'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { TuilesMatin } from '../forme/TuilesMatin'
+import { TuilesForme } from '../forme/TuilesForme'
 import { useState } from 'react'
 import { aujourdhui } from '../../../core/dates'
 import { CarteBilan, lundiDuBilan } from '../plan/CarteBilan'
@@ -75,7 +76,7 @@ function AujourdhuiDuJour() {
       </BandeauAVoir>
       {peseeOuverte && <FeuillePesee onFermer={() => setPeseeOuverte(false)} />}
       {complet && !edition ? (
-        <CarteAujourdhui onModifierMatin={() => setEdition(true)} autreOuvert={nutriOuverte} remplir={!nutrition} apresForme={() => <TuilesMatin onPoids={() => setPeseeOuverte(true)} />} />
+        <CarteAujourdhui onModifierMatin={() => setEdition(true)} autreOuvert={nutriOuverte} remplir={!nutrition} apresForme={(an) => (fixe ? <TuilesForme a={an} onPoids={() => setPeseeOuverte(true)} /> : <TuilesMatin onPoids={() => setPeseeOuverte(true)} />)} />
       ) : (
         <SaisieMatin key={duJour?.modifieLe} existante={duJour} onTermine={() => setEdition(false)} />
       )}

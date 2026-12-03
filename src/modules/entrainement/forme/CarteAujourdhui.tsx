@@ -10,8 +10,7 @@ import { enregistrer } from '../../../core/stockage'
 import { Aide } from '../../../core/ui/Aide'
 import { Carte } from '../../../core/ui/Carte'
 import { AIDES } from '../aides'
-import { analyser } from '../analyse/donnees'
-import type { PointForme } from '../../../metrics/charge'
+import { analyser, type Analyse } from '../analyse/donnees'
 import { CourbesRecuperation } from './CourbesRecuperation'
 import { adapterDuJour } from '../plan/adaptation'
 import { MuscuDuJour, MuscuDuSoir } from '../muscu/MuscuDuJour'
@@ -79,7 +78,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
   remplir?: boolean
   /** Glissé entre « Ta forme » et la séance (tuiles Nuit et Poids) */
   /** Sous la carte du feu (cases Nuit, Poids, Charge) ; reçoit l'analyse du jour (charge) */
-  apresForme?: (a: { forme: PointForme[]; ratioPic?: number }) => ReactNode
+  apresForme?: (a: Analyse) => ReactNode
   onModifierMatin?: () => void
   /** Un autre encart (Nutrition du jour) est déplié : la séance garde sa taille et descend */
   autreOuvert?: boolean
@@ -181,9 +180,12 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
           </span>
           <span className={`shrink-0 self-start text-[13px] ${formeOuverte ? 'font-semibold text-accent' : 'text-texte-3'}`}>{formeOuverte ? 'Réduire ▴' : 'Détail ▾'}</span>
         </button>
-        <button type="button" onClick={basculerForme} className="mt-1 text-left">
-          {plages.map((p) => <LignePlage key={p.cle} p={p} etat={signal.details.find((x) => x.cle === p.cle)?.etat} couleur={couleurEtat} />)}
-        </button>
+        {/* Saison fixe : le feu tient en une ligne, les signaux sont dans les 4 tuiles dessous */}
+        {!fixe && (
+          <button type="button" onClick={basculerForme} className="mt-1 text-left">
+            {plages.map((p) => <LignePlage key={p.cle} p={p} etat={signal.details.find((x) => x.cle === p.cle)?.etat} couleur={couleurEtat} />)}
+          </button>
+        )}
         {formeOuverte && (
           <div className="mt-3.5 space-y-3 border-t border-bordure pt-3">
             {enAlerte.length === 0 && <p className="text-xs text-texte-3">Le feu suit ton corps : VFC, pouls au repos, ressenti et nuit.<Aide titre="Règle du feu" texte={AIDES.feu} /></p>}
