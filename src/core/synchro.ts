@@ -1,3 +1,4 @@
+import { APPLI_BUDGET } from '../app/appli'
 import { useSyncExternalStore } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { TABLES_DONNEES, db } from './db'
@@ -341,10 +342,26 @@ function planifier() {
 
 /** Connexion avec un compte existant ; en cas de succès, la synchro démarre. */
 export async function seConnecter(email: string, motDePasse: string) {
-  const { error } = await supabase.auth.signInWithPassword({ email, password: motDePasse })
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password: motDePasse })
   if (error) throw new Error(traduire(error.message))
-  // Plus de « une seule session à la fois » (3/12/2026) : Cycle et l'appli Budget ont chacune leur session sur le même
-  // téléphone, et se connecter dans l'une déconnectait l'autre. Les écritures sont horodatées : rien ne s'écrase.
+  // Une seule session active à la fois, appli par appli (3/12/2026) : la dernière connexion à Cycle ferme les autres
+  // Cycle, celle à Budget les autres Budget, mais Cycle et Budget ne se ferment plus l'un l'autre (avant, la fermeture
+  // passait par Supabase, qui ne distingue pas les applis). Évite que deux appareils s'écrasent leurs réglages.
+  const id = idSession(data.session?.access_token)
+  if (id) await supabase.from('donnees').upsert({ table_nom: 'sessions', cle: NOM_SESSION, valeur: { id }, supprime: false, modifie_le: new Date().toISOString() },
+    { onConflict: 'user_id,table_nom,cle' }).then(() => {}, () => {})
+}
+
+/** Clé de la session de cette appli sur le serveur (table « sessions », ignorée par la synchro des données). */
+const NOM_SESSION = APPLI_BUDGET ? 'budget' : 'cycle'
+/** Numéro de session Supabase, lu dans le jeton (session_id). */
+function idSession(jeton?: string): string | undefined {
+  try {
+    const charge = jeton?.split('.')[1]
+    return charge ? (JSON.parse(atob(charge.replace(/-/g, '+').replace(/_/g, '/'))) as { session_id?: string }).session_id : undefined
+  } catch {
+    return undefined
+  }
 }
 
 /** Compte à qui appartiennent les données de cet appareil (un appareil déconnecté à distance les garde). */
@@ -474,16 +491,23 @@ export const CLE_SESSION_FERMEE = 'coach-session-fermee'
 /**
  * Session fermée sur le serveur : on demande au serveur, au retour dans l'appli et toutes les 5 minutes, si la session
  * existe encore ; sinon, déconnexion de cet appareil (ses saisies non envoyées restent ici et partiront à la prochaine
- * connexion du même compte). Depuis le 3/12/2026, se connecter ailleurs ne ferme plus les autres sessions.
+ * connexion du même compte). Depuis le 3/12/2026, une connexion ne ferme que les sessions de la même appli (Cycle ou Budget).
  */
 async function verifierSessionActive() {
   if (!etat.session || !navigator.onLine) return
   const { error } = await supabase.auth.getUser()
-  if (!error) return
-  const code = (error as { code?: string }).code
-  // Seulement une session vraiment fermée sur le serveur. Avant (jusqu'au 3/12/2026), un simple 401/403 déconnectait :
-  // au retour dans l'appli, le jeton expiré pendant la nuit n'était pas encore renouvelé, et l'appli se déconnectait
-  if (code === 'session_not_found' || code === 'refresh_token_not_found') {
+  const code = (error as { code?: string } | null)?.code
+  // Session vraiment fermée sur le serveur. Avant (jusqu'au 3/12/2026), un simple 401/403 déconnectait : au retour
+  // dans l'appli, le jeton expiré pendant la nuit n'était pas encore renouvelé, et l'appli se déconnectait
+  let fermee = code === 'session_not_found' || code === 'refresh_token_not_found'
+  // Ou : la même appli s'est connectée ailleurs depuis (Cycle sur un autre téléphone, par exemple)
+  if (!error && etat.session) {
+    const moi = idSession(etat.session.access_token)
+    const { data } = await supabase.from('donnees').select('valeur').eq('table_nom', 'sessions').eq('cle', NOM_SESSION).maybeSingle()
+    const derniere = (data?.valeur as { id?: string } | undefined)?.id
+    if (moi && derniere && derniere !== moi) fermee = true
+  }
+  if (fermee) {
     try { sessionStorage.setItem(CLE_SESSION_FERMEE, '1') } catch { /* stockage indisponible */ }
     await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
   }
