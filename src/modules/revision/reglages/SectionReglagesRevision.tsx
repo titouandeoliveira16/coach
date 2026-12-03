@@ -122,7 +122,7 @@ function NouveauStage({ p, modifier }: Props) {
       </p>
       <div className="mb-2 flex gap-1">
         {ORDRE.map((j) => (
-          <button key={j} type="button" onClick={() => setJs(j)} className={`flex-1 rounded-lg py-1.5 text-xs font-semibold ${js === j ? 'bg-accent text-fond' : 'bg-surface-2 text-texte-2'}`}>
+          <button key={j} type="button" onClick={() => setJs(j)} className={`flex-1 rounded-lg py-1.5 text-xs font-semibold ${js === j ? 'bg-accent text-encre' : 'bg-surface-2 text-texte-2'}`}>
             {NOMS_JOURS[j].slice(0, 3)}{p.apresMidiNouveauStage[j] ? '•' : ''}
           </button>
         ))}

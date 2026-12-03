@@ -54,7 +54,7 @@ const MATERIEL = ['Home trainer connecté', 'Capteur de puissance', 'Ceinture ca
 const NOMS_NIVEAUX = { debutant: 'débutant', intermediaire: 'intermédiaire', confirme: 'confirmé', expert: 'expert' }
 
 const heures = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, '0')}` : ''}` : `${min} min`)
-const puce = (actif: boolean) => `rounded-full border px-3 py-1.5 text-sm ${actif ? 'border-accent bg-accent text-fond font-semibold' : 'border-bordure text-texte-2'}`
+const puce = (actif: boolean) => `rounded-full border px-3 py-1.5 text-sm ${actif ? 'border-accent bg-accent text-encre font-semibold' : 'border-bordure text-texte-2'}`
 
 /** Une question : libellé, réponse, et sa modification juste en dessous quand on la touche. */
 function Ligne({ libelle, valeur, ouvert, onBasculer, children }: { libelle: string; valeur: string; ouvert: boolean; onBasculer: () => void; children: ReactNode }) {

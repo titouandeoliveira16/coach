@@ -56,7 +56,7 @@ function UnCompte({ c, d, plusieurs, onFini }: { c: Compte; d: Donnees; plusieur
       {plusieurs && <p className="text-sm font-semibold">{c.nom}</p>}
       <div className="flex gap-2">
         <ChampSolde valeur={texte} onChanger={(t) => { setTexte(t); setCompare(false) }} placeholder="Solde banque (€)" />
-        <button type="button" disabled={banque === undefined} onClick={() => setCompare(true)} className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-fond disabled:opacity-40">Comparer</button>
+        <button type="button" disabled={banque === undefined} onClick={() => setCompare(true)} className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-encre disabled:opacity-40">Comparer</button>
       </div>
       {compare && banque !== undefined && (ecart === 0 ? (
         <div className="mt-2 text-sm">

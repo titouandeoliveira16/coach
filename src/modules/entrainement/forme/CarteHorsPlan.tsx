@@ -36,7 +36,7 @@ export function CarteHorsPlan() {
         Recalculer la fin de ta semaine pour rester dans ton budget ?
       </p>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button type="button" className="rounded-xl bg-accent py-2.5 font-semibold text-fond" onClick={async () => {
+        <button type="button" className="rounded-xl bg-accent py-2.5 font-semibold text-encre" onClick={async () => {
           const phrases = await genererSemaineVelo(hors.lundi).catch((e: Error) => [e.message])
           await marquer()
           setMessage(`${phrases.join(' ')} Si tu avais déjà envoyé des séances à Zwift ou Garmin, renvoie-les.`)

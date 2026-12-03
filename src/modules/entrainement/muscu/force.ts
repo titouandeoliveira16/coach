@@ -119,16 +119,22 @@ const HAUT_DU_CORPS: Record<Lieu, { nom: string; dose: string }[]> = {
   salle: [{ nom: 'Tirage horizontal (poulie ou haltère)', dose: '2 × 10, modéré' }, { nom: 'Pompes', dose: '2 × 10' }],
   maison: [{ nom: 'Rowing à un bras avec un haltère', dose: '2 × 10 par bras' }, { nom: 'Pompes', dose: '2 × 10' }],
 }
-export const preventionDe = (s: Pick<SeanceForce, 'lieu' | 'vtt'>) => [...PREVENTION[s.lieu], ...(s.vtt ? HAUT_DU_CORPS[s.lieu] : [])]
+export const preventionDe = (s: Pick<SeanceForce, 'lieu' | 'vtt' | 'extras'>) => (s.extras ? s.extras.map((nom) => ({ nom, dose: '' })) : [...PREVENTION[s.lieu], ...(s.vtt ? HAUT_DU_CORPS[s.lieu] : [])])
 
 /**
  * Les 4 exercices de la séance (relecture du 15/11/2026) : soulevé roumain et leg curl en alternance d'une séance à
  * l'autre ; version réduite (veille d'une séance clé) : leg curl, jamais le soulevé (plus de courbatures).
  */
-export function exosDe(s: Pick<SeanceForce, 'lieu' | 'variante' | 'reduite'>) {
+export function exosDe(s: Pick<SeanceForce, 'lieu' | 'variante' | 'reduite' | 'liste'>) {
+  // Saison écrite à la main : ses exercices ; barre chargée de 2,5 kg en 2,5 kg (« +2,5 kg quand tout passe »)
+  if (s.liste) return s.liste.map((x) => TOUS_EXOS.find((e) => e.id === x.id)).filter((e): e is ExoForce => !!e).map((e) => (e.pas === 5 ? { ...e, pas: 2.5 } : e))
   const curl = s.variante === 'curl' || !!s.reduite
   return EXOS[s.lieu].filter((e) => (e.picto === 'souleve' ? !curl : e.picto === 'curl' ? curl : true))
 }
+const TOUS_EXOS = [...EXOS.salle, ...EXOS.maison]
+/** Séries et répétitions d'un exercice : les siennes (saison écrite à la main), sinon celles de la séance. */
+export const seriesDe = (s: Pick<SeanceForce, 'series' | 'liste'>, id: string) => s.liste?.find((x) => x.id === id)?.series ?? s.series
+export const repsDe = (s: Pick<SeanceForce, 'reps' | 'liste'>, id: string) => s.liste?.find((x) => x.id === id)?.reps ?? s.reps
 /** Étapes d'un exercice, l'amplitude adaptée si tes genoux sont fragiles, puis ce qui protège. */
 export const etapesDe = (e: ExoForce, genoux?: boolean) => [...e.etapes.map((t, i) => (genoux && e.genoux?.[0] === i ? e.genoux[1] : t)), e.securite]
 
@@ -308,6 +314,12 @@ export interface SeanceForce {
   genoux?: boolean
   /** VTT : 2 exercices du haut du corps en prévention */
   vtt?: boolean
+  /** Saison écrite à la main (3/12/2026) : exercices, séries et répétitions propres à chacun */
+  liste?: { id: string; series: number; reps: number }[]
+  /** Saison écrite à la main : consigne de la séance (répétitions en réserve…) */
+  consigne?: string
+  /** Saison écrite à la main : fin de séance sans suivi de charge (gainage…), à la place de la prévention */
+  extras?: string[]
 }
 
 /**

@@ -6,7 +6,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variante?: 'principal' 
 export function Bouton({ variante = 'principal', className = '', ...props }: Props) {
   const styles =
     variante === 'principal'
-      ? 'bg-accent text-fond text-base font-bold'
+      ? 'bg-accent text-encre text-base font-bold'
       : 'bg-surface-2 text-texte font-semibold'
   return (
     <button

@@ -62,7 +62,7 @@ function SeanceFaite({ s }: { s: Seance }) {
           <div className="mt-1 grid grid-cols-11 gap-1">
             {Array.from({ length: 11 }, (_, n) => (
               <button key={n} type="button" onClick={async () => { await enregistrer(db.seances, { ...s, rpe: n }); setEdition(false) }}
-                className={`rounded-md py-2 text-sm font-semibold ${s.rpe === n ? 'bg-accent text-fond' : 'bg-surface text-texte-2'}`}>{n}</button>
+                className={`rounded-md py-2 text-sm font-semibold ${s.rpe === n ? 'bg-accent text-encre' : 'bg-surface text-texte-2'}`}>{n}</button>
             ))}
           </div>
           <p className="mt-1 text-xs text-texte-3">0 repos · 3 modéré · 5 dur · 7 très dur · 10 maximal</p>
@@ -80,7 +80,7 @@ function SeanceFaite({ s }: { s: Seance }) {
           <div className="mt-1 grid grid-cols-3 gap-1.5">
             {reserve.ordre.map((r) => (
               <button key={r} type="button" onClick={() => enregistrer(db.seances, { ...s, reserve: r })}
-                className={`rounded-md py-2 text-sm font-semibold ${s.reserve === r ? 'bg-accent text-fond' : 'bg-surface text-texte-2'}`}>{reserve.choix[r]}</button>
+                className={`rounded-md py-2 text-sm font-semibold ${s.reserve === r ? 'bg-accent text-encre' : 'bg-surface text-texte-2'}`}>{reserve.choix[r]}</button>
             ))}
           </div>
           {s.reserve && <p className="mt-1 text-xs text-texte-3">{texteReserve(categorie!, s.reserve)}</p>}

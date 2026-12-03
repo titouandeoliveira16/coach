@@ -10,7 +10,7 @@ import { genererSemaineVelo, recalculerApresReglage } from '../plan/programme'
 import { lundiDe } from '../seances/donnees'
 
 const CHOIX = ['Pas pour l’instant', '1 séance par semaine', '2 séances par semaine']
-const puce = (actif: boolean) => `rounded-full border px-3 py-1.5 text-sm ${actif ? 'border-muscu bg-muscu font-semibold text-fond' : 'border-bordure text-texte-2'}`
+const puce = (actif: boolean) => `rounded-full border px-3 py-1.5 text-sm ${actif ? 'border-muscu bg-muscu font-semibold text-encre' : 'border-bordure text-texte-2'}`
 
 /**
  * Muscu, un seul endroit (13/11/2026) : Mon profil sportif → Musculation. Le choix (comme au questionnaire), puis dans

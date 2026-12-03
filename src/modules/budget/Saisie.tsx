@@ -114,7 +114,7 @@ export function Saisie({ initial, onFermer }: { initial?: Partial<Mouvement>; on
         <div className="mt-3 flex rounded-xl bg-surface-2 p-1">
           {TYPES.map((t) => (
             <button key={t.id} type="button" onClick={() => setType(t.id)}
-              className={`flex-1 rounded-lg py-2 text-sm font-semibold ${type === t.id ? 'bg-accent text-fond' : 'text-texte-2'}`}>{t.nom}</button>
+              className={`flex-1 rounded-lg py-2 text-sm font-semibold ${type === t.id ? 'bg-accent text-encre' : 'text-texte-2'}`}>{t.nom}</button>
           ))}
         </div>
 
@@ -134,7 +134,7 @@ export function Saisie({ initial, onFermer }: { initial?: Partial<Mouvement>; on
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {sousCategories.map((s) => (
                   <button key={s.id} type="button" onClick={() => setCategorieId(categorieId === s.id ? s.parentId : s.id)} aria-pressed={categorieId === s.id}
-                    className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${categorieId === s.id ? 'border-accent bg-accent text-fond' : 'border-bordure bg-surface-2 text-texte-2'}`}>{s.nom}</button>
+                    className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${categorieId === s.id ? 'border-accent bg-accent text-encre' : 'border-bordure bg-surface-2 text-texte-2'}`}>{s.nom}</button>
                 ))}
               </div>
             )}
@@ -144,14 +144,14 @@ export function Saisie({ initial, onFermer }: { initial?: Partial<Mouvement>; on
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {depensesPrincipales.map((c) => (
                     <button key={c.id} type="button" onClick={() => setRembourse(c.id)} aria-pressed={rembourse === c.id}
-                      className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${rembourse === c.id ? 'border-accent bg-accent text-fond' : 'border-bordure bg-surface-2 text-texte-2'}`}>{c.nom}</button>
+                      className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${rembourse === c.id ? 'border-accent bg-accent text-encre' : 'border-bordure bg-surface-2 text-texte-2'}`}>{c.nom}</button>
                   ))}
                 </div>
                 <p className="mt-3 text-sm text-texte-2">C'était une dépense de :</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {[false, true].map((avant) => (
                     <button key={String(avant)} type="button" aria-pressed={moisDernier === avant} onClick={() => setMoisDernier(avant)}
-                      className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${moisDernier === avant ? 'border-accent bg-accent text-fond' : 'border-bordure bg-surface-2 text-texte-2'}`}>
+                      className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${moisDernier === avant ? 'border-accent bg-accent text-encre' : 'border-bordure bg-surface-2 text-texte-2'}`}>
                       {avant ? nomMois(decalerMois(date.slice(0, 7), -1)) : 'ce mois-ci'}
                     </button>
                   ))}
@@ -184,7 +184,7 @@ export function Saisie({ initial, onFermer }: { initial?: Partial<Mouvement>; on
         <div className="mt-2 flex gap-1.5">
           {jours.map((j) => (
             <button key={j.jour} type="button" onClick={() => setDate(j.jour)}
-              className={`min-h-9 rounded-full border px-3 text-sm font-semibold ${date === j.jour ? 'border-accent bg-accent text-fond' : 'border-bordure bg-surface-2 text-texte-2'}`}>{j.nom}</button>
+              className={`min-h-9 rounded-full border px-3 text-sm font-semibold ${date === j.jour ? 'border-accent bg-accent text-encre' : 'border-bordure bg-surface-2 text-texte-2'}`}>{j.nom}</button>
           ))}
           <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Autre date"
             className={`min-w-0 flex-1 rounded-full border px-2 text-sm outline-none ${jours.some((j) => j.jour === date) ? 'border-bordure bg-surface-2 text-texte-3' : 'border-accent bg-accent/15'}`} />
@@ -196,7 +196,7 @@ export function Saisie({ initial, onFermer }: { initial?: Partial<Mouvement>; on
         {/* Toujours visible en bas de la feuille, même quand elle défile */}
         <div className="pb-sur sticky bottom-0 -mx-4 mt-3 bg-surface px-4 pt-2">
           <button type="button" disabled={!pret || occupe} onClick={valider}
-            className="mb-2 w-full rounded-xl bg-accent py-3.5 text-lg font-bold text-fond active:scale-[0.98] disabled:opacity-40">
+            className="mb-2 w-full rounded-xl bg-accent py-3.5 text-lg font-bold text-encre active:scale-[0.98] disabled:opacity-40">
             {pret ? 'Enregistrer' : !montant ? 'Tape le montant' : !avecCategorie ? 'Choisis les comptes' : remboursement && categorieValide ? 'Choisis ce qu\'on te rembourse' : 'Choisis une catégorie'}
           </button>
         </div>

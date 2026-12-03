@@ -32,7 +32,7 @@ function Coquille() {
   const [arrivee] = useReglage<EtatArrivee>('arrivee', {})
   const moduleActif = MODULES.find((m) => pathname.startsWith(m.chemin))
   // --color-accent est aussi redéfini ici : sinon il garde la valeur calculée à la racine (orange)
-  const accent = moduleActif?.couleur ?? '#f2f4f7'
+  const accent = moduleActif?.couleur ?? 'var(--color-texte)'
   // Lueur en haut de l'écran (10/11/2026) : la couleur du feu du jour dans l'Entraînement, bleu léger dans la Révision
   const feu = useLiveQuery(async () => (await db.decisions.get(aujourdhui()))?.couleur, [])
   const lueur = moduleActif?.id === 'entrainement' && feu ? LUEURS[feu] : moduleActif?.id === 'revision' ? 'rgba(96,165,250,.16)' : 'transparent'

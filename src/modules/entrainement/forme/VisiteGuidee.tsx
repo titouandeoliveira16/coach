@@ -98,7 +98,7 @@ export function VisiteGuidee() {
         <p className="mt-1 text-sm text-texte-2">{e.texte}</p>
         <div className="mt-3 flex items-center justify-between">
           <button type="button" className="py-2 text-sm text-texte-3" onClick={finir}>Passer</button>
-          <button type="button" className="presse rounded-[12px] bg-accent px-5 py-2.5 font-bold text-fond"
+          <button type="button" className="presse rounded-[12px] bg-accent px-5 py-2.5 font-bold text-encre"
             onClick={() => (etape + 1 < ETAPES.length ? setEtape(etape + 1) : finir())}>
             {etape + 1 < ETAPES.length ? 'Suivant' : 'C’est parti'}
           </button>

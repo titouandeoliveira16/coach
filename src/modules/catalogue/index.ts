@@ -10,7 +10,7 @@ export const moduleCatalogue: ModuleApp = {
   nom: 'Catalogue',
   description: 'Séances appuyées sur la science',
   chemin: '/catalogue',
-  couleur: '#2dd4bf',
+  couleur: 'var(--color-catalogue)',
   Icone: IconeCatalogue,
   Ecran: EcranCatalogue,
 }

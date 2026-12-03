@@ -65,7 +65,7 @@ export function CalculateurCP({ onUtiliser, cpActuelle, onRefaire }: { onUtilise
               {forteHausse && <p className="text-texte-2">CP en hausse de {Math.round((resultat.cpW / cpActuelle! - 1) * 100)} % d’un coup : vérifie les watts saisis.</p>}
               <p className="mt-1 font-semibold text-attention">{enDessous.length ? 'Le test n’a sans doute pas été fait à fond : une CP trop basse rendrait toutes tes séances trop faciles.' : 'Une erreur de saisie fausserait toutes tes séances.'}</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => onRefaire?.()} className="rounded-xl bg-accent py-2.5 font-semibold text-fond">Je refais le test</button>
+                <button type="button" onClick={() => onRefaire?.()} className="rounded-xl bg-accent py-2.5 font-semibold text-encre">Je refais le test</button>
                 <button type="button" onClick={() => setConfirme(true)} className="rounded-xl border border-bordure py-2.5 font-semibold text-texte-2">C’est juste</button>
               </div>
             </div>

@@ -6,7 +6,7 @@ import { enregistrer } from '../../../core/stockage'
 import { adapterDuJour, raccourcirFixe } from '../plan/adaptation'
 import { deplier } from '../../../metrics/programme'
 import { genererSemaineVelo } from '../plan/programme'
-import { CLE_SAISON_FIXE, appliquerSaisonFixe, prevuesDeLaSaison, verifierSaisonFixe, type JourFixe, type SaisonFixe } from './saisonFixe'
+import { CLE_SAISON_FIXE, appliquerSaisonFixe, muscuDe, prevuesDeLaSaison, verifierSaisonFixe, type JourFixe, type SaisonFixe } from './saisonFixe'
 
 // Saison d'exemple (valeurs fictives, CP de référence 200 W)
 const z2: JourFixe = { t: 'z2', titre: 'Endurance Z2', min: 60, kj: 470, det: ['Z2'], seg: [[5, 120], [9, 130], [1, 100], [9, 130], [1, 100], [9, 130], [1, 100], [9, 130], [1, 100], [9, 130], [1, 100], [2, 130], [3, 120]] }
@@ -33,6 +33,21 @@ describe('saison fixe', () => {
     expect(mardi.velo!.etapes!.filter((e) => e.repetition).map((e) => e.libelle)).toEqual(['3 × (2′ à 220 W + 1′ à 120 W)', '3 × (10′ à 215 W + 3′ à 110 W), sans la dernière récup'])
     expect(p[0].velo?.cibleW).toBe(145)
     expect(p[4].sport).toBe('renfo')
+  })
+
+  it('muscu : exercices, séries et répétitions lus dans la saison, la semaine légère reprend les mêmes', () => {
+    const lourde = muscuDe({ t: 'muscu', titre: 'Muscu · force lourde', min: 40, seg: [], det: ['Squat barre 4 × 5', 'Fentes bulgares 3 × 6 par jambe', 'Mollets 3 × 10, gainage', '1-2 répétitions en réserve ; +2,5 kg quand tout passe'] })
+    expect(lourde.liste).toEqual([{ id: 'squat', series: 4, reps: 5 }, { id: 'bulgare', series: 3, reps: 6 }, { id: 'mollets1', series: 3, reps: 10 }])
+    expect(lourde.extras).toEqual(['Gainage'])
+    expect(lourde.consigne).toMatch(/réserve/)
+    const legere = muscuDe({ t: 'muscu', titre: 'Muscu · légère', min: 40, seg: [], det: ['Mêmes exercices, 2 séries, loin de l’échec'] }, lourde)
+    expect(legere.liste?.map((x) => x.series)).toEqual([2, 2, 2])
+    expect(legere.legere).toBe(true)
+    // Z2 suivie de la muscu : la muscu a sa propre séance
+    const avec = muscuDe({ t: 'z2', titre: 'Endurance Z2 + muscu entretien (après la Z2)', min: 55, seg: [], det: ['Z2', 'Puis muscu entretien : squat 2 × 4, soulevé de terre roumain 2 × 5, gainage'] })
+    expect(avec.periode).toBe('entretien')
+    expect(avec.liste?.map((x) => x.id)).toEqual(['squat', 'souleve'])
+    expect(prevuesDeLaSaison(SAISON, 200)[4].muscu?.liste).toEqual([{ id: 'squat', series: 2, reps: 4 }])
   })
 
   it('le fichier est contrôlé : un lundi et 7 jours par semaine', () => {

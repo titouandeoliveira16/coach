@@ -23,7 +23,7 @@ export function Puces<T extends string>({
             aria-pressed={actif}
             onClick={() => onChoisir(actif && effacable ? undefined : o)}
             className={`rounded-full border px-3.5 py-2 text-sm font-semibold active:scale-95 ${
-              actif ? 'border-accent bg-accent text-fond' : 'border-bordure bg-surface-2 text-texte-2'
+              actif ? 'border-accent bg-accent text-encre' : 'border-bordure bg-surface-2 text-texte-2'
             }`}
           >
             {libelle(o)}

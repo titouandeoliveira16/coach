@@ -42,7 +42,7 @@ function LignePlage({ p, etat, couleur }: { p: Plage; etat?: 'ok' | 'alerte' | '
       <span className="flex justify-between text-xs"><span className="text-texte-2">{p.libelle}</span><b style={{ color: c }}>{p.bas === undefined && p.valeur !== undefined ? `${texte} · calibrage` : texte}</b></span>
       <span className="relative mt-1.5 block h-2 rounded-full bg-surface-2">
         {p.bas !== undefined && p.haut !== undefined && (
-          <span className="absolute inset-y-0 rounded-full bg-[#2c2c2e]" style={{ left: `${positionPct(p, p.bas)}%`, width: `${positionPct(p, p.haut) - positionPct(p, p.bas)}%` }} />
+          <span className="absolute inset-y-0 rounded-full bg-piste" style={{ left: `${positionPct(p, p.bas)}%`, width: `${positionPct(p, p.haut) - positionPct(p, p.bas)}%` }} />
         )}
         {p.valeur !== undefined && p.bas !== undefined && (
           <span className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface" style={{ left: `${positionPct(p, p.valeur)}%`, background: c }} />
@@ -57,7 +57,7 @@ function ChoixSeance({ maintenue, conseil, prevu, couleur, onChoisir }: {
   maintenue: boolean; conseil: string; prevu: string; couleur: string; onChoisir: (maintenir: boolean) => void
 }) {
   const bouton = (actif: boolean) =>
-    `flex-1 rounded-xl border-2 px-2 py-1 text-sm font-semibold leading-tight ${actif ? 'text-fond' : 'border-bordure bg-surface text-texte-3'}`
+    `flex-1 rounded-xl border-2 px-2 py-1 text-sm font-semibold leading-tight ${actif ? 'text-encre' : 'border-bordure bg-surface text-texte-3'}`
   return (
     <div className="mt-2 flex gap-2" role="radiogroup" aria-label="Séance à faire">
       <button type="button" role="radio" aria-checked={!maintenue} className={bouton(!maintenue)}
@@ -162,7 +162,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
   const ressenti = mesure ? scoreRessenti(mesure) : undefined
   const plages = plagesForme(a.vfc, analyserSommeil(a.mesures.map((m) => ({ date: m.date, h: m.sommeilH })), jour))
   const couleurEtat = (e?: 'ok' | 'alerte' | 'info') => (e === 'alerte' ? COULEUR[signal.couleur === 'vert' ? 'orange' : signal.couleur] : e === 'ok' ? COULEUR.vert : 'var(--color-texte-2)')
-  const petitBouton = (actif: boolean) => `min-h-11 flex-1 rounded-xl border px-1 text-[13px] font-semibold ${actif ? 'border-mauvais bg-mauvais text-fond' : 'border-bordure text-texte-2'}`
+  const petitBouton = (actif: boolean) => `min-h-11 flex-1 rounded-xl border px-1 text-[13px] font-semibold ${actif ? 'border-mauvais bg-mauvais text-encre' : 'border-bordure text-texte-2'}`
 
   return (
     <>
@@ -287,7 +287,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
             )}
             {prevue.sport !== 'velo' ? (
               <div className="mt-2 flex shrink-0 gap-2">
-                <button type="button" className="min-h-10 flex-[1.4] rounded-xl bg-accent text-sm font-bold text-fond" onClick={() => {
+                <button type="button" className="min-h-10 flex-[1.4] rounded-xl bg-accent text-sm font-bold text-encre" onClick={() => {
                   const seance: Seance = { id: nouvelId(), date: jour, sport: prevue.sport, type: prevue.type, titre: prevue.titre, dureeSec: prevue.dureeMin * 60, source: 'manuel', prevueId: prevue.id }
                   navigate('/entrainement/seance/nouvelle', { state: { seance } })
                 }}>Faite</button>

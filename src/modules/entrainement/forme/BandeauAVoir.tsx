@@ -35,7 +35,7 @@ export function BandeauAVoir({ children }: { children: ReactNode }) {
       {titres.length > 0 && (
         <button type="button" onClick={() => setOuvert(true)}
           className="flex w-full shrink-0 items-center gap-2.5 rounded-xl border border-accent/45 bg-accent/10 px-3 py-2.5 text-left">
-          <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-[13px] font-bold text-fond">{titres.length}</span>
+          <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-[13px] font-bold text-encre">{titres.length}</span>
           <span className="min-w-0 flex-1 truncate text-sm">{titres.join(' · ')}</span>
           <span className="text-accent">›</span>
         </button>

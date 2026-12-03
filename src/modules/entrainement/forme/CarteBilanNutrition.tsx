@@ -21,7 +21,7 @@ function Choix<T extends string>({ options, valeur, onChoisir }: { options: [T, 
     <div className="grid grid-cols-3 gap-2">
       {options.map(([v, nom]) => (
         <button key={v} type="button" onClick={() => onChoisir(v)} aria-pressed={valeur === v}
-          className={`rounded-xl border py-2 text-sm font-semibold ${valeur === v ? 'border-accent bg-accent text-fond' : 'border-bordure bg-surface-2 text-texte-2'}`}>{nom}</button>
+          className={`rounded-xl border py-2 text-sm font-semibold ${valeur === v ? 'border-accent bg-accent text-encre' : 'border-bordure bg-surface-2 text-texte-2'}`}>{nom}</button>
       ))}
     </div>
   )

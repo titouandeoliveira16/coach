@@ -23,7 +23,7 @@ const COULEURS_PHASES: Record<string, string> = {
   reprise: '#7c7b74', base: '#3b9eff', entretien: '#46a758', seuil: '#ffc53d', 'seuil-tirage': '#ffc53d', 'seuil-maintien': '#ffc53d', vo2: '#f76b15', 'fin-prepa': '#f76b15', specifique: '#e5484d', affutage: '#b4474a', recuperation: '#5d5c57',
 }
 const champ = 'block h-12 w-full min-w-0 rounded-xl border border-bordure bg-surface-2 px-3 text-base outline-none focus:border-accent'
-const puce = (actif: boolean) => `rounded-full border px-3 py-1.5 text-sm ${actif ? 'border-accent bg-accent text-fond font-semibold' : 'border-bordure text-texte-2'}`
+const puce = (actif: boolean) => `rounded-full border px-3 py-1.5 text-sm ${actif ? 'border-accent bg-accent text-encre font-semibold' : 'border-bordure text-texte-2'}`
 
 function Choix<T extends string | number | boolean>({ options, valeur, onChoisir }: { options: [string, T][]; valeur?: T; onChoisir: (v: T) => void }) {
   return (
@@ -250,7 +250,7 @@ export function QuestionnaireArrivee({ montreSeulement = false }: { montreSeulem
           </Carte>
           {apercu && (
             <Carte titre="Ta saison, calculée pour toi" className="border-accent!">
-              <div className="flex h-7 overflow-hidden rounded-lg text-[11px] font-bold text-fond">
+              <div className="flex h-7 overflow-hidden rounded-lg text-[11px] font-bold text-encre">
                 {apercu.saison.phases.filter((p) => p.type !== 'recuperation' && p.type !== 'entretien' || p.debut < r.course!.date).map((p, i, l) => {
                   const fin = l[i + 1]?.debut ?? r.course!.date
                   const n = Math.max(1, Math.round((Date.parse(fin) - Date.parse(p.debut)) / (7 * 86_400_000)))

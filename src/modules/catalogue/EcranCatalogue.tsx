@@ -10,7 +10,7 @@ const SPORTS = (Object.keys(NOMS_SPORTS) as Sport[]).filter((sp) => sp !== 'cour
 function Puce({ actif, onClick, children }: { actif: boolean; onClick: () => void; children: string }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={actif}
-      className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${actif ? 'border-accent bg-accent text-fond' : 'border-bordure bg-surface text-texte-2'}`}>
+      className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${actif ? 'border-accent bg-accent text-encre' : 'border-bordure bg-surface text-texte-2'}`}>
       {children}
     </button>
   )

@@ -142,7 +142,7 @@ function FicheCategorie({ initiale, toutes, nouvelle, onFermer }: {
             <div className="flex rounded-lg bg-surface-2 p-0.5">
               {(['besoin', 'loisir'] as const).map((n) => (
                 <button key={n} type="button" onClick={() => enregistrerSiExiste({ ...c, nature: c.nature === n ? undefined : n })}
-                  className={`rounded-md px-3 py-1.5 text-sm font-semibold ${c.nature === n ? 'bg-accent text-fond' : 'text-texte-2'}`}>{n === 'besoin' ? 'Besoin' : 'Loisir'}</button>
+                  className={`rounded-md px-3 py-1.5 text-sm font-semibold ${c.nature === n ? 'bg-accent text-encre' : 'text-texte-2'}`}>{n === 'besoin' ? 'Besoin' : 'Loisir'}</button>
               ))}
             </div>
           </div>

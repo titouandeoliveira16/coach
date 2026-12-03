@@ -105,8 +105,11 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
             <span className="text-sm text-texte-3">{j.titre}</span>
           </div>
         )
+        // Z2 suivie de la muscu : la muscu a sa ligne juste en dessous (exercices et charges)
+        const muscuJ = j.t !== 'muscu' ? prevues?.find((p) => p.date === date && p.muscu && p.statut !== 'abandonnee') : undefined
         return (
-          <button key={date} type="button" disabled={!duJour} onClick={() => duJour && setChoisie(duJour)}
+          <div key={date} className="space-y-1">
+          <button type="button" disabled={!duJour} onClick={() => duJour && setChoisie(duJour)}
             className={`presse flex w-full items-center gap-2.5 rounded-xl border-l-[3px] px-3 py-2 text-left ${estAuj ? 'border-accent bg-accent/10' : 'border-transparent bg-surface'}`}>
             <span className="w-12 shrink-0 text-xs text-texte-3">{nomJ}</span>
             <span className="min-w-0 flex-1">
@@ -115,6 +118,13 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
             </span>
             <span className="shrink-0 text-xs">{faite ? <span className="font-semibold text-bon">faite ✓</span> : <span className="text-texte-2">{duree(minutesDe(j))}</span>}</span>
           </button>
+          {muscuJ && (
+            <button type="button" onClick={() => setChoisie(muscuJ)} className="presse ml-[3.75rem] flex w-[calc(100%-3.75rem)] items-center justify-between rounded-xl bg-surface px-3 py-1.5 text-left text-[13px]">
+              <span className="text-muscu">+ {muscuJ.titre.replace(/ \(après la Z2\)$/, '')}</span>
+              {muscuJ.statut === 'faite' ? <span className="text-xs font-semibold text-bon">faite ✓</span> : <span className="text-xs text-texte-2">après la Z2</span>}
+            </button>
+          )}
+          </div>
         )
       }) : <Carte><p className="text-sm text-texte-2">Pas de semaine écrite ici : la suite de ta saison sera ajoutée plus tard.</p></Carte>}
       {s && (

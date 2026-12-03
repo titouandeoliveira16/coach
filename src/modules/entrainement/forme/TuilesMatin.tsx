@@ -100,7 +100,7 @@ export function TuilesMatin({ onPoids }: { onPoids?: () => void } = {}) {
         <p className="mt-1 flex items-baseline gap-2.5"><span className="chiffre text-[30px]" style={{ color: nuit === undefined ? undefined : couleurNuit(nuit) }}>{nuit !== undefined ? enHeures(nuit) : '—'}</span><span className="text-[13px] text-texte-2">cette nuit</span></p>
         <p className="mt-2.5 text-xs text-texte-2">14 dernières nuits · pointillés : moyenne 7 nuits</p>
         <svg viewBox="0 0 320 138" className="mt-1 w-full" aria-label="Durée de tes 14 dernières nuits">
-          {plage.bas !== undefined && plage.haut !== undefined && <rect x="0" y={Y(plage.haut)} width="320" height={Y(plage.bas) - Y(plage.haut)} rx="3" fill="#2c2c2e" />}
+          {plage.bas !== undefined && plage.haut !== undefined && <rect x="0" y={Y(plage.haut)} width="320" height={Y(plage.bas) - Y(plage.haut)} rx="3" fill="var(--color-piste)" />}
           {quatorze.map((j, i) => {
             const v = h(j)
             if (v === undefined) return null
@@ -151,7 +151,7 @@ export function TuilesMatin({ onPoids }: { onPoids?: () => void } = {}) {
           <Chiffre titre="En 4 semaines" valeur={poids && premier && premier !== poids ? ecartKg(poids.poidsKg - premier.poidsKg) : '—'} />
           <Chiffre titre="Par semaine" valeur={poids && premier && semaines >= 1 ? ecartKg((poids.poidsKg - premier.poidsKg) / semaines) : '—'} />
         </div>
-        {onPoids && <button type="button" onClick={onPoids} className="presse mt-2.5 min-h-11 w-full rounded-xl bg-accent text-[15px] font-bold text-fond">Nouvelle pesée</button>}
+        {onPoids && <button type="button" onClick={onPoids} className="presse mt-2.5 min-h-11 w-full rounded-xl bg-accent text-[15px] font-bold text-encre">Nouvelle pesée</button>}
       </div>
     )
   }

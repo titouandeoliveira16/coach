@@ -33,7 +33,7 @@ export function SectionCodes() {
       <p className="text-sm text-texte-2">Un code par personne, à usage unique. Elle le saisit sur le premier écran de l'appli (« J'ai reçu un code »).</p>
       <div className="mt-2 flex gap-2">
         <input value={pour} onChange={(e) => setPour(e.target.value)} placeholder="Pour qui ? (facultatif)" className="min-w-0 flex-1 rounded-lg border border-bordure bg-surface-2 px-3 py-2 text-sm" />
-        <button type="button" className="rounded-lg bg-accent px-3 text-sm font-bold text-fond"
+        <button type="button" className="rounded-lg bg-accent px-3 text-sm font-bold text-encre"
           onClick={async () => {
             try {
               const { code } = await nouveauCode(pour.trim() || undefined)

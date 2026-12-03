@@ -12,7 +12,7 @@ export function CarteRemiseAZero() {
       <p className="text-sm text-texte-2">Efface tes comptes, tes mouvements, tes relevés et tes plafonds. Tes catégories et ton rappel du soir sont gardés. Tu retrouves ensuite l'écran de départ pour saisir tes soldes.</p>
       {confirmer ? (
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" className="rounded-xl bg-mauvais py-2.5 font-semibold text-fond"
+          <button type="button" className="rounded-xl bg-mauvais py-2.5 font-semibold text-encre"
             onClick={async () => { await remettreAZero(); navigate('/budget') }}>Oui, tout effacer</button>
           <button type="button" className="rounded-xl border border-bordure py-2.5 font-semibold text-texte-2" onClick={() => setConfirmer(false)}>Annuler</button>
         </div>

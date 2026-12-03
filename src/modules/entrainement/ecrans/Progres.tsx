@@ -24,6 +24,7 @@ import { Historique } from './Historique'
 import { ListeVictoires } from '../forme/Celebration'
 import { victoiresRecentes } from '../forme/victoires'
 import { CourbePuissance } from '../analyse/CourbePuissance'
+import { CarteSuiviMuscu } from '../muscu/SuiviMuscu'
 
 const jj = (d: string) => depuisJour(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })
 
@@ -140,6 +141,8 @@ export function Progres() {
           <p className="mt-2 text-xs text-texte-3">Un palier de plus à chaque séance tenue.<Aide titre="Progression" texte={AIDES.progression} /></p>
         </Carte>
       )}
+
+      <CarteSuiviMuscu />
 
       <Repliable titre="Répartition des zones" libelle="Voir" resume="Ton vélo des 4 dernières semaines, par intensité">
         <Repartition nu />

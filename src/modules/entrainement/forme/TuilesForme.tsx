@@ -103,7 +103,7 @@ function FeuilleForme({ cle, d, plage, onFermer, onPoids }: { cle: Cle; d: Donne
       </div>
       <div className="mt-3 flex gap-2">
         {([7, 30] as const).map((n) => (
-          <button key={n} type="button" onClick={() => setJours(n)} className={`min-h-9 rounded-full px-3.5 text-[13px] font-semibold ${jours === n ? 'bg-accent text-fond' : 'bg-surface-2 text-texte-2'}`}>{n} jours</button>
+          <button key={n} type="button" onClick={() => setJours(n)} className={`min-h-9 rounded-full px-3.5 text-[13px] font-semibold ${jours === n ? 'bg-accent text-encre' : 'bg-surface-2 text-texte-2'}`}>{n} jours</button>
         ))}
       </div>
       <div className="mt-3 rounded-2xl bg-surface-2 p-3">
@@ -126,7 +126,7 @@ function Courbe({ points, couleur, bande, fmt }: { points: { date: string; v: nu
   const etiquette = (i: number) => n <= 7 || i === 0 || i === n - 1 || i % 7 === 0
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Courbe">
-      {bande && <><rect x="0" y={y(bande[1])} width={W} height={Math.max(0, y(bande[0]) - y(bande[1]))} fill="rgba(255,255,255,.08)" /><text x={4} y={y(bande[1]) - 4} fontSize="10" fill="var(--color-texte-3)">ta normale</text></>}
+      {bande && <><rect x="0" y={y(bande[1])} width={W} height={Math.max(0, y(bande[0]) - y(bande[1]))} fill="var(--color-texte)" fillOpacity={0.08} /><text x={4} y={y(bande[1]) - 4} fontSize="10" fill="var(--color-texte-3)">ta normale</text></>}
       <polyline points={points.map((p, i) => `${x(i)},${y(p.v)}`).join(' ')} fill="none" stroke={couleur} strokeWidth="2.5" strokeLinejoin="round" />
       {points.map((p, i) => (
         <g key={p.date}>

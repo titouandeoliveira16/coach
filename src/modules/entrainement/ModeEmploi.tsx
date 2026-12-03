@@ -16,7 +16,7 @@ function Rubrique({ titre, children, ouverte = false }: { titre: string; childre
 
 const Etape = ({ n, children }: { n: number; children: ReactNode }) => (
   <p className="flex gap-3">
-    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#f2f4f7] text-sm font-bold text-fond">{n}</span>
+    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-texte text-sm font-bold text-fond">{n}</span>
     <span>{children}</span>
   </p>
 )

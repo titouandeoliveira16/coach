@@ -104,7 +104,7 @@ export function Minuteur({ objectifPropose, onFermer }: { objectifPropose?: stri
             <input value={objectif} onChange={(e) => setObjectif(e.target.value)} aria-label="Objectif du bloc" placeholder="ex. partie 1 de la fiche"
               className="mt-1 w-full rounded-lg border border-bordure bg-surface-2 px-3 py-3 text-texte outline-none focus:border-accent" />
           </label>
-          <button type="button" onClick={() => demarrer(objectif.trim())} className="rounded-xl bg-accent py-4 text-lg font-bold text-fond">Démarrer 50 min</button>
+          <button type="button" onClick={() => demarrer(objectif.trim())} className="rounded-xl bg-accent py-4 text-lg font-bold text-encre">Démarrer 50 min</button>
         </div>
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">

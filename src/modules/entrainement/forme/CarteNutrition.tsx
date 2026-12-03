@@ -146,7 +146,7 @@ export function CarteNutrition({ ouverte: ouverteParent, onBasculer }: {
             Étaler {formatNombre(Math.min(aEtaler[1]! - aEtaler[2]!, 1000))} kcal sur tes prochains jours faciles (−{ETALEMENT_MAX_JOUR} max par jour, jamais un jour de séance dure) ?
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <button type="button" className="min-h-11 rounded-lg bg-accent font-semibold text-fond"
+            <button type="button" className="min-h-11 rounded-lg bg-accent font-semibold text-encre"
               onClick={() => modifierReglagesNutrition({ etalements: [...(nutrition!.etalements ?? []), { date: aEtaler[0], kcal: Math.min(Math.round(aEtaler[1]! - aEtaler[2]!), 1000) }] })}>Étaler</button>
             <button type="button" className="min-h-11 rounded-lg border border-bordure font-semibold text-texte-2"
               onClick={() => modifierReglagesNutrition({ etalementsRefuses: [...(nutrition!.etalementsRefuses ?? []), aEtaler[0]] })}>Non, ça arrive</button>
@@ -155,7 +155,7 @@ export function CarteNutrition({ ouverte: ouverteParent, onBasculer }: {
       )}
 
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => setSaisie(jour)} className="min-h-12 rounded-xl bg-accent text-sm font-bold text-fond">
+        <button type="button" onClick={() => setSaisie(jour)} className="min-h-12 rounded-xl bg-accent text-sm font-bold text-encre">
           {mange ? 'Modifier mon assiette' : 'Noter mon assiette'}
         </button>
         <button type="button" onClick={() => setDetail(!detail)} className={`min-h-12 rounded-xl border text-sm font-semibold ${detail ? 'border-accent text-accent' : 'border-bordure bg-surface-2'}`}>

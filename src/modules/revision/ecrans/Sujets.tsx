@@ -85,11 +85,11 @@ function FicheSujet({ initial, d, onFermer }: { initial: Partial<Sujet>; d: Donn
         <div className="flex gap-2">
           {(['E1', 'E2'] as const).map((e) => (
             <button key={e} type="button" onClick={() => setS({ ...s, epreuve: e, notionsFaibles: [] })}
-              className={`flex-1 rounded-lg py-2 font-semibold ${s.epreuve === e ? 'bg-accent text-fond' : 'bg-surface-2 text-texte-2'}`}>{e === 'E1' ? 'Écrit 1' : 'Écrit 2'}</button>
+              className={`flex-1 rounded-lg py-2 font-semibold ${s.epreuve === e ? 'bg-accent text-encre' : 'bg-surface-2 text-texte-2'}`}>{e === 'E1' ? 'Écrit 1' : 'Écrit 2'}</button>
           ))}
           {(['complet', 'express'] as const).map((t) => (
             <button key={t} type="button" onClick={() => { setS({ ...s, type: t }); setDuree(t === 'express' ? '90' : '300') }}
-              className={`flex-1 rounded-lg py-2 font-semibold ${s.type === t ? 'bg-accent text-fond' : 'bg-surface-2 text-texte-2'}`}>{t === 'complet' ? 'Complet' : 'Express'}</button>
+              className={`flex-1 rounded-lg py-2 font-semibold ${s.type === t ? 'bg-accent text-encre' : 'bg-surface-2 text-texte-2'}`}>{t === 'complet' ? 'Complet' : 'Express'}</button>
           ))}
         </div>
         <input value={s.intitule ?? ''} onChange={(e) => setS({ ...s, intitule: e.target.value })} placeholder="Sujet ou thème (ex. « L'élève et l'effort »)" className={champ} />
@@ -104,7 +104,7 @@ function FicheSujet({ initial, d, onFermer }: { initial: Partial<Sujet>; d: Donn
             <div className="mt-1 flex flex-wrap gap-1.5">
               {vues.map((n) => (
                 <button key={n.id} type="button" onClick={() => basculer(n.id)}
-                  className={`rounded-full border px-3 py-1.5 text-sm ${s.notionsFaibles.includes(n.id) ? 'border-accent bg-accent text-fond' : 'border-bordure bg-surface-2 text-texte-2'}`}>{n.nom}</button>
+                  className={`rounded-full border px-3 py-1.5 text-sm ${s.notionsFaibles.includes(n.id) ? 'border-accent bg-accent text-encre' : 'border-bordure bg-surface-2 text-texte-2'}`}>{n.nom}</button>
               ))}
             </div>
           )}

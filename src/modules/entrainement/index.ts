@@ -12,7 +12,7 @@ export const moduleEntrainement: ModuleApp = {
   nom: 'Entraînement',
   description: 'Vélo, forme du jour',
   chemin: '/entrainement',
-  couleur: '#ff8a3d',
+  couleur: 'var(--color-entrainement)',
   Icone: IconeEntrainement,
   Ecran: EcranEntrainement,
   SectionReglages: SectionReglagesEntrainement,

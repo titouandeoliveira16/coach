@@ -34,7 +34,7 @@ export function CarteCpEnHausse() {
       </p>
       <p className="mt-2 font-semibold">Programmer un test CP le dimanche {new Date(`${date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} ?</p>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <button type="button" className="rounded-xl bg-accent py-2.5 font-semibold text-fond" onClick={async () => {
+        <button type="button" className="rounded-xl bg-accent py-2.5 font-semibold text-encre" onClick={async () => {
           await modifier({ programme: { ...prog, testsCp: [...new Set([...prog.testsCp, date])].sort() } })
           if (await lireMeta(lundiDe(date))) await genererSemaineVelo(lundiDe(date)).catch(() => {})
           await plusTard()

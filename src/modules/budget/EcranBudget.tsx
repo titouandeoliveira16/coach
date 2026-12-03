@@ -73,7 +73,7 @@ export function EcranBudget() {
       </div>
 
       {!surPlafonds && <button type="button" onClick={() => setSaisie({})} aria-label="Nouveau mouvement"
-        className="fixed right-5 bottom-44 z-20 flex h-16 w-16 items-center justify-center rounded-full bg-accent text-fond shadow-lg shadow-black/50 active:scale-95">
+        className="fixed right-5 bottom-44 z-20 flex h-16 w-16 items-center justify-center rounded-full bg-accent text-encre shadow-lg shadow-black/50 active:scale-95">
         <IconePlus className="h-8 w-8" />
       </button>}
 

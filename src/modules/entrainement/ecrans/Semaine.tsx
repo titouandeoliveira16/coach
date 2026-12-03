@@ -315,7 +315,7 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
               <div className="grid grid-cols-2 gap-2">
                 {(['reussie', 'ratee'] as const).map((x) => (
                   <button key={x} type="button" onClick={async () => { await noterResultat(p, p.resultat === x ? undefined : x); onFermer() }}
-                    className={`rounded-xl border py-2.5 text-sm font-semibold ${p.resultat === x ? 'border-accent bg-accent text-fond' : 'border-bordure text-texte-2'}`}>
+                    className={`rounded-xl border py-2.5 text-sm font-semibold ${p.resultat === x ? 'border-accent bg-accent text-encre' : 'border-bordure text-texte-2'}`}>
                     {x === 'reussie' ? '✓ Oui' : '✗ Pas tout'}
                   </button>
                 ))}
@@ -341,7 +341,7 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
               <p>Supprimer la séance pour de bon (ex. ajoutée par erreur) ? Elle disparaît de ta semaine.</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <button type="button" className="rounded-lg border border-bordure py-2 font-semibold" onClick={() => setSupprimerOk(false)}>Non</button>
-                <button type="button" className="rounded-lg bg-mauvais py-2 font-semibold text-fond" onClick={async () => { await supprimerPrevue(p.id); onFermer() }}>Oui, supprimer</button>
+                <button type="button" className="rounded-lg bg-mauvais py-2 font-semibold text-encre" onClick={async () => { await supprimerPrevue(p.id); onFermer() }}>Oui, supprimer</button>
               </div>
             </div>
           ) : (

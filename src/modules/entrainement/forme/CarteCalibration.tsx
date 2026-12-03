@@ -26,7 +26,7 @@ export function CarteCalibration() {
         {' '}Avant d'ajuster : tes repas notés sont-ils complets (huile, sauces, grignotages) ?
       </p>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => modifierReglagesNutrition({ correction: c.ecart, correctionLe: aujourdhui(), correctionProvisoire: c.provisoire })} className="rounded-xl bg-accent py-2.5 font-semibold text-fond">Ajuster</button>
+        <button type="button" onClick={() => modifierReglagesNutrition({ correction: c.ecart, correctionLe: aujourdhui(), correctionProvisoire: c.provisoire })} className="rounded-xl bg-accent py-2.5 font-semibold text-encre">Ajuster</button>
         <button type="button" onClick={() => modifierReglagesNutrition({ calibrationPlusTard: decalerJour(aujourdhui(), 7) })} className="rounded-xl border border-bordure py-2.5 font-semibold text-texte-2">Plus tard</button>
       </div>
     </Carte>

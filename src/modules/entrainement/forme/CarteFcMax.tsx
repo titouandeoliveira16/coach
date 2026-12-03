@@ -19,7 +19,7 @@ export function CarteFcMax() {
         {vue.isolee && " C'est un pic isolé : si ta ceinture a pu décrocher, ignore-le."}
       </p>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => modifierProfil({ fcMax: vue.fc })} className="rounded-xl bg-accent py-2.5 font-semibold text-fond">La prendre</button>
+        <button type="button" onClick={() => modifierProfil({ fcMax: vue.fc })} className="rounded-xl bg-accent py-2.5 font-semibold text-encre">La prendre</button>
         <button type="button" onClick={() => enregistrer(db.reglages, { id: 'fcMaxIgnoree', valeur: vue.fc })} className="rounded-xl border border-bordure py-2.5 font-semibold text-texte-2">Ignorer</button>
       </div>
     </Carte>

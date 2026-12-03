@@ -85,7 +85,7 @@ export function NutritionSeance({ p }: { p: SeancePrevue }) {
               <div className="mt-1 grid grid-cols-11 gap-1">
                 {Array.from({ length: 11 }, (_, n) => (
                   <button key={n} type="button" onClick={() => modifierNotes({ [p.date]: n })}
-                    className={`presse min-h-11 rounded-lg text-sm font-semibold ${note === n ? 'bg-accent text-fond' : 'bg-surface text-texte-2'}`}>{n}</button>
+                    className={`presse min-h-11 rounded-lg text-sm font-semibold ${note === n ? 'bg-accent text-encre' : 'bg-surface text-texte-2'}`}>{n}</button>
                 ))}
               </div>
             </>

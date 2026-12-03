@@ -72,11 +72,11 @@ export function RoueCycle({ taille, onFini }: { taille: number; onFini?: () => v
       <g ref={mobile} transform={`translate(${DECALAGE - DISTANCE * depart} 0)`}>
         <g ref={tourne} transform={`rotate(${((-DISTANCE * depart) / (R + EP / 2)) * (180 / Math.PI)})`}>
           <g ref={roue}>
-            <g data-rayon stroke="rgba(255,255,255,.55)" strokeWidth="1.6" strokeLinecap="round" style={{ transition: 'opacity .5s ease' }}>
+            <g data-rayon stroke="var(--color-texte)" strokeOpacity={0.55} strokeWidth="1.6" strokeLinecap="round" style={{ transition: 'opacity .5s ease' }}>
               {RAYONS.map((a) => <line key={a} x1={4 * Math.cos(a)} y1={4 * Math.sin(a)} x2={(R - EP / 2 + 1) * Math.cos(a)} y2={(R - EP / 2 + 1) * Math.sin(a)} />)}
             </g>
-            <circle data-rayon r="4.2" fill="rgba(255,255,255,.75)" style={{ transition: 'opacity .5s ease' }} />
-            <path data-manque d={`M${GX0} ${GY0} A${R} ${R} 0 0 1 ${GX1} ${GY1}`} fill="none" stroke="rgba(255,255,255,.38)" strokeWidth={EP} strokeLinecap="round" style={{ transition: 'opacity .45s ease' }} />
+            <circle data-rayon r="4.2" fill="var(--color-texte)" fillOpacity={0.75} style={{ transition: 'opacity .5s ease' }} />
+            <path data-manque d={`M${GX0} ${GY0} A${R} ${R} 0 0 1 ${GX1} ${GY1}`} fill="none" stroke="var(--color-texte)" strokeOpacity={0.38} strokeWidth={EP} strokeLinecap="round" style={{ transition: 'opacity .45s ease' }} />
           </g>
           {SEGMENTS.map((s, i) => <line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={s.c} strokeWidth={EP} strokeLinecap="round" />)}
         </g>

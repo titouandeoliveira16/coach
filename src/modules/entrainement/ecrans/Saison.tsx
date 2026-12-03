@@ -186,12 +186,12 @@ function Blocage({ b }: { b: BlocageSaison }) {
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {jours.map((j) => {
                   const actif = j === (o.c as { jour: number }).jour
-                  return <button key={j} type="button" onClick={() => setJourChoisi(j)} className={`rounded-full px-3 py-1 text-[13px] font-semibold ${actif ? 'bg-accent text-fond' : 'border border-bordure text-texte-2'}`}>{JOURS_COURTS[j]}</button>
+                  return <button key={j} type="button" onClick={() => setJourChoisi(j)} className={`rounded-full px-3 py-1 text-[13px] font-semibold ${actif ? 'bg-accent text-encre' : 'border border-bordure text-texte-2'}`}>{JOURS_COURTS[j]}</button>
                 })}
               </div>
             )}
             <button type="button" disabled={occupe} onClick={() => appliquer(o.c, o.texte)}
-              className={`mt-2 w-full rounded-xl py-2.5 text-[14px] font-bold disabled:opacity-60 ${i === 0 ? 'bg-accent text-fond' : 'border border-accent text-accent'}`}>{o.bouton}</button>
+              className={`mt-2 w-full rounded-xl py-2.5 text-[14px] font-bold disabled:opacity-60 ${i === 0 ? 'bg-accent text-encre' : 'border border-accent text-accent'}`}>{o.bouton}</button>
           </div>
         ))}
       </div>
@@ -249,7 +249,7 @@ function FinDeCycle() {
         Nouveau cycle jusqu’au
         <input type="date" min={decalerJour(aujourdhui(), 56)} value={date} onChange={(e) => setDate(e.target.value)} className="rounded-lg border border-bordure bg-surface-2 px-2 py-1.5 text-texte" />
       </label>
-      <button type="button" className="mt-3 w-full rounded-xl bg-accent py-3 font-bold text-fond"
+      <button type="button" className="mt-3 w-full rounded-xl bg-accent py-3 font-bold text-encre"
         onClick={async () => { await modifier({ programme: { ...prog, finCycle: date } }); const m = await import('../arrivee/donnees'); await m.recalculerSaison() }}>
         Repartir pour un cycle
       </button>

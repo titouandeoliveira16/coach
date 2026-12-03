@@ -31,7 +31,7 @@ export function Calculateurs({ cpW, wPrimeKj, poidsKg }: { cpW?: number; wPrimeK
 
   const bouton = (o: 'col' | 'glucides', nom: string) => (
     <button type="button" onClick={() => setOutil(outil === o ? undefined : o)} aria-pressed={outil === o}
-      className={`rounded-xl border py-2 text-sm font-semibold ${outil === o ? 'border-accent bg-accent text-fond' : 'border-bordure bg-surface-2 text-texte-2'}`}>{nom}</button>
+      className={`rounded-xl border py-2 text-sm font-semibold ${outil === o ? 'border-accent bg-accent text-encre' : 'border-bordure bg-surface-2 text-texte-2'}`}>{nom}</button>
   )
   return (
     <Carte titre="Calculateurs">

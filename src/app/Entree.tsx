@@ -55,7 +55,7 @@ export function FormulaireCompte() {
           <span>J’accepte que Cycle utilise mes données de santé (sommeil, VFC, poids, FC) pour calculer mon plan. Moins de 15 ans : avec l’accord d’un parent.</span>
         </label>
       )}
-      <button type="submit" disabled={!pret} className="presse w-full rounded-xl bg-white py-3.5 text-[17px] font-bold text-black disabled:opacity-40">{occupe ? 'Un instant…' : avecCode ? 'Créer mon compte' : 'Me connecter'}</button>
+      <button type="submit" disabled={!pret} className="presse w-full rounded-xl bg-texte py-3.5 text-[17px] font-bold text-fond disabled:opacity-40">{occupe ? 'Un instant…' : avecCode ? 'Créer mon compte' : 'Me connecter'}</button>
       {message && <p className="text-sm text-mauvais">{message}</p>}
       {fermee && <p className="text-sm text-attention">Ton compte s’est connecté sur un autre appareil : cette session a été fermée (une seule à la fois).</p>}
       {!avecCode && (

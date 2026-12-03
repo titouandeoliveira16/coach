@@ -3,7 +3,8 @@
 
 /*
  * Design system commun à tous les modules (voir DESIGN.md, direction « Nuit » validée le 10/11/2026).
- * Thème sombre uniquement, contrasté pour rester lisible en extérieur.
+ * Thème sombre, et thème clair quand le téléphone est en mode clair (3/12/2026) : mêmes noms de couleurs, valeurs
+ * plus foncées pour rester lisibles sur fond blanc (bloc @media plus bas).
  * Chaque module a sa couleur d'accent, injectée via la variable --accent.
  */
 @theme {
@@ -35,12 +36,64 @@
   --color-muscu: #bf7af0;
   --color-apprentissage: #60a5fa;
   --color-argent: #facc15;
+  --color-catalogue: #2dd4bf;
+  --color-revision: #60a5fa;
+  /* Texte posé sur un bouton ou une pastille de couleur : noir dans les deux thèmes */
+  --color-encre: #000000;
+  /* Piste grise des jauges et bandes « normale » */
+  --color-piste: #2c2c2e;
 
   /* Accent du module affiché (remplacé dynamiquement) */
   --color-accent: var(--accent, #ff6a13);
 
   --font-sans: 'Archivo Variable', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
+
+/* Mode clair du téléphone : fond blanc, cartes gris très clair, couleurs foncées pour le contraste */
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-fond: #ffffff;
+    --color-surface: #f2f2f7;
+    --color-surface-2: #e5e5ea;
+    --color-bordure: #d1d1d6;
+    --color-texte: #000000;
+    --color-texte-2: #48484d;
+    --color-texte-3: #66666c;
+    --color-accent-doux: #ffe3d1;
+    --color-accent-clair: #c2410c;
+    --color-z1: #6b6a63;
+    --color-z2: #1a7fe0;
+    --color-z3: #2f8a3e;
+    --color-z4: #d99a00;
+    --color-z5: #e0600f;
+    --color-z6: #d6343a;
+    --color-bon: #1e8e3e;
+    --color-attention: #c96a00;
+    --color-mauvais: #d70015;
+    --color-sommeil: #6e56cf;
+    --color-nutri: #0b8794;
+    --color-entrainement: #e8590c;
+    --color-nutrition: #1f9d55;
+    --color-muscu: #9a4fd6;
+    --color-apprentissage: #2563eb;
+    --color-argent: #c99700;
+    --color-catalogue: #0f9e8c;
+    --color-revision: #2563eb;
+    --color-piste: #d1d1d6;
+  }
+  /* Sur iPhone, l'heure et la batterie restent blanches en plein écran : une bande sombre derrière elles */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top);
+    background: #1c1c1e;
+    z-index: 60;
+    pointer-events: none;
+  }
+}
+:root { color-scheme: dark; }
+@media (prefers-color-scheme: light) { :root { color-scheme: light; } }
 
 html,
 body,

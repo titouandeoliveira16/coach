@@ -98,7 +98,7 @@ function NouvelleMontre() {
     <div className="rounded-xl border-[1.5px] border-attention/50 p-3 text-sm">
       <p className="text-texte-2">Ta normale de VFC et de pouls au repos repart de zéro à partir d'aujourd'hui : 2 semaines d'apprentissage, pendant lesquelles le feu ne juge que ton ressenti et ta nuit.</p>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <button type="button" className="rounded-xl bg-accent py-2.5 font-semibold text-fond" onClick={async () => { await modifier({ depuis: aujourdhui() }); setDemande(false) }}>Oui, nouvelle montre</button>
+        <button type="button" className="rounded-xl bg-accent py-2.5 font-semibold text-encre" onClick={async () => { await modifier({ depuis: aujourdhui() }); setDemande(false) }}>Oui, nouvelle montre</button>
         <button type="button" className="rounded-xl border border-bordure py-2.5 font-semibold text-texte-2" onClick={() => setDemande(false)}>Annuler</button>
       </div>
     </div>

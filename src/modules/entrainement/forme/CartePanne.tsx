@@ -27,12 +27,12 @@ export function CartePanne({ compact = false, lien = false }: { compact?: boolea
     return compact || lien ? (
       <Feuille titre="Programme adapté" onFermer={() => setBilan(undefined)}>
         <ul className="space-y-1 text-sm">{bilan.map((b, i) => <li key={i}>• {b}</li>)}</ul>
-        <button type="button" onClick={() => setBilan(undefined)} className="mt-3 min-h-11 w-full rounded-xl bg-accent font-semibold text-fond">OK</button>
+        <button type="button" onClick={() => setBilan(undefined)} className="mt-3 min-h-11 w-full rounded-xl bg-accent font-semibold text-encre">OK</button>
       </Feuille>
     ) : (
       <Carte titre="Programme adapté">
         <ul className="space-y-1 text-sm">{bilan.map((b, i) => <li key={i}>• {b}</li>)}</ul>
-        <button type="button" onClick={() => setBilan(undefined)} className="mt-3 min-h-11 w-full rounded-xl bg-accent font-semibold text-fond">OK</button>
+        <button type="button" onClick={() => setBilan(undefined)} className="mt-3 min-h-11 w-full rounded-xl bg-accent font-semibold text-encre">OK</button>
       </Carte>
     )
 
@@ -111,7 +111,7 @@ export function CartePanne({ compact = false, lien = false }: { compact?: boolea
               const d = decalerJour(aujourdhui(), n)
               return (
                 <button key={n} type="button" onClick={() => setAu(d)}
-                  className={`rounded-xl border py-2 text-sm font-semibold ${au === d ? 'border-accent bg-accent text-fond' : 'border-bordure text-texte-2'}`}>
+                  className={`rounded-xl border py-2 text-sm font-semibold ${au === d ? 'border-accent bg-accent text-encre' : 'border-bordure text-texte-2'}`}>
                   {n === 0 ? "Aujourd'hui" : n === 1 ? 'Demain' : 'Après-demain'}
                 </button>
               )

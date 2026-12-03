@@ -12,7 +12,7 @@ const NOTES: Record<NiveauCourse, string> = {
   B: 'semaine allégée, la course est ta séance dure',
   C: 'compte comme ta séance dure',
 }
-const puce = (actif: boolean) => `rounded-full border px-3 py-1.5 text-sm ${actif ? 'border-accent bg-accent text-fond font-semibold' : 'border-bordure text-texte-2'}`
+const puce = (actif: boolean) => `rounded-full border px-3 py-1.5 text-sm ${actif ? 'border-accent bg-accent text-encre font-semibold' : 'border-bordure text-texte-2'}`
 const champ = 'min-w-0 rounded-lg border border-bordure bg-surface-2 px-2 py-2 text-sm text-texte'
 
 const heures = (min: number) => (min < 60 ? `${Math.round(min)} min` : `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')}`.replace(/ h 00$/, ' h'))
@@ -67,7 +67,7 @@ export function ChampsParcours({ epreuve, valeur: depart, onChanger: remonter, c
 }
 
 export function Pastille({ niveau }: { niveau: NiveauCourse }) {
-  return <span className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[13px] font-extrabold text-fond ${COULEURS[niveau]}`}>{niveau}</span>
+  return <span className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[13px] font-extrabold text-encre ${COULEURS[niveau]}`}>{niveau}</span>
 }
 
 const dateCourte = (d: string) => depuisJour(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: d.slice(0, 4) === new Date().getFullYear().toString() ? undefined : 'numeric' })
@@ -109,7 +109,7 @@ export function CoursePrincipale({ course, contexte, onChanger, onRetirer }: { c
       </div>
       {epreuve !== 'xcc' && <div className="mt-2"><EditeurCols cols={cols} onChanger={setCols} /></div>}
       {change && (
-        <button type="button" className="mt-2 w-full rounded-xl bg-accent py-2.5 font-bold text-fond"
+        <button type="button" className="mt-2 w-full rounded-xl bg-accent py-2.5 font-bold text-encre"
           onClick={() => { onChanger({ date: course.date, nom: course.nom, niveau: 'A', epreuve, ...champsParcours(parcours), ...(cols.length ? { cols } : {}) }); setCle(cle + 1) }}>Enregistrer</button>
       )}
       {!change && <CiblesCols course={course} contexte={contexte} />}
@@ -200,7 +200,7 @@ function FormulaireCourse({ course, min, contexte, dateDejaPrise, onValider, onR
       </div>
       <p className="mt-1.5 text-xs text-texte-3">A : à fond, avec affûtage avant et récupération après ; entre deux A, l’appli adapte le bloc à l’écart (3 semaines au moins, 4 A au plus). B : semaine allégée d’un tiers, la course est ta séance dure. C : semaine normale, la course remplace ta séance dure (ou ta sortie longue au-delà de 2 h).</p>
       <button type="button" disabled={!f.date || !f.nom.trim() || dateDejaPrise(f.date)}
-        className="mt-3 w-full rounded-xl bg-accent py-3 font-bold text-fond disabled:opacity-40"
+        className="mt-3 w-full rounded-xl bg-accent py-3 font-bold text-encre disabled:opacity-40"
         onClick={() => {
           const c: Competition = { date: f.date, nom: f.nom.trim(), niveau: f.niveau, epreuve: f.epreuve, ...champsParcours(f.parcours), ...(f.cols.length ? { cols: f.cols } : {}) }
           const d = dureeDeCourse(c, contexte)
@@ -251,7 +251,7 @@ export function CalageVitesse({ refs, auto, facteurs, onChanger }: {
             <label className="flex-1">Ton temps (h)<input inputMode="numeric" value={f.h} onChange={(e) => setF({ ...f, h: e.target.value })} className={`${champ} mt-1 block w-full`} /></label>
             <label className="flex-1">(min)<input inputMode="numeric" value={f.min} onChange={(e) => setF({ ...f, min: e.target.value })} className={`${champ} mt-1 block w-full`} /></label>
           </div>
-          <button type="button" disabled={!distanceKm || dureeMin < 15} className="mt-2 w-full rounded-xl bg-accent py-2.5 font-bold text-fond disabled:opacity-40"
+          <button type="button" disabled={!distanceKm || dureeMin < 15} className="mt-2 w-full rounded-xl bg-accent py-2.5 font-bold text-encre disabled:opacity-40"
             onClick={() => {
               onChanger([...refs, { epreuve: f.epreuve, distanceKm: distanceKm!, deniveleM: Math.round(nombre(f.denivele) ?? 0), dureeMin: Math.round(dureeMin), date: aujourdhui() }])
               setF({ epreuve: f.epreuve, distance: '', denivele: '', h: '', min: '' })
@@ -282,7 +282,7 @@ export function EditeurCols({ cols, onChanger }: { cols: Col[]; onChanger: (c: C
         <label className="flex-1">Longueur (km)<input inputMode="decimal" value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} className={`${champ} mt-0.5 block w-full`} /></label>
         <label className="flex-1">Pente (%)<input inputMode="decimal" value={f.pente} onChange={(e) => setF({ ...f, pente: e.target.value })} className={`${champ} mt-0.5 block w-full`} /></label>
         <label className="flex-1">Au km<input inputMode="decimal" value={f.a} onChange={(e) => setF({ ...f, a: e.target.value })} className={`${champ} mt-0.5 block w-full`} /></label>
-        <button type="button" disabled={!ok} className="h-11 w-11 shrink-0 rounded-lg bg-accent text-xl font-bold text-fond disabled:opacity-40"
+        <button type="button" disabled={!ok} className="h-11 w-11 shrink-0 rounded-lg bg-accent text-xl font-bold text-encre disabled:opacity-40"
           onClick={() => { onChanger([...cols, { longueurKm: nombre(f.km)!, pentePct: nombre(f.pente)!, ...(nombre(f.a) !== undefined ? { aKm: nombre(f.a) } : {}) }]); setF({ km: '', pente: '', a: '' }) }}>+</button>
       </div>
     </div>

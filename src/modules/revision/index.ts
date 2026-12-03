@@ -12,7 +12,7 @@ export const moduleRevision: ModuleApp = {
   nom: 'Révision CAPEPS',
   description: 'Notions, rappels, sujets',
   chemin: '/revision',
-  couleur: '#60a5fa',
+  couleur: 'var(--color-revision)',
   Icone: IconeRevision,
   Ecran: EcranRevision,
   SectionReglages: SectionReglagesRevision,

@@ -12,7 +12,7 @@ export const moduleBudget: ModuleApp = {
   nom: 'Budget',
   description: 'Dépenses, plafonds, patrimoine',
   chemin: '/budget',
-  couleur: '#facc15',
+  couleur: 'var(--color-argent)',
   Icone: IconeArgent,
   Ecran: EcranBudget,
   SectionReglages: SectionReglagesBudget,

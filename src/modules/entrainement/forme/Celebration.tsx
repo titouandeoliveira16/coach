@@ -36,7 +36,7 @@ export function BravoSeance() {
             <p className="mt-2 text-sm"><b className="text-accent">Palier {v.palier}/4</b>{v.famille ? ` pour tes ${v.famille.toLowerCase()}` : ''}</p>
           </>
         )}
-        <button type="button" onClick={() => marquerVue(v)} className="mt-4 rounded-xl bg-accent px-8 py-2.5 font-bold text-fond">Super</button>
+        <button type="button" onClick={() => marquerVue(v)} className="mt-4 rounded-xl bg-accent px-8 py-2.5 font-bold text-encre">Super</button>
       </div>
     </div>,
     document.body,
@@ -56,7 +56,7 @@ export function CarteVictoire() {
           <p className="text-sm text-texte-2">{v.texte}</p>
         </div>
       </div>
-      <button type="button" onClick={() => marquerVue(v)} className="mt-2 w-full rounded-xl bg-accent py-2 font-semibold text-fond">Bien joué</button>
+      <button type="button" onClick={() => marquerVue(v)} className="mt-2 w-full rounded-xl bg-accent py-2 font-semibold text-encre">Bien joué</button>
     </Carte>
   )
 }

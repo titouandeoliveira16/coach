@@ -51,7 +51,7 @@ export function Mouvements() {
         <input value={recherche} onChange={(e) => setRecherche(e.target.value)} aria-label="Rechercher un mouvement" placeholder="Rechercher (note, catégorie, montant)"
           className="min-w-0 flex-1 rounded-lg border border-bordure bg-surface-2 px-3 py-2 outline-none focus:border-accent" />
         <button type="button" onClick={() => setMois(mois ? undefined : actuel)}
-          className={`shrink-0 rounded-lg border px-3 text-sm font-semibold ${mois ? 'border-bordure bg-surface-2 text-texte-2' : 'border-accent bg-accent text-fond'}`}>Tout</button>
+          className={`shrink-0 rounded-lg border px-3 text-sm font-semibold ${mois ? 'border-bordure bg-surface-2 text-texte-2' : 'border-accent bg-accent text-encre'}`}>Tout</button>
       </div>
       <Puces options={TYPES} valeur={type} onChoisir={setType} />
       <div className="flex gap-2">

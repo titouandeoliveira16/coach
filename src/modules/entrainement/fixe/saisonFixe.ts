@@ -2,6 +2,7 @@ import { db } from '../../../core/db'
 import { aujourdhui, decalerJour } from '../../../core/dates'
 import { enregistrer, supprimer } from '../../../core/stockage'
 import type { Etape, SeanceVelo } from '../../../metrics/programme'
+import type { SeanceForce } from '../muscu/force'
 import type { ReglagesEntrainement, SeancePrevue, TypeSeance } from '../types'
 
 /**
@@ -155,12 +156,51 @@ function etapesAPlat(j: JourFixe, cpRef: number, cpW: number): Etape[] {
   })
 }
 
+/** Exercices reconnus dans le texte de la saison (« Squat barre 4 × 5 ») : ceux de l'appli, avec leurs explications. */
+const NOMS_EXOS: [RegExp, string][] = [[/bulgare/i, 'bulgare'], [/squat/i, 'squat'], [/soulev/i, 'souleve'], [/mollet/i, 'mollets1']]
+const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+/** Z2 suivie de la muscu : la ligne « Puis muscu entretien : squat 2 × 4, … » du détail. */
+const muscuApres = (j: JourFixe) => (j.t === 'z2' && (j.muscuAvec || /\+ muscu/i.test(j.titre)) ? j.det.find((d) => /muscu.*:/i.test(d)) : undefined)
+
+/**
+ * Séance de muscu d'un jour de la saison (3/12/2026) : exercices, séries et répétitions lus dans son détail, pour voir
+ * les exercices et noter les charges. « Mêmes exercices, 2 séries » reprend la séance d'avant.
+ */
+export function muscuDe(j: JourFixe, avant?: SeanceForce): SeanceForce {
+  const apres = muscuApres(j)
+  const morceaux = (apres ? [apres.slice(apres.indexOf(':') + 1)] : j.det).flatMap((d) => d.split(/, | ; /)).map((x) => x.trim()).filter(Boolean)
+  const liste: NonNullable<SeanceForce['liste']> = []
+  const extras: string[] = []
+  const consignes: string[] = []
+  let memes = false
+  let series: number | undefined
+  for (const m of morceaux) {
+    const nombres = m.match(/(\d+)\s*[×x]\s*(\d+)/)
+    const id = NOMS_EXOS.find(([r]) => r.test(m))?.[1]
+    if (nombres && id) { if (!liste.some((x) => x.id === id)) liste.push({ id, series: Number(nombres[1]), reps: Number(nombres[2]) }) }
+    else if (/mêmes exercices/i.test(m)) memes = true
+    else if (/^\d+ séries?$/i.test(m)) series = Number(m.match(/\d+/)![0])
+    else if (/réserve|échec|quand tout passe/i.test(m)) consignes.push(majuscule(m))
+    else extras.push(majuscule(m))
+  }
+  const titre = j.titre.toLowerCase()
+  const legere = /apprentissage|légère/.test(titre) || undefined
+  const periode: SeanceForce['periode'] = /apprentissage/.test(titre) ? 'apprentissage' : /entretien/.test(titre) || apres ? 'entretien' : /légère/.test(titre) ? (avant?.periode ?? 'lourd') : 'lourd'
+  const base = memes && avant?.liste ? avant.liste.map((x) => ({ ...x, series: series ?? x.series })) : liste
+  const reste = memes && avant?.extras ? avant.extras : extras
+  return {
+    periode, semaine: 1, series: base[0]?.series ?? 2, reps: base[0]?.reps ?? 5, lieu: 'maison', liste: base,
+    ...(legere ? { legere } : {}), ...(consignes.length ? { consigne: consignes.join('. ') } : {}), ...(reste.length ? { extras: reste } : {}),
+  }
+}
+
 const TYPES: Partial<Record<TypeJourFixe, TypeSeance>> = { z2: 'Endurance', long: 'Sortie longue', sv1: 'Endurance', test: 'Test', course: 'Compétition', ouv: 'Endurance' }
 
 /** Séances prévues d'une saison fixe (une par jour d'entraînement), watts recalés sur `cpW`. */
 export function prevuesDeLaSaison(s: SaisonFixe, cpW: number): SeancePrevue[] {
   const k = cpW / s.cpRef
   const res: SeancePrevue[] = []
+  let muscuAvant: SeanceForce | undefined
   for (const w of s.semaines) {
     w.jours.forEach((j, i) => {
       if (j.t === 'repos' || j.t === 'fait') return
@@ -168,8 +208,14 @@ export function prevuesDeLaSaison(s: SaisonFixe, cpW: number): SeancePrevue[] {
       const min = Math.round(j.min ?? j.seg.reduce((a, x) => a + x[0], 0))
       const base = { date, titre: j.titre, dureeMin: min, detail: j.det.join(' · '), statut: 'prevue' as const, origine: 'auto' as const }
       if (j.t === 'muscu') {
-        res.push({ ...base, id: `auto-${date}-muscu`, sport: 'renfo', intensite: 'moyenne', priorite: 'normale' })
+        muscuAvant = muscuDe(j, muscuAvant)
+        res.push({ ...base, id: `auto-${date}-muscu`, sport: 'renfo', intensite: 'moyenne', priorite: 'normale', muscu: muscuAvant })
         return
+      }
+      // Z2 suivie de la muscu : la muscu a sa propre séance (exercices et charges), juste après le vélo
+      if (muscuApres(j)) {
+        muscuAvant = muscuDe(j, muscuAvant)
+        res.push({ date, titre: 'Muscu · entretien (après la Z2)', dureeMin: 25, detail: muscuApres(j)!.replace(/^.*?:\s*/, ''), statut: 'prevue', origine: 'auto', id: `auto-${date}-muscu`, sport: 'renfo', intensite: 'moyenne', priorite: 'normale', muscu: muscuAvant })
       }
       const famille = familleDe(j)
       const dure = j.t === 'dur' || j.t === 'test' || j.t === 'course'
@@ -197,7 +243,7 @@ function z2De(j: JourFixe) {
 }
 
 /** Ce qui compte pour savoir si une séance prévue a changé (évite de réécrire 150 séances à chaque ouverture). */
-const empreinte = (p: SeancePrevue) => JSON.stringify([p.date, p.titre, p.dureeMin, p.detail, p.kjPrevu, p.intensite, p.velo?.etapes])
+const empreinte = (p: SeancePrevue) => JSON.stringify([p.date, p.titre, p.dureeMin, p.detail, p.kjPrevu, p.intensite, p.velo?.etapes, p.muscu])
 
 /**
  * Écrit les séances de la saison fixe à partir d'aujourd'hui. Les séances faites, déplacées à la main ou ajoutées à
