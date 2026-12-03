@@ -114,3 +114,11 @@ describe('séries complètes (3/12/2026)', () => {
 function grouperDe(seg: [number, number][]): Etape[] {
   return etapesDe({ t: 'sv1', titre: '', seg, det: [] }, 235, 235)
 }
+
+it('plages de watts sur chaque bloc (contrôle bloc par bloc, 3/12/2026)', () => {
+  const e = grouperDe([[9, 145], [1, 150], [2, 155], [15, 175], [3, 155], [15, 175], [3, 155], [15, 175], [3, 155], [4, 130]])
+  const boucle = e.find((x) => x.repetition)!
+  expect(boucle.repetition!.etapes[0]).toMatchObject({ libelle: '1er seuil', wMin: 170, wMax: 180 })
+  expect(boucle.repetition!.etapes[1]).toMatchObject({ libelle: 'Z2', wMin: 145, wMax: 165 })
+  expect(e[0].wMin).toBeUndefined()
+})

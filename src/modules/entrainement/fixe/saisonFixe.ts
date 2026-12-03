@@ -1,7 +1,7 @@
 import { db } from '../../../core/db'
 import { aujourdhui, decalerJour } from '../../../core/dates'
 import { enregistrer, supprimer } from '../../../core/stockage'
-import type { Etape, SeanceVelo } from '../../../metrics/programme'
+import { plage, type Etape, type SeanceVelo, type SousEtape } from '../../../metrics/programme'
 import type { SeanceForce } from '../muscu/force'
 import type { ReglagesEntrainement, SeancePrevue, TypeSeance } from '../types'
 
@@ -163,7 +163,7 @@ export function grouper(entree: Etape[]): Etape[] {
     out.push({
       debutSec: 0, dureeSec: totalSec, w: sous[0].w,
       libelle: `${fois} × (${sous.map((s) => `${temps(s.dureeSec)} ${s.w ? `à ${s.w} W` : 'à fond'}`).join(' + ')})${part ? ', sans la dernière récup' : ''}`,
-      repetition: { fois, etapes: sous.map(({ dureeSec, libelle, w }) => ({ dureeSec, libelle, ...(w ? { w } : {}) })), ...(part ? { derniere: part } : {}) },
+      repetition: { fois, etapes: sous.map(({ dureeSec, libelle, w, wMin, wMax }) => ({ dureeSec, libelle, ...(w ? { w } : {}), ...(wMin ? { wMin, wMax } : {}) })), ...(part ? { derniere: part } : {}) },
     })
     i = suite
   }
@@ -171,6 +171,31 @@ export function grouper(entree: Etape[]): Etape[] {
   let t = 0
   for (const e of out) { e.debutSec = t; t += e.dureeSec }
   return out
+}
+
+/**
+ * Plage de watts de chaque bloc (3/12/2026) : sans elle, le contrôle bloc par bloc et les « watts par bloc » ne
+ * s'affichaient jamais pour la saison fixe. Mêmes plages que le moteur : Z2 ± 5 %, 1er seuil comme le moteur (−3 %, au plus
+ * +5 W), seuil −2/+3 %, sweet spot et rythme des cols ± 3 %, au-dessus de la CP −3/+5 %. Échauffement, souple, retour au
+ * calme et sprints à fond : pas de plage.
+ */
+export function plageFixe(e: Pick<SousEtape, 'libelle' | 'w'>): { wMin?: number; wMax?: number } {
+  if (!e.w) return {}
+  if (e.libelle === 'Z2') return plage(e.w, 'z2')
+  if (e.libelle === '1er seuil') { const p = plage(e.w, 'tempo'); return { wMin: p.wMin, wMax: Math.min(p.wMax, e.w + 5) } }
+  if (e.libelle === 'Seuil') return plage(e.w, 'seuil')
+  if (e.libelle === 'Sweet spot') return plage(e.w, 'sweet-spot')
+  if (e.libelle === 'Rythme des cols') return plage(e.w, 'tempo')
+  if (e.libelle === 'Effort au-dessus de la CP') return plage(e.w, 'vo2-longs')
+  return {}
+}
+
+/** Plages ajoutées aux étapes d'une séance déjà écrite (séances faites avant le 3/12/2026), sans rien changer d'autre. */
+export function avecPlages(etapes: Etape[]): Etape[] {
+  return etapes.map((e) => ({
+    ...e, ...(e.wMin ? {} : plageFixe(e)),
+    ...(e.repetition ? { repetition: { ...e.repetition, etapes: e.repetition.etapes.map((x) => ({ ...x, ...(x.wMin ? {} : plageFixe(x)) })) } } : {}),
+  }))
 }
 
 /** Déroulé (étapes) d'une journée, watts recalés sur la CP actuelle, répétitions regroupées. */
@@ -187,6 +212,7 @@ function etapesAPlat(j: JourFixe, cpRef: number, cpW: number): Etape[] {
     const libelle = i === 0 && nEch === 0 && w < A_FOND_W ? 'Mise en route' : i === j.seg.length - 1 && i > 0 && w < 0.7 * cpRef ? 'Retour au calme' : libelleDe(w, cpRef, i < nEch)
     const e: Etape = { debutSec: t, dureeSec, libelle }
     if (w < A_FOND_W) e.w = k === 1 ? w : arrondi5(w * k)
+    Object.assign(e, plageFixe(e))
     t += dureeSec
     return e
   })
@@ -297,6 +323,13 @@ export async function appliquerSaisonFixe() {
   const parId = new Map((await db.prevues.bulkGet([...ids])).filter((p): p is SeancePrevue => !!p).map((p) => [p.id, p]))
   const intouchable = (p: SeancePrevue) => p.statut !== 'prevue' || !!p.deplacee || !!p.reporteeDu || !!p.rattrapageDe
   for (const p of existantes) if (p.origine === 'auto' && !intouchable(p) && !ids.has(p.id)) await supprimer(db.prevues, p.id)
+  // Séances faites des 14 derniers jours sans plages de watts : on les ajoute, pour que leur contrôle bloc par bloc se fasse
+  for (const p of await db.prevues.where('date').between(decalerJour(jour, -14), jour, true, true).toArray()) {
+    const et = p.velo?.fixe ? p.velo.etapes : undefined
+    if (!et?.length) continue
+    const avec = avecPlages(et)
+    if (JSON.stringify(avec) !== JSON.stringify(et)) await enregistrer(db.prevues, { ...p, velo: { ...p.velo!, etapes: avec } })
+  }
   for (const p of voulues) {
     const ex = parId.get(p.id)
     if (ex && (intouchable(ex) || empreinte(ex) === empreinte(p))) continue
