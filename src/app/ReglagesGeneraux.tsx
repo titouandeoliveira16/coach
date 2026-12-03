@@ -36,10 +36,10 @@ export function SectionsAppli() {
       <div className="space-y-3">
         <SectionCompte />
         <SectionCodes />
-        {!compte.invite && <SectionErreurs />}
+        {!compte.invite && !APPLI_BUDGET && <SectionErreurs />}
         <SectionRappels />
         {/* Import de fichiers préparés : propre au compte de Titouan */}
-        {!compte.invite && <SectionImport />}
+        {!compte.invite && !APPLI_BUDGET && <SectionImport />}
         <Carte titre="État de l'appli">
           <Ligne libelle="Installée sur l'écran d'accueil" valeur={installee ? 'Oui ✓' : 'Non'} ok={installee} />
           <Ligne libelle="Version" valeur={__VERSION__.replace(/\.0$/, '')} />

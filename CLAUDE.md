@@ -1,7 +1,7 @@
 # Cycle (ex-Coach) — appli personnelle de Titouan
 
 PWA en français (iPhone d'abord, thème sombre) : Cycle (Entraînement) et une appli Budget à part. **Entraînement** est construit
-(vélo seul depuis 11/2026 : la course à pied et le plan Campus sont retirés ; système kJ, CP, feu du jour par VFC) ; **Budget** est construit (saisie manuelle, plafonds, patrimoine) ;
+(vélo seul depuis 11/2026 : la course à pied et le plan Campus sont retirés ; système kJ, CP, feu du jour par VFC) ; **Budget** est construit (saisie manuelle, plafonds, patrimoine, import du relevé CSV de la banque `csvBanque.ts` sans connexion à la banque, objectifs livrets / investissement et calculateur 50/30/20 `CarteObjectifs.tsx`) ;
 **Révision CAPEPS** est retirée (code supprimé le 3/12/2026 ; seul `src/modules/revision/types.ts` reste pour les tables de la base, les notions restent sur le compte) ;
 l'ancien module **Muscu** (développé couché 5/3/1) est supprimé (19/11/2026) ; la muscu du cycliste est
 dans l'Entraînement (`modules/entrainement/muscu/` : force lourde, réglage `force`, séances `renfo` avec `muscu`, page
@@ -13,6 +13,10 @@ Plus d’écran d’accueil (3/12/2026) : Cycle s’ouvre sur l’Entraînement 
 manifeste et icônes jaunes dans `public/budget/`, dessinées par `outils/icones/budget.py`), en ligne sur `/coach/budget/` ;
 `src/app/appli.ts` (`APPLI_BUDGET`) la limite au Budget. Sur iPhone chaque appli de l'écran d'accueil a son propre stockage :
 il se connecte une fois dans chacune. Une icône d'écran d'accueil de PWA ne peut pas suivre le thème clair/sombre.
+Chaque appli a sa propre session (ligne `sessions` de `donnees`, une par appli : `synchro.ts`) et son propre abonnement
+aux notifications (colonne `appli` de `push_abonnements`, `supabase/sql/11-appli.sql`) : rappels vélo vers Cycle,
+rappels d'argent vers Budget. Dans Budget, le « + » de saisie est au milieu de la barre d'onglets (`action` de `Onglets`).
+Semaine (Entraînement) : « Envoyer la semaine à Zwift » (`plan/EnvoiSemaine.tsx`) via le calendrier Intervals.icu.
 
 ## Saison fixe (depuis le 2/12/2026, compte de Titouan)
 - Sa saison est **écrite et vérifiée à la main**, plus calculée par le moteur : fichier privé importé (clé `saisonFixe`,
@@ -87,7 +91,7 @@ En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé
 - Fonctions : `supabase/functions/intervals` (clé Intervals chiffrée) et `rappels` (notifications Web Push,
   appelée toutes les 15 min par pg_cron ; envoie aussi le rappel de saisie du Budget, réglé dans `reglages|budget`),
   `agenda` (séances prévues en iCal pour Google Agenda, clé secrète dans `reglages|agenda`). « Verify JWT » désactivé sur les trois.
-- SQL : `supabase/sql/01…03` (déjà exécutés). Toute nouvelle table doit recevoir ses droits explicitement
+- SQL : `supabase/sql/01…11` (déjà exécutés). Toute nouvelle table doit recevoir ses droits explicitement
   (le projet n'expose pas les nouvelles tables).
 - Modifier une fonction ou le SQL ne passe pas par GitHub : déployer via le serveur MCP `supabase` s'il est
   disponible, sinon donner à Titouan les étapes exactes dans le tableau de bord.

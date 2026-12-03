@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { formatEuros } from '../../core/format'
 import {
   bilanMois, categoriesParUsage, couleurJauge, decalerMois, depensesParCategorie, dernierJour, patrimoineAu, plafondDe, repartition503020,
-  resteAVivre, resumeMois, seuilFranchi, soldeAu, verseAu, type Donnees,
+  moisComplets, moisDePrecaution, moyennesMensuelles, regle503020, resteAVivre, resumeMois, seuilFranchi, soldeAu, verseAu, verseEpargneDuMois, type Donnees,
 } from './calculs'
 import type { Categorie, Compte, Mouvement } from './types'
 
@@ -247,5 +247,40 @@ describe('audit Budget 11/2026', () => {
     const d: Donnees = { ...base, plafonds: [{ id: 'abonnements|2026-11', categorieId: 'abonnements', mois: '2026-11', montant: 5000 }], abonnements: [spotify], etatsAbonnements: {} }
     expect(detailFixesRestantes(d, '2026-11')[0].montant).toBe(5000 - 1199)
     expect(resteAVivre(d, '2026-11-10').reste).toBe(100000 - 5000)
+  })
+})
+
+describe('épargne et objectifs (3/12/2026)', () => {
+  const d: Donnees = {
+    comptes, categories, plafonds: [], releves: [],
+    mouvements: [
+      mvt({ type: 'revenu', montant: 100000, date: '2026-10-05', compteId: 'courant', categorieId: 'salaire' }),
+      mvt({ type: 'depense', montant: 60000, date: '2026-10-10', compteId: 'courant', categorieId: 'courses' }),
+      mvt({ type: 'revenu', montant: 100000, date: '2026-11-05', compteId: 'courant', categorieId: 'salaire' }),
+      mvt({ type: 'depense', montant: 80000, date: '2026-11-10', compteId: 'courant', categorieId: 'courses' }),
+      mvt({ type: 'virement', montant: 15000, date: '2026-12-02', compteId: 'courant', versCompteId: 'livret' }),
+      mvt({ type: 'virement', montant: 5000, date: '2026-12-04', compteId: 'livret', versCompteId: 'courant' }),
+      mvt({ type: 'virement', montant: 9000, date: '2026-12-04', compteId: 'livret', versCompteId: 'pea' }),
+    ],
+  }
+  it('moyenne des mois complets seulement (pas le mois en cours)', () => {
+    expect(moyennesMensuelles(d, '2026-12-15')).toEqual({ mois: 2, depenses: 70000, revenus: 100000 })
+    expect(moyennesMensuelles(d, '2026-10-20')).toBeUndefined()
+  })
+  it('un mois commencé en cours de route ne compte pas', () => {
+    expect(moisComplets({ comptes: [compte('c', 'courant', 0, '2026-10-12')] }, '2026-12-15')).toEqual(['2026-11'])
+  })
+  it('matelas en mois de dépenses', () => {
+    expect(moisDePrecaution(175000, 70000)).toBe(2.5)
+    expect(moisDePrecaution(1000, 0)).toBeUndefined()
+  })
+  it('versé sur les livrets : entrées moins sorties (un passage du livret au PEA compte dans « investi », pas deux fois)', () => {
+    expect(verseEpargneDuMois(d, '2026-12')).toBe(15000 - 5000 - 9000)
+    expect(resumeMois(d, '2026-12').investi).toBe(9000)
+  })
+  it('50/30/20 et partage de l’épargne selon le matelas', () => {
+    expect(regle503020(150000, 1)).toEqual({ besoins: 75000, loisirs: 45000, epargne: 30000, precaution: 30000, investissement: 0 })
+    expect(regle503020(150000, 4)).toMatchObject({ precaution: 15000, investissement: 15000 })
+    expect(regle503020(150000, 7)).toMatchObject({ precaution: 0, investissement: 30000 })
   })
 })

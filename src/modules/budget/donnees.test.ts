@@ -49,24 +49,3 @@ it('un relevé daté d’avant le départ d’un compte devient son point de dé
   expect(soldeAu(c, [], releves, '2026-11-06')).toBe(99000)
 })
 
-it('mise à jour 4 : revenus aux noms neutres, Spotify en loisir, Basic-Fit archivé, choix gardés', async () => {
-  const { migrerCategoriesV4 } = await import('./categoriesDepart')
-  await enregistrer(db.categories, { id: 'intermarche', nom: 'Job étudiant', emoji: '🧑‍🍳', couleur: '#4ade80', genre: 'revenu', ordre: 3 })
-  await enregistrer(db.categories, { id: 'abonnements-basic-fit', nom: 'Basic-Fit', emoji: '📱', couleur: '#fff', genre: 'depense', parentId: 'abonnements', ordre: 0 })
-  await enregistrer(db.categories, { id: 'abonnements-spotify', nom: 'Spotify', emoji: '📱', couleur: '#fff', genre: 'depense', parentId: 'abonnements', ordre: 3 })
-  await enregistrer(db.categories, { id: 'maison', nom: 'Maison', emoji: '🏠', couleur: '#fff', genre: 'depense', fixe: true, ordre: 2 })
-  await enregistrer(db.mouvements, { id: 'j1', type: 'revenu', montant: 39859, date: '2026-11-02', compteId: 'courant', categorieId: 'intermarche' })
-  await enregistrer(db.reglages, { id: 'abonnements', valeur: { abonnements: [
-    { id: 'a1', nom: 'Job', montant: 40000, categorieId: 'intermarche', compteId: 'courant', jour: 2, actif: true, depuis: '2026-10-01' },
-    { id: 'a2', nom: 'Salle', montant: 2499, categorieId: 'abonnements-basic-fit', compteId: 'courant', jour: 14, actif: true, depuis: '2026-10-01' },
-  ], etatsAbonnements: {} } })
-  await migrerCategoriesV4()
-  expect(await db.categories.get('job-etudiant')).toMatchObject({ nom: 'Job étudiant', genre: 'revenu' })
-  expect((await db.categories.get('intermarche'))?.archive).toBe(true)
-  expect((await db.mouvements.get('j1'))?.categorieId).toBe('job-etudiant')
-  expect((await db.categories.get('abonnements-spotify'))?.nature).toBe('loisir')
-  expect((await db.categories.get('abonnements-basic-fit'))?.archive).toBe(true)
-  expect((await db.categories.get('maison'))?.fixe).toBe(true)
-  const v = (await db.reglages.get('abonnements'))?.valeur as { abonnements: { id: string; categorieId: string }[] }
-  expect(v.abonnements).toEqual([expect.objectContaining({ id: 'a1', categorieId: 'job-etudiant' })])
-})

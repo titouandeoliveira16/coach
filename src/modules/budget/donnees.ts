@@ -78,6 +78,9 @@ export interface ReglagesBudget {
   bilanVu?: string
   /** Mises à jour uniques déjà faites */
   version?: number
+  /** Objectifs mensuels (centimes, 3/12/2026) : versé sur les livrets, investi sur les placements */
+  objectifEpargne?: number
+  objectifInvest?: number
 }
 export const useReglagesBudget = () => useReglage<ReglagesBudget>('budget', { rappelActif: false, rappelHeure: '21:00' })
 

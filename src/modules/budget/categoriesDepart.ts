@@ -45,35 +45,15 @@ export const REVENUS: Modele[] = [
 const REMPLACEES: Record<string, string> = { logement: 'maison', etudes: 'divers', job: 'autre-revenu', aides: 'autre-revenu' }
 
 /**
- * Mise à jour unique (version 4 du réglage « budget », 11/2026), sans toucher aux choix faits depuis (charges fixes, couleurs) :
- * - catégories de revenus aux noms neutres (« salaire », « job-etudiant ») : mouvements et abonnements déplacés ;
- * - Spotify et Apple comptés en loisir ;
- * - Basic-Fit (résilié) archivé, son abonnement retiré.
+ * Mise à jour unique (version 4 du réglage « budget », 11/2026), sans toucher aux choix faits depuis : Spotify et Apple
+ * comptés en loisir. (Elle renommait aussi d'anciennes catégories propres à un compte : retiré du code public le
+ * 3/12/2026, déjà appliqué sur ce compte.)
  */
-export const RENOMMEES: Record<string, string> = { 'salaire-aed': 'salaire', intermarche: 'job-etudiant' }
 export async function migrerCategoriesV4() {
   const existantes = new Map((await db.categories.toArray()).map((c) => [c.id, c]))
-  for (const [ancienne, nouvelle] of Object.entries(RENOMMEES)) {
-    const c = existantes.get(ancienne)
-    if (!c) continue
-    if (!existantes.has(nouvelle)) await enregistrer(db.categories, { ...c, id: nouvelle })
-    if (!c.archive) await enregistrer(db.categories, { ...c, archive: true })
-    for (const m of await db.mouvements.toArray()) if (m.categorieId === ancienne) await enregistrer(db.mouvements, { ...m, categorieId: nouvelle })
-  }
   for (const id of ['abonnements-spotify', 'abonnements-apple']) {
     const c = existantes.get(id)
     if (c && !c.nature) await enregistrer(db.categories, { ...c, nature: 'loisir' })
-  }
-  const bf = existantes.get('abonnements-basic-fit')
-  if (bf && !bf.archive) await enregistrer(db.categories, { ...bf, archive: true })
-  // Abonnements (réglage « abonnements ») : catégories renommées, Basic-Fit retiré
-  const r = await db.reglages.get('abonnements')
-  const v = r?.valeur as { abonnements?: { categorieId: string }[] } | undefined
-  if (v?.abonnements?.length) {
-    const abonnements = v.abonnements
-      .filter((a) => a.categorieId !== 'abonnements-basic-fit')
-      .map((a) => ({ ...a, categorieId: RENOMMEES[a.categorieId] ?? a.categorieId }))
-    if (JSON.stringify(abonnements) !== JSON.stringify(v.abonnements)) await enregistrer(db.reglages, { id: 'abonnements', valeur: { ...v, abonnements } })
   }
 }
 

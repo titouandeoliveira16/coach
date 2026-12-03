@@ -257,20 +257,22 @@ async function envoyerRappels() {
   let envoyes = 0
   // Séances remontées : une fois par personne (sur tous ses appareils)
   const remontees = new Map<string, { titre: string; texte: string; tag: string; url: string }[]>()
+  // Deux applis (3/12/2026) : chaque appareil inscrit dit de quelle appli il vient (colonne « appli », sql/11) ;
+  // les rappels vélo vont à Cycle, ceux d'argent à Budget
   const parPersonne = [...new Map((abonnements ?? []).map((a) => [a.user_id, a])).values()]
   await parPaquets(parPersonne, 5, async (a) => {
     remontees.set(a.user_id, await seancesRemontees(a.user_id, maintenantDans(fuseauValide(a.fuseau) ? a.fuseau : 'Europe/Paris').date).catch(() => []))
   })
   // Erreurs de l'appli (tous comptes, sql/07) : le coach est prévenu dès qu'il y en a de nouvelles
   try {
-    envoyes += await prevenirCoachs(abonnements ?? [], c)
+    envoyes += await prevenirCoachs((abonnements ?? []).filter((a) => a.appli !== 'budget'), c)
   } catch (e) {
     console.error('rappels : alerte erreurs impossible', (e as Error).message)
   }
   // Un abonnement en erreur (données anciennes invalides…) ne coupe plus les rappels des autres
   const n = await parPaquets(abonnements ?? [], 5, async (a) => {
     try {
-      return await rappelsDe(a, c, remontees.get(a.user_id) ?? [])
+      return await rappelsDe(a, c, a.appli === 'budget' ? [] : remontees.get(a.user_id) ?? [])
     } catch (e) {
       console.error('rappels : abonnement ignoré', a.user_id, (e as Error).message)
       return 0
@@ -307,9 +309,12 @@ async function rappelsDe(a: any, c: ClesVapid, remontees: { titre: string; texte
     const messages: { titre: string; texte: string; tag: string; url: string }[] = [...remontees]
     // Rappels calés sur un quart d'heure : une seule fois par jour, même si la fonction est appelée deux fois
     const dejaEnvoyes: Record<string, string> = a.envoyes ?? {}
+    const appliBudget = a.appli === 'budget'
+    // Adresse d'un écran du Budget dans l'appli Budget (sa page est budget/, à côté de celle de Cycle)
+    const versBudget = (ecran: string) => `./budget/#/budget/${ecran}`
 
     // Rappel du matin : à partir de l'heure choisie, jusqu'à midi
-    if (t.heure >= a.heure && t.heure < '12:00' && a.dernier_matin !== t.date) {
+    if (!appliBudget && t.heure >= a.heure && t.heure < '12:00' && a.dernier_matin !== t.date) {
       maj.dernier_matin = t.date
       const matin = await ligne(a.user_id, 'mesures', t.date)
       if (!matin || !NOTES.some((n) => matin[n] !== undefined))
@@ -321,7 +326,7 @@ async function rappelsDe(a: any, c: ClesVapid, remontees: { titre: string; texte
     const profil = (await ligne(a.user_id, 'reglages', 'profil'))?.valeur as { naissance?: string; objectif?: string } | undefined
     const majeur = !!profil?.naissance && Date.parse(t.date) - Date.parse(profil.naissance) >= 18 * 365.25 * 86_400_000
     const jourPesee = majeur && profil?.objectif === 'perte' && ((a.pesee_jours ?? []).includes(t.jour) || (a.pesee_dates ?? []).includes(t.date))
-    if (jourPesee && t.heure >= HEURE_PESEE && t.heure < '12:00' && a.derniere_pesee !== t.date) {
+    if (!appliBudget && jourPesee && t.heure >= HEURE_PESEE && t.heure < '12:00' && a.derniere_pesee !== t.date) {
       maj.derniere_pesee = t.date
       // Pas de rappel si la pesée est faite, ou si le jour est marqué « pas de pesée aujourd'hui » dans l'appli
       const sansPesee = ((await ligne(a.user_id, 'reglages', 'pesees-sans'))?.valeur as string[] | undefined) ?? []
@@ -333,7 +338,7 @@ async function rappelsDe(a: any, c: ClesVapid, remontees: { titre: string; texte
     }
 
     // Le lendemain d'un test CP enregistré dans l'appli (réglage « entrainement »), à 9 h : mettre la FTP Zwift à jour
-    if (dansLeQuart(t.heure, '09:00')) {
+    if (!appliBudget && dansLeQuart(t.heure, '09:00')) {
       const e = (await ligne(a.user_id, 'reglages', 'entrainement'))?.valeur as { tests?: { date: string; type: string; valeur: number }[] } | undefined
       const test = (e?.tests ?? []).filter((x) => x.type === 'cp').sort((x, y) => x.date.localeCompare(y.date)).pop()
       if (test && lendemain(test.date) === t.date)
@@ -344,22 +349,22 @@ async function rappelsDe(a: any, c: ClesVapid, remontees: { titre: string; texte
     // L'appel a lieu tous les quarts d'heure : le rappel part dans le quart d'heure choisi, donc une seule fois par jour.
     const budget = (await ligne(a.user_id, 'reglages', 'budget'))?.valeur as { rappelActif?: boolean; rappelHeure?: string; rappelReleves?: boolean; rappelControle?: boolean; rappelAbonnements?: boolean; dernierControle?: string } | undefined
     // Relevés du mois : le 5 à 9 h (sauf si désactivé dans Budget → Réglages), pour qui utilise le Budget
-    if (t.date.endsWith('-05') && dansLeQuart(t.heure, '09:00') && budget?.rappelReleves !== false && (await utiliseBudget(a.user_id)))
-      messages.push({ titre: '📈 Relevés du mois', texte: '2 minutes, maintenant que tes revenus du mois sont arrivés : compare ton compte courant avec ta banque, puis note la valeur de tes placements.', tag: 'releves', url: './#/budget/patrimoine' })
+    if (appliBudget && t.date.endsWith('-05') && dansLeQuart(t.heure, '09:00') && budget?.rappelReleves !== false && (await utiliseBudget(a.user_id)))
+      messages.push({ titre: '📈 Relevés du mois', texte: '2 minutes, maintenant que tes revenus du mois sont arrivés : compare ton compte courant avec ta banque, puis note la valeur de tes placements.', tag: 'releves', url: versBudget('patrimoine') })
     // Dimanche, à l'heure du rappel du soir : contrôle du solde du compte courant (sauf si déjà fait aujourd'hui)
-    if (t.jour === 0 && budget?.rappelControle !== false && budget?.dernierControle !== t.date && dansLeQuart(t.heure, budget?.rappelHeure ?? '21:00') && (await utiliseBudget(a.user_id)))
-      messages.push({ titre: '🔍 Contrôle de la semaine', texte: "1 minute : compare le solde de ton compte courant avec celui de ta banque.", tag: 'controle', url: './#/budget/mois' })
+    if (appliBudget && t.jour === 0 && budget?.rappelControle !== false && budget?.dernierControle !== t.date && dansLeQuart(t.heure, budget?.rappelHeure ?? '21:00') && (await utiliseBudget(a.user_id)))
+      messages.push({ titre: '🔍 Contrôle de la semaine', texte: "1 minute : compare le solde de ton compte courant avec celui de ta banque.", tag: 'controle', url: versBudget('mois') })
     // Abonnements dont le prélèvement est passé et pas encore confirmé (réglage « abonnements »), à l'heure du rappel du soir,
     // sauf si coupé dans Budget → Réglages
-    if (budget?.rappelAbonnements !== false && dansLeQuart(t.heure, budget?.rappelHeure ?? '21:00')) {
+    if (appliBudget && budget?.rappelAbonnements !== false && dansLeQuart(t.heure, budget?.rappelHeure ?? '21:00')) {
       const n = await abonnementsAVerifier(a.user_id, t.date)
-      if (n.length) messages.push({ titre: '🔁 Abonnements', texte: `${n.join(', ')} : est-ce passé sur ton compte ?`, tag: 'abonnements', url: './#/budget/mois' })
+      if (n.length) messages.push({ titre: '🔁 Abonnements', texte: `${n.join(', ')} : est-ce passé sur ton compte ?`, tag: 'abonnements', url: versBudget('mois') })
     }
-    if (budget?.rappelActif && dansLeQuart(t.heure, budget.rappelHeure ?? '21:00')) {
+    if (appliBudget && budget?.rappelActif && dansLeQuart(t.heure, budget.rappelHeure ?? '21:00')) {
       if (t.date.endsWith('-01'))
-        messages.push({ titre: '📊 Bilan du mois', texte: 'Ton bilan du mois dernier est prêt. Les relevés, ce sera le 5 (après tes revenus de début de mois).', tag: 'bilan', url: './#/budget/mois' })
+        messages.push({ titre: '📊 Bilan du mois', texte: 'Ton bilan du mois dernier est prêt. Les relevés, ce sera le 5 (après tes revenus de début de mois).', tag: 'bilan', url: versBudget('mois') })
       else if (!(await saisiAujourdhui(a.user_id, a.fuseau, t.date)))
-        messages.push({ titre: '💶 Budget', texte: "Tes dépenses du jour : 10 secondes chacune, avant d'oublier.", tag: 'budget', url: './#/budget/mois' })
+        messages.push({ titre: '💶 Budget', texte: "Tes dépenses du jour : 10 secondes chacune, avant d'oublier.", tag: 'budget', url: versBudget('mois?saisie=1') })
     }
 
     const envoyesDuJour = { ...dejaEnvoyes }
@@ -448,7 +453,7 @@ Deno.serve(async (req) => {
       const peseeDates = Array.isArray(corps.peseeDates) ? corps.peseeDates.filter((d: unknown) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(0, 120) : []
       const { error } = await admin.from('push_abonnements').upsert({
         endpoint: ab.endpoint, user_id: user.id, abonnement: { endpoint: ab.endpoint, keys: { p256dh: String(ab.keys.p256dh), auth: String(ab.keys.auth) } }, fuseau, heure,
-        pesee_jours: peseeJours, pesee_dates: peseeDates,
+        pesee_jours: peseeJours, pesee_dates: peseeDates, appli: corps.appli === 'budget' ? 'budget' : 'cycle',
       }, { onConflict: 'endpoint' })
       if (error) throw error
       return json({ ok: true })
@@ -462,7 +467,8 @@ Deno.serve(async (req) => {
       const { data: abonnements } = await admin.from('push_abonnements').select('*').eq('user_id', user.id)
       let n = 0
       for (const a of abonnements ?? []) {
-        const statut = await envoyerPush(a.abonnement, { titre: '✅ Cycle', texte: 'Les rappels fonctionnent sur cet appareil.', tag: 'test', url: './#/reglages' }, c).catch(() => 0)
+        const budget = a.appli === 'budget'
+        const statut = await envoyerPush(a.abonnement, { titre: budget ? '✅ Budget' : '✅ Cycle', texte: 'Les rappels fonctionnent sur cet appareil.', tag: 'test', url: budget ? './budget/#/budget/reglages' : './#/reglages' }, c).catch(() => 0)
         if (statut >= 200 && statut < 300) n++
       }
       return json({ envoyes: n })

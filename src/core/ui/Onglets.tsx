@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import { Fragment, type ComponentType, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
 export interface Onglet {
@@ -19,15 +19,18 @@ export function useOngletActif(onglets: Onglet[]) {
  * flottaient au-dessus d'une 2e barre Accueil · module · Réglages ; l'accueil et les réglages sont maintenant en haut).
  * Le glissement entre les pages est géré par le Pager (core/ui/Pager.tsx).
  */
-export function Onglets({ onglets }: { onglets: Onglet[] }) {
+/** `action` : bouton posé au milieu de la barre (le « + » du Budget, 3/12/2026 : flottant, il cachait des montants). */
+export function Onglets({ onglets, action }: { onglets: Onglet[]; action?: ReactNode }) {
   const actif = useOngletActif(onglets)
   return (
     <nav data-barre-bas data-onglets data-visite="onglets" className="pb-barre fixed inset-x-0 bottom-0 z-20 border-t border-bordure bg-fond">
       <ul className="mx-auto flex max-w-lg">
-        {onglets.map((o) => {
+        {onglets.map((o, i) => {
           const estActif = o === actif
           return (
-            <li key={o.vers} className="flex-1">
+            <Fragment key={o.vers}>
+            {action && i === Math.ceil(onglets.length / 2) && <li className="flex w-16 shrink-0 items-start justify-center pt-1.5">{action}</li>}
+            <li className="flex-1">
               <NavLink to={o.vers} end aria-current={estActif ? 'page' : undefined}
                 className={`presse flex flex-col items-center gap-1 pt-2 pb-1 text-[11px] font-semibold transition-colors ${estActif ? 'text-accent' : 'text-texte-3'}`}>
                 {o.Icone && (
@@ -38,6 +41,7 @@ export function Onglets({ onglets }: { onglets: Onglet[] }) {
                 {o.libelle}
               </NavLink>
             </li>
+            </Fragment>
           )
         })}
       </ul>

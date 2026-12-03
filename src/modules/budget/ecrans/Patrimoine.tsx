@@ -12,6 +12,7 @@ import { ChampSolde } from '../ChampSolde'
 import { enregistrerCompte, enregistrerReleve, nouvelId, supprimerReleve, useBudget } from '../donnees'
 import type { Compte, TypeCompte } from '../types'
 import { ETAT } from '../ui'
+import { CarteEpargne } from '../CarteObjectifs'
 
 const GROUPES: { types: TypeCompte[]; titre: string }[] = [
   { types: ['courant', 'especes'], titre: 'Au quotidien' },
@@ -31,7 +32,6 @@ export function Patrimoine() {
   if (!d) return null
   const jour = aujourdhui()
   const total = patrimoineAu(d.comptes, d.mouvements, d.releves, jour)
-  const precaution = d.comptes.filter((c) => c.type === 'epargne').reduce((s, c) => s + soldeAu(c, d.mouvements, d.releves, jour), 0)
   const mois = derniersMois(moisDe(jour), 12)
   const serie = patrimoineParMois(d, mois, jour)
   const premier = serie.findIndex((v) => v !== undefined)
@@ -52,10 +52,7 @@ export function Patrimoine() {
         )}
       </Carte>
 
-      <Carte>
-        <p className="text-sm text-texte-2">Épargne de précaution<Aide titre="Épargne de précaution" texte="Total disponible tout de suite sur tes livrets (Livret A + Livret Jeune) : ton coussin en cas d'imprévu." /></p>
-        <p className="text-3xl font-bold tabular-nums">{formatEuros(precaution)}</p>
-      </Carte>
+      <CarteEpargne d={d} />
 
       {GROUPES.map((g) => {
         const comptes = actifs.filter((c) => g.types.includes(c.type))

@@ -20,6 +20,7 @@ import { CarteBilan, lundiDuBilan } from '../plan/CarteBilan'
 import { CarteBilanNutrition } from '../forme/CarteBilanNutrition'
 import { useNutritionEffort } from '../reglages/ProfilSportif'
 import { BoutonsEnvoi } from '../plan/BoutonsEnvoi'
+import { EnvoiSemaine } from '../plan/EnvoiSemaine'
 import { Deroule } from '../plan/Deroule'
 import { NutritionSeance } from '../plan/NutritionSeance'
 import { joursPanneVelo } from '../plan/imprevus'
@@ -81,6 +82,7 @@ export function Semaine() {
 
       <CarteVelo lundi={lundi} deps={[prevues, seances]} onMessage={(m) => setMessage(m.length ? m : undefined)}
         onPrecedente={() => setLundi(decalerJour(lundi, -7))} onSuivante={() => setLundi(decalerJour(lundi, 7))} />
+      <EnvoiSemaine lundi={lundi} />
 
       {message && (
         <Carte>

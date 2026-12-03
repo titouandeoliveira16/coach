@@ -14,6 +14,7 @@ import { DetailSeance } from '../ecrans/Semaine'
 import { deplier } from '../../../metrics/programme'
 import { COULEUR_A_FOND, couleurW } from '../../../core/zones'
 import type { SeancePrevue } from '../types'
+import { EnvoiSemaine } from '../plan/EnvoiSemaine'
 
 export const BLOCS_FIXES: Record<string, string> = {
   base: '1er seuil', tire: '2e seuil tiré', pousse: '2e seuil poussé', vo2: 'VO2max', spe: 'Spécifique course', spe2: 'Spécifique course',
@@ -95,6 +96,7 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, s.kj ? (kjFaits / (s.kj * k)) * 100 : 0)}%` }} /></div>
         </div>
       )}
+      {s && <EnvoiSemaine lundi={lundi} />}
       {message && <Carte><p className="text-sm">{message.join(' ')}</p><button type="button" onClick={() => setMessage(undefined)} className="mt-1 min-h-9 text-xs text-texte-3">OK</button></Carte>}
       {s?.note && (
         <details className="rounded-xl bg-surface px-3 py-2 text-sm">

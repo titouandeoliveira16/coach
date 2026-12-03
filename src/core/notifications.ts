@@ -1,3 +1,4 @@
+import { APPLI_BUDGET } from '../app/appli'
 import { CLE_PUBLIQUE, URL_SUPABASE, supabase } from './supabase'
 
 /**
@@ -11,14 +12,15 @@ import { CLE_PUBLIQUE, URL_SUPABASE, supabase } from './supabase'
  */
 export const RAPPELS = { heure: '08:30', peseeJours: [1, 2, 3, 6, 0], peseeDates: [] as string[] }
 /** À changer quand RAPPELS change : l'appareil renvoie alors ses réglages au serveur tout seul. */
-const VERSION_RAPPELS = '2'
+// 3 (3/12/2026) : l'appli (Cycle ou Budget) est envoyée avec l'abonnement
+const VERSION_RAPPELS = '3'
 export const HEURE_PESEE = '07:00'
 
 export const notificationsPossibles = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
 async function appeler<T>(route: string, corps?: unknown): Promise<T> {
   const { data } = await supabase.auth.getSession()
-  if (!data.session) throw new Error('Connecte-toi d’abord à ton compte (Accueil → Réglages).')
+  if (!data.session) throw new Error('Connecte-toi d’abord à ton compte (Réglages → L’appli → Compte).')
   const r = await fetch(`${URL_SUPABASE}/functions/v1/rappels/${route}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${data.session.access_token}`, apikey: CLE_PUBLIQUE, 'Content-Type': 'application/json' },
@@ -53,7 +55,7 @@ export async function activerRappels() {
   const reg = await navigator.serviceWorker.ready
   const abonnement = (await reg.pushManager.getSubscription()) ??
     (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versOctets(cle) }))
-  await appeler('abonner', { abonnement: abonnement.toJSON(), fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone, ...RAPPELS })
+  await appeler('abonner', { abonnement: abonnement.toJSON(), fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone, ...RAPPELS, appli: APPLI_BUDGET ? 'budget' : 'cycle' })
   try { localStorage.setItem('rappels-version', VERSION_RAPPELS) } catch { /* stockage indisponible */ }
 }
 
@@ -83,7 +85,7 @@ export async function synchroniserRappels() {
       const { cle: publique } = await appeler<{ cle: string }>('cle')
       abonnement = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versOctets(publique) })
     }
-    await appeler('abonner', { abonnement: abonnement.toJSON(), fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone, ...RAPPELS })
+    await appeler('abonner', { abonnement: abonnement.toJSON(), fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone, ...RAPPELS, appli: APPLI_BUDGET ? 'budget' : 'cycle' })
     localStorage.setItem(cle, VERSION_RAPPELS)
     localStorage.setItem('rappels-verifie', jour)
   } catch {

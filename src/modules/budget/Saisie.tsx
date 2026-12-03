@@ -45,6 +45,7 @@ export function Saisie({ initial, onFermer }: { initial?: Partial<Mouvement>; on
   const [moisDernier, setMoisDernier] = useState(!!initial?.rembourseMois && initial.rembourseMois !== initial.date?.slice(0, 7))
   const [note, setNote] = useState(initial?.note ?? '')
   const [occupe, setOccupe] = useState(false)
+  const [toutes, setToutes] = useState(false)
   if (!d) return null
 
   const actifs = d.comptes.filter((c) => !c.archive)
@@ -60,6 +61,11 @@ export function Saisie({ initial, onFermer }: { initial?: Partial<Mouvement>; on
   const principales = categoriesParUsage(d.categories, d.mouvements, genre, aujourdhui())
   const choisie = d.categories.find((c) => c.id === categorieId)
   const principale = choisie?.parentId ?? choisie?.id
+  // 7 catégories (les plus utilisées) + « Autres » (audit du 3/12/2026 : avec 13, la date passait sous le bord) ;
+  // une catégorie déjà choisie reste toujours visible
+  const MAX = 7
+  const visibles = toutes || principales.length <= MAX + 1 ? principales
+    : [...principales.slice(0, MAX), ...principales.slice(MAX).filter((c) => c.id === principale)]
   const sousCategories = d.categories.filter((c) => c.parentId && c.parentId === principale && !c.archive)
   const categorieValide = choisie && choisie.genre === genre
 
@@ -122,13 +128,19 @@ export function Saisie({ initial, onFermer }: { initial?: Partial<Mouvement>; on
         {avecCategorie ? (
           <>
             <div className="mt-3 grid grid-cols-4 gap-1.5">
-              {principales.map((c) => (
+              {visibles.map((c) => (
                 <button key={c.id} type="button" onClick={() => setCategorieId(c.id)} aria-pressed={principale === c.id}
                   className={`flex flex-col items-center gap-0.5 rounded-xl border px-1 py-2 active:scale-95 ${principale === c.id ? 'border-accent bg-accent/15' : 'border-bordure bg-surface-2'}`}>
                   <IconeCategorie cle={c.emoji} className="h-6 w-6 text-texte-2" />
                   <span className="line-clamp-2 w-full text-center text-xs leading-tight text-texte-2">{c.nom}</span>
                 </button>
               ))}
+              {visibles.length < principales.length && (
+                <button type="button" onClick={() => setToutes(true)} className="flex flex-col items-center justify-center gap-0.5 rounded-xl border border-bordure bg-surface-2 px-1 py-2 active:scale-95">
+                  <span className="text-xl leading-6 text-texte-2">⋯</span>
+                  <span className="text-xs text-texte-2">Autres ({principales.length - visibles.length})</span>
+                </button>
+              )}
             </div>
             {sousCategories.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-1.5">

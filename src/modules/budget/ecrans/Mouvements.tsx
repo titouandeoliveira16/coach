@@ -24,7 +24,9 @@ export function Mouvements() {
   const [compte, setCompte] = useState('')
   const [recherche, setRecherche] = useState('')
   const [detail, setDetail] = useState<Mouvement>()
+  const [filtres, setFiltres] = useState(false)
   if (!d) return null
+  const actifs = [!mois, type, categorie, compte].filter(Boolean).length
 
   const mots = sansAccents(recherche.trim())
   const liste = d.mouvements.filter((m) => {
@@ -50,10 +52,16 @@ export function Mouvements() {
       <div className="flex gap-2">
         <input value={recherche} onChange={(e) => setRecherche(e.target.value)} aria-label="Rechercher un mouvement" placeholder="Rechercher (note, catégorie, montant)"
           className="min-w-0 flex-1 rounded-lg border border-bordure bg-surface-2 px-3 py-2 outline-none focus:border-accent" />
-        <button type="button" onClick={() => setMois(mois ? undefined : actuel)}
-          className={`shrink-0 rounded-lg border px-3 text-sm font-semibold ${mois ? 'border-bordure bg-surface-2 text-texte-2' : 'border-accent bg-accent text-encre'}`}>Tout</button>
+        {/* Filtres repliés (audit du 3/12/2026 : 4 lignes de filtres avant le premier mouvement) */}
+        <button type="button" onClick={() => setFiltres(!filtres)} aria-expanded={filtres}
+          className={`shrink-0 rounded-lg border px-3 text-sm font-semibold ${actifs ? 'border-accent bg-accent text-encre' : 'border-bordure bg-surface-2 text-texte-2'}`}>Filtrer{actifs ? ` · ${actifs}` : ''}</button>
       </div>
-      <Puces options={TYPES} valeur={type} onChoisir={setType} />
+      {filtres && <>
+      <div className="flex items-center gap-2">
+        <Puces options={TYPES} valeur={type} onChoisir={setType} />
+      </div>
+      <button type="button" onClick={() => setMois(mois ? undefined : actuel)} aria-pressed={!mois}
+        className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${mois ? 'border-bordure bg-surface-2 text-texte-2' : 'border-accent bg-accent text-encre'}`}>Toute la période</button>
       <div className="flex gap-2">
         <select value={categorie} onChange={(e) => setCategorie(e.target.value)} aria-label="Filtrer par catégorie" className={select}>
           <option value="">Toutes catégories</option>
@@ -69,6 +77,7 @@ export function Mouvements() {
           {d.comptes.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
         </select>
       </div>
+      </>}
 
       <div className="flex justify-between rounded-xl bg-surface px-4 py-2.5 text-sm">
         <span className="text-texte-2">Dépenses <b className="text-texte">{formatEuros(total('depense'))}</b></span>

@@ -3,10 +3,10 @@ import { aujourdhui } from '../../../core/dates'
 import { formatEuros } from '../../../core/format'
 import { Carte } from '../../../core/ui/Carte'
 import { Feuille } from '../../../core/ui/Feuille'
-import { GraphiqueBarres, GraphiqueLignes } from '../../../core/ui/graphiques'
+import { Camembert, GraphiqueBarres, GraphiqueLignes } from '../../../core/ui/graphiques'
 import { Puces } from '../../../core/ui/Puces'
 import { Bilan } from '../Bilan'
-import { debutSuivi, depensesParCategorie, derniersMois, moisCourt, moisDe, nomMois, patrimoineParMois, resumeMois } from '../calculs'
+import { partsDuMois, debutSuivi, depensesParCategorie, derniersMois, moisCourt, moisDe, nomMois, patrimoineParMois, resumeMois } from '../calculs'
 import { useBudget } from '../donnees'
 
 const PERIODES = ['6 mois', '12 mois'] as const
@@ -28,7 +28,6 @@ export function Analyses() {
   // On ne montre pas les mois d'avant le début du suivi
   const mois = derniersMois(actuel, periode === '6 mois' ? 6 : 12).filter((m) => m >= debut)
   const courbes = mois.length >= 2
-  const attente = <p className="py-6 text-center text-sm text-texte-3">La courbe apparaîtra le mois prochain (il faut au moins 2 mois).</p>
   const etiquettes = mois.map(moisCourt)
   const resumes = mois.map((m) => resumeMois(d, m))
 
@@ -40,9 +39,9 @@ export function Analyses() {
   const seriesCat = [
     ...top.map((id) => {
       const c = d.categories.find((x) => x.id === id)
-      return { nom: c ? c.nom : 'Sans catégorie', couleur: c?.couleur ?? '#94a3b8', valeurs: parMois.map((pm) => (pm.get(id) ?? 0) / 100) }
+      return { nom: c ? c.nom : 'Sans catégorie', couleur: c?.couleur ?? 'var(--color-texte-3)', valeurs: parMois.map((pm) => (pm.get(id) ?? 0) / 100) }
     }),
-    ...(totaux.size > 5 ? [{ nom: 'Autres', couleur: '#6b7380', valeurs: parMois.map((pm) => [...pm].filter(([id]) => !top.includes(id)).reduce((s, [, v]) => s + v, 0) / 100) }] : []),
+    ...(totaux.size > 5 ? [{ nom: 'Autres', couleur: 'var(--color-texte-3)', valeurs: parMois.map((pm) => [...pm].filter(([id]) => !top.includes(id)).reduce((s, [, v]) => s + v, 0) / 100) }] : []),
   ]
   const passes = derniersMois(actuel, 12).filter((m) => m < actuel && m >= debut).reverse()
 
@@ -50,29 +49,38 @@ export function Analyses() {
     <div className="space-y-3 pt-2">
       <Puces options={PERIODES} valeur={periode} onChoisir={(p) => p && setPeriode(p)} effacable={false} />
 
-      <Carte titre="Revenus et dépenses">
-        {courbes ? (
+      {/* Premier mois (audit du 3/12/2026) : une phrase au lieu de quatre cartes vides */}
+      {!courbes && <p className="rounded-[14px] bg-surface px-4 py-3 text-sm text-texte-2">Les courbes (revenus, dépenses, patrimoine, investi) apparaîtront le mois prochain : il faut au moins 2 mois.</p>}
+
+      {courbes && (
+        <Carte titre="Revenus et dépenses">
           <GraphiqueLignes etiquettes={etiquettes} zero format={eurosExacts} formatAxe={euros} series={[
-            { nom: 'Revenus', couleur: '#199e70', valeurs: resumes.map((r) => r.revenus / 100) },
-            { nom: 'Dépenses', couleur: '#d95926', valeurs: resumes.map((r) => r.depenses / 100) },
+            { nom: 'Revenus', couleur: 'var(--color-bon)', valeurs: resumes.map((r) => r.revenus / 100) },
+            { nom: 'Dépenses', couleur: 'var(--color-z5)', valeurs: resumes.map((r) => r.depenses / 100) },
           ]} />
-        ) : (
-          attente
-        )}
-      </Carte>
+        </Carte>
+      )}
 
       <Carte titre="Dépenses par catégorie">
         <GraphiqueBarres etiquettes={etiquettes} series={seriesCat} format={eurosExacts} formatAxe={euros} />
       </Carte>
 
-      <Carte titre="Patrimoine">
-        {!courbes ? attente : <GraphiqueLignes etiquettes={etiquettes} format={eurosExacts} formatAxe={euros}
-          series={[{ nom: 'Patrimoine', couleur: 'var(--color-argent)', valeurs: patrimoineParMois(d, mois, jour).map((v) => (v === undefined ? undefined : v / 100)) }]} />}
+      <Carte titre="Répartition ce mois-ci">
+        <Camembert format={(n) => formatEuros(n)} parts={partsDuMois(d, actuel)} />
       </Carte>
 
-      <Carte titre="Investi chaque mois">
-        <GraphiqueBarres etiquettes={etiquettes} format={eurosExacts} formatAxe={euros} series={[{ nom: 'Investi', couleur: '#3987e5', valeurs: resumes.map((r) => r.investi / 100) }]} />
-      </Carte>
+      {courbes && (
+        <Carte titre="Patrimoine">
+          <GraphiqueLignes etiquettes={etiquettes} format={eurosExacts} formatAxe={euros}
+            series={[{ nom: 'Patrimoine', couleur: 'var(--color-argent)', valeurs: patrimoineParMois(d, mois, jour).map((v) => (v === undefined ? undefined : v / 100)) }]} />
+        </Carte>
+      )}
+
+      {courbes && resumes.some((r) => r.investi) && (
+        <Carte titre="Investi chaque mois">
+          <GraphiqueBarres etiquettes={etiquettes} format={eurosExacts} formatAxe={euros} series={[{ nom: 'Investi', couleur: 'var(--color-z2)', valeurs: resumes.map((r) => r.investi / 100) }]} />
+        </Carte>
+      )}
 
       <Carte titre="Bilans mensuels">
         {passes.length === 0 && <p className="text-sm text-texte-3">Le premier bilan arrivera le 1er du mois prochain.</p>}

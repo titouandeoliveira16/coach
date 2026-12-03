@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Route, Routes, useSearchParams } from 'react-router-dom'
 import { EnTete } from '../../core/ui/EnTete'
 import { Onglets, useOngletActif } from '../../core/ui/Onglets'
 import { BoutonsHaut } from '../../app/BoutonsHaut'
@@ -29,9 +29,14 @@ export function EcranBudget() {
   const d = useBudget()
   const [saisie, setSaisie] = useState<Partial<Mouvement> | null>(null)
   const [message, setMessage] = useState<string>()
-  // Pas de « + » sur l'écran des plafonds (il y cacherait un champ)
-  const surPlafonds = useLocation().pathname.includes('/plafonds')
   const onglet = useOngletActif(ONGLETS)
+  // Rappel du soir touché (« ?saisie=1 ») : la saisie s'ouvre tout de suite
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    if (params.get('saisie') !== '1') return
+    setSaisie({})
+    setParams({}, { replace: true })
+  }, [params, setParams])
 
   // Mise à jour unique des données (catégories choisies ensemble, départ au 1er octobre)
   const demarre = !!d?.comptes.length
@@ -55,7 +60,11 @@ export function EcranBudget() {
         <Route path="*" element={
           <>
             <EnTete titre={onglet?.libelle ?? 'Budget'} aDroite={<BoutonsHaut chemin="/budget" />}>
-              <Onglets onglets={ONGLETS} />
+              <Onglets onglets={ONGLETS} action={
+                <button type="button" onClick={() => setSaisie({})} aria-label="Nouveau mouvement"
+                  className="presse flex h-12 w-12 items-center justify-center rounded-full bg-accent text-encre shadow-md shadow-black/30">
+                  <IconePlus className="h-7 w-7" />
+                </button>} />
             </EnTete>
             <Pager pages={[
               { vers: '/budget/mois', element: <Mois /> },
@@ -70,15 +79,11 @@ export function EcranBudget() {
       {/* Annoncé par VoiceOver (aria-live) : la zone existe toujours, le message y apparaît */}
       <div role="status" aria-live="polite">
         {message && (
-          <div className="fixed inset-x-4 bottom-44 z-30 mx-auto max-w-md rounded-[14px] bg-surface-2 px-4 py-3 text-center font-semibold shadow-lg shadow-black/50"
+          <div className="fixed inset-x-4 bottom-28 z-30 mx-auto max-w-md rounded-[14px] bg-surface-2 px-4 py-3 text-center font-semibold shadow-lg shadow-black/50"
             onClick={() => setMessage(undefined)}>{message}</div>
         )}
       </div>
 
-      {!surPlafonds && <button type="button" onClick={() => setSaisie({})} aria-label="Nouveau mouvement"
-        className="fixed right-5 bottom-28 z-20 flex h-16 w-16 items-center justify-center rounded-full bg-accent text-encre shadow-lg shadow-black/50 active:scale-95">
-        <IconePlus className="h-8 w-8" />
-      </button>}
 
       {saisie && <Saisie initial={saisie} onFermer={(m) => { setSaisie(null); if (m) setMessage(m) }} />}
     </ContexteSaisie.Provider>

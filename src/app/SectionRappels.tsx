@@ -1,3 +1,4 @@
+import { APPLI_BUDGET } from './appli'
 import { useEffect, useState } from 'react'
 import { abonnementActuel, activerRappels, desactiverRappels, notificationsPossibles, testerRappels } from '../core/notifications'
 import { useSynchro } from '../core/synchro'
@@ -30,7 +31,9 @@ export function SectionRappels() {
 
   return (
     <Carte titre="Notifications">
-      <p className="text-sm text-texte-2">Active les notifications sur ce téléphone. Chaque module règle ses propres rappels dans ses réglages (Entraînement : matin, pesée et nouvelle sortie).</p>
+      <p className="text-sm text-texte-2">{APPLI_BUDGET
+        ? 'Active les notifications de Budget sur ce téléphone : saisie du soir, contrôle du dimanche, abonnements, relevés et bilan (réglés plus haut, dans Rappels).'
+        : 'Active les notifications de Cycle sur ce téléphone : matin, pesée et nouvelle sortie. Les rappels du Budget arrivent dans l’appli Budget.'}</p>
       {!notificationsPossibles() ? (
         <p className="mt-2 text-sm text-texte-2">Ouvre l'appli depuis l'écran d'accueil de l'iPhone pour activer les rappels.</p>
       ) : !session ? (

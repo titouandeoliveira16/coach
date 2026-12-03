@@ -1,0 +1,113 @@
+import { useState } from 'react'
+import { aujourdhui } from '../../core/dates'
+import { formatEuros, lireNombre } from '../../core/format'
+import { Aide } from '../../core/ui/Aide'
+import { Bouton } from '../../core/ui/Bouton'
+import { Carte } from '../../core/ui/Carte'
+import { Feuille } from '../../core/ui/Feuille'
+import { moisDe, moisDePrecaution, moyennesMensuelles, regle503020, resumeMois, soldeAu, verseEpargneDuMois, type Donnees } from './calculs'
+import { useReglagesBudget } from './donnees'
+import { ETAT, Jauge } from './ui'
+
+const champ = 'w-full rounded-lg border border-bordure bg-surface-2 px-3 py-2.5 outline-none focus:border-accent'
+const texteEuros = (c?: number) => (c ? String(Math.round(c / 100)) : '')
+const centimes = (t: string) => { const n = lireNombre(t); return n === undefined ? undefined : Math.round(n * 100) }
+
+/** Épargne de précaution (et en mois de dépenses), objectifs du mois et calculateur 50/30/20 (3/12/2026). */
+export function CarteEpargne({ d }: { d: Donnees }) {
+  const [r] = useReglagesBudget()
+  const [calcul, setCalcul] = useState(false)
+  const jour = aujourdhui()
+  const mois = moisDe(jour)
+  const precaution = d.comptes.filter((c) => c.type === 'epargne' && !c.archive).reduce((s, c) => s + soldeAu(c, d.mouvements, d.releves, jour), 0)
+  const moy = moyennesMensuelles(d, jour)
+  const enMois = moy ? moisDePrecaution(precaution, moy.depenses) : undefined
+  const verse = verseEpargneDuMois(d, mois)
+  const investi = resumeMois(d, mois).investi
+  const objectifs = !!(r.objectifEpargne || r.objectifInvest)
+  return (
+    <>
+      <Carte>
+        <p className="text-sm text-texte-2">Épargne de précaution<Aide titre="Épargne de précaution" texte="Ce qui est disponible tout de suite sur tes livrets : ton coussin en cas d'imprévu (panne, réparation, mois sans revenu). Repère courant : 3 à 6 mois de dépenses. Le nombre de mois est calculé sur tes dépenses moyennes des 3 derniers mois complets." /></p>
+        <p className="chiffre text-3xl">{formatEuros(precaution)}</p>
+        {enMois !== undefined && (
+          <p className="mt-0.5 text-sm" style={{ color: enMois >= 3 ? ETAT.vert : 'var(--color-texte-2)' }}>
+            ≈ {enMois.toLocaleString('fr-FR')} mois de dépenses <span className="text-texte-3">· repère : 3 à 6 mois</span>
+          </p>
+        )}
+      </Carte>
+
+      <Carte titre="Objectifs du mois">
+        {objectifs ? (
+          <div className="space-y-3">
+            {!!r.objectifEpargne && <Ligne nom="Mis sur tes livrets" fait={verse} objectif={r.objectifEpargne} />}
+            {!!r.objectifInvest && <Ligne nom="Investi" fait={investi} objectif={r.objectifInvest} />}
+          </div>
+        ) : (
+          <p className="text-sm text-texte-2">Combien mettre de côté et investir chaque mois ? Le calculateur te le propose à partir de tes revenus.</p>
+        )}
+        <button type="button" onClick={() => setCalcul(true)} className="mt-3 block w-full text-center text-sm font-semibold text-accent">
+          {objectifs ? 'Modifier · calculateur 50/30/20 ›' : 'Calculer avec la règle 50/30/20 ›'}
+        </button>
+      </Carte>
+
+      {calcul && <Calculateur revenuMoyen={moy?.revenus} matelasMois={enMois} onFermer={() => setCalcul(false)} />}
+    </>
+  )
+}
+
+function Ligne({ nom, fait, objectif }: { nom: string; fait: number; objectif: number }) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        <span className="font-medium">{nom}</span>
+        <span className="shrink-0 tabular-nums"><b>{formatEuros(fait)}</b><span className="text-texte-3"> / {formatEuros(objectif)}</span></span>
+      </div>
+      <div className="mt-1"><Jauge part={Math.max(0, fait) / objectif} couleur={fait >= objectif ? ETAT.vert : 'var(--color-argent)'} /></div>
+    </div>
+  )
+}
+
+function Calculateur({ revenuMoyen, matelasMois, onFermer }: { revenuMoyen?: number; matelasMois?: number; onFermer: () => void }) {
+  const [r, modifier] = useReglagesBudget()
+  const [revenu, setRevenu] = useState(texteEuros(revenuMoyen))
+  const c = centimes(revenu)
+  const regle = c ? regle503020(c, matelasMois) : undefined
+  const [epargne, setEpargne] = useState(texteEuros(r.objectifEpargne))
+  const [invest, setInvest] = useState(texteEuros(r.objectifInvest))
+  return (
+    <Feuille titre="Calculateur 50/30/20" onFermer={onFermer}>
+      <label className="block text-sm text-texte-2">Ton revenu du mois (€)
+        <input value={revenu} onChange={(e) => setRevenu(e.target.value)} inputMode="decimal" className={`${champ} mt-1`} placeholder="Ex. 1 200" />
+      </label>
+      {revenuMoyen !== undefined && <p className="mt-1 text-xs text-texte-3">Prérempli avec ta moyenne des derniers mois complets ({formatEuros(revenuMoyen)}).</p>}
+      {regle && (
+        <div className="mt-3 rounded-xl bg-surface-2 p-3 text-sm">
+          <div className="flex justify-between"><span className="text-texte-2">50 % besoins (courses, voiture, santé…)</span><b className="tabular-nums">{formatEuros(regle.besoins)}</b></div>
+          <div className="mt-1 flex justify-between"><span className="text-texte-2">30 % loisirs (sorties, shopping…)</span><b className="tabular-nums">{formatEuros(regle.loisirs)}</b></div>
+          <div className="mt-1 flex justify-between"><span className="text-texte-2">20 % mis de côté</span><b className="tabular-nums">{formatEuros(regle.epargne)}</b></div>
+          <p className="mt-2 border-t border-bordure pt-2 text-texte-2">
+            {matelasMois === undefined ? 'Sans mois complet, on ne connaît pas encore ton matelas : tout va d’abord sur tes livrets.'
+              : matelasMois < 3 ? `Ton matelas couvre ${matelasMois.toLocaleString('fr-FR')} mois de dépenses : d’abord le compléter jusqu’à 3 mois, tout sur tes livrets.`
+              : matelasMois < 6 ? `Ton matelas couvre ${matelasMois.toLocaleString('fr-FR')} mois : moitié livrets, moitié placements.`
+              : 'Ton matelas couvre plus de 6 mois : tout peut aller en placements.'}
+          </p>
+          <div className="mt-1 flex justify-between"><span>→ sur tes livrets</span><b className="tabular-nums">{formatEuros(regle.precaution)}</b></div>
+          <div className="mt-1 flex justify-between"><span>→ investi</span><b className="tabular-nums">{formatEuros(regle.investissement)}</b></div>
+          <Bouton className="mt-3" variante="secondaire" onClick={() => { setEpargne(texteEuros(regle.precaution)); setInvest(texteEuros(regle.investissement)) }}>Prendre ces montants</Bouton>
+        </div>
+      )}
+      <p className="mt-4 text-[13px] font-semibold text-texte-2">Tes objectifs chaque mois</p>
+      <div className="mt-1 flex gap-2">
+        <label className="min-w-0 flex-1 text-sm text-texte-2">Livrets (€)
+          <input value={epargne} onChange={(e) => setEpargne(e.target.value)} inputMode="decimal" className={`${champ} mt-1`} />
+        </label>
+        <label className="min-w-0 flex-1 text-sm text-texte-2">Investi (€)
+          <input value={invest} onChange={(e) => setInvest(e.target.value)} inputMode="decimal" className={`${champ} mt-1`} />
+        </label>
+      </div>
+      <Bouton className="mt-3" onClick={async () => { await modifier({ objectifEpargne: centimes(epargne) || undefined, objectifInvest: centimes(invest) || undefined }); onFermer() }}>Enregistrer</Bouton>
+      <p className="mt-2 text-xs text-texte-3">Règle 50/30/20 (Elizabeth Warren) : un repère simple, pas une obligation. Ton budget réel se règle avec les plafonds.</p>
+    </Feuille>
+  )
+}

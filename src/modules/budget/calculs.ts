@@ -383,3 +383,62 @@ export function controleAFaire(dernierControle: string | undefined, jour: string
   const dimanche = d.toISOString().slice(0, 10)
   return !dernierControle || dernierControle < dimanche
 }
+
+/** Parts du camembert d'un mois : dépenses nettes par catégorie principale, regroupées par nom (inconnues → « Sans catégorie »). */
+export function partsDuMois(d: Pick<Donnees, 'mouvements' | 'categories'>, mois: string) {
+  const parts = new Map<string, { nom: string; couleur: string; valeur: number }>()
+  for (const [id, valeur] of depensesParCategorie(d.mouvements, d.categories, mois)) {
+    const c = d.categories.find((x) => x.id === id)
+    const nom = c ? c.nom : 'Sans catégorie'
+    parts.set(nom, { nom, couleur: c?.couleur ?? 'var(--color-texte-3)', valeur: (parts.get(nom)?.valeur ?? 0) + valeur })
+  }
+  return [...parts.values()]
+}
+
+// ---------- Épargne et objectifs (3/12/2026) ----------
+
+/** Mois complets suivis avant celui de `jour` (au plus `n`, les plus récents). */
+export function moisComplets(d: Pick<Donnees, 'comptes'>, jour: string, n = 3) {
+  const debut = debutSuivi(d.comptes)
+  if (!debut) return []
+  // Un mois commencé en cours de route (suivi démarré le 12) ne compte pas : ses dépenses sont incomplètes
+  return derniersMois(decalerMois(moisDe(jour), -1), n).filter((m) => premierJour(m) >= debut)
+}
+
+/** Moyenne des dépenses (nettes) et des revenus des derniers mois complets ; undefined sans mois complet. */
+export function moyennesMensuelles(d: Donnees, jour: string, n = 3) {
+  const mois = moisComplets(d, jour, n)
+  if (!mois.length) return undefined
+  const r = mois.map((m) => resumeMois(d, m))
+  const moy = (f: (x: ResumeMois) => number) => Math.round(r.reduce((s, x) => s + f(x), 0) / r.length)
+  return { mois: mois.length, depenses: moy((x) => x.depenses), revenus: moy((x) => x.revenus) }
+}
+
+/** Épargne de précaution exprimée en mois de dépenses (une décimale). */
+export const moisDePrecaution = (precaution: number, depensesMoyennes: number) =>
+  depensesMoyennes > 0 ? Math.round((precaution / depensesMoyennes) * 10) / 10 : undefined
+
+/**
+ * Versé sur l'épargne disponible (livrets) pendant un mois : virements vers un compte « épargne » depuis un compte qui
+ * n'en est pas un, moins ce qui en sort (vers le courant, ou vers un placement : compté alors dans « investi », pas deux fois).
+ * C'est l'argent mis de côté « pour de vrai », lisible dès le début du mois.
+ */
+export function verseEpargneDuMois(d: Pick<Donnees, 'comptes' | 'mouvements'>, mois: string) {
+  const type = (id?: string) => d.comptes.find((c) => c.id === id)?.type
+  return d.mouvements.filter((m) => m.type === 'virement' && moisDe(m.date) === mois).reduce((s, m) => {
+    const vers = type(m.versCompteId) === 'epargne', de = type(m.compteId) === 'epargne'
+    return s + (vers && !de ? m.montant : de && !vers ? -m.montant : 0)
+  }, 0)
+}
+
+/**
+ * Règle 50/30/20 (E. Warren) appliquée à un revenu mensuel : besoins, loisirs, épargne (arrondis à l'euro).
+ * L'épargne va d'abord au matelas de sécurité tant qu'il couvre moins de 3 mois de dépenses, moitié-moitié entre 3 et
+ * 6 mois, puis tout en investissement (repère courant : 3 à 6 mois de dépenses de côté avant d'investir).
+ */
+export function regle503020(revenu: number, matelasMois?: number) {
+  const euro = (c: number) => Math.round(c / 100) * 100
+  const epargne = euro(revenu * 0.2)
+  const versPrecaution = matelasMois === undefined || matelasMois < 3 ? epargne : matelasMois < 6 ? euro(epargne / 2) : 0
+  return { besoins: euro(revenu * 0.5), loisirs: euro(revenu * 0.3), epargne, precaution: versPrecaution, investissement: epargne - versPrecaution }
+}

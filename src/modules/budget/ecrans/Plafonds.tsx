@@ -5,7 +5,7 @@ import { Carte } from '../../../core/ui/Carte'
 import { ChampNombre } from '../../../core/ui/ChampNombre'
 import { EnTete } from '../../../core/ui/EnTete'
 import { moisDe, nomMois, plafondDe } from '../calculs'
-import { enregistrerCategorie, fixerPlafond, useBudget } from '../donnees'
+import { fixerPlafond, useBudget } from '../donnees'
 import type { Categorie } from '../types'
 import { NavMois } from '../ui'
 
@@ -30,20 +30,15 @@ export function Plafonds() {
         <NavMois mois={mois} onChanger={(m) => setParams({ mois: m }, { replace: true })} />
         <p className="text-sm text-texte-2">
           Un changement vaut à partir de <b className="text-texte">{nomMois(mois)}</b>, jusqu’au prochain changement ; les mois d’avant gardent leurs plafonds.
-          Chaque nouveau mois reprend ceux du mois précédent.
+          Chaque nouveau mois reprend ceux du mois précédent. Charge fixe ou dépense variable : Réglages → Catégories.
         </p>
         {groupes.map((g) => (
           <Carte key={g.titre} titre={`${g.titre} · ${formatEuros(total(g.liste))}`}>
             {g.liste.length === 0 && <p className="text-sm text-texte-3">Aucune.</p>}
             {g.liste.map((c) => (
-              <div key={c.id}>
-                <ChampNombre libelle={c.nom} unite="€" decimales={2}
-                  valeur={(plafondDe(c.id, mois, d.plafonds) ?? 0) / 100 || undefined}
-                  onValider={(v) => fixerPlafond(c.id, mois, v ? Math.round(v * 100) : null)} />
-                <button type="button" onClick={() => enregistrerCategorie({ ...c, fixe: !c.fixe })} className="-mt-1 mb-1 text-xs text-texte-3">
-                  {c.fixe ? '→ passer en dépense variable' : '→ passer en charge fixe'}
-                </button>
-              </div>
+              <ChampNombre key={c.id} libelle={c.nom} unite="€" decimales={2}
+                valeur={(plafondDe(c.id, mois, d.plafonds) ?? 0) / 100 || undefined}
+                onValider={(v) => fixerPlafond(c.id, mois, v ? Math.round(v * 100) : null)} />
             ))}
           </Carte>
         ))}
