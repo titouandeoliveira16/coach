@@ -44,11 +44,21 @@ const ligne = (e: Pick<Etape, 'libelle' | 'dureeSec' | 'w' | 'cadence'>) =>
 
 /** Texte envoyé : chaque répétition écrite une par une (30", 15", 30", 15"…), comme le profil de l'appli. */
 export function texteIntervals(etapes: Etape[]) {
-  return deplier(etapes)
-    .filter((e) => e.dureeSec > 0)
-    .map(ligne)
-    .join('\n')
+  // Boucles (3/12/2026) : une répétition part en bloc « 3x » (Zwift et Garmin le lisent), pas une ligne par minute
+  const blocs: string[] = []
+  for (const e of etapes) {
+    if (!e.repetition) { if (e.dureeSec > 0) blocs.push(ligne(e)); continue }
+    const { fois, etapes: sous, derniere } = e.repetition
+    const pleines = derniere !== undefined && derniere < sous.length ? fois - 1 : fois
+    const lignes = sous.filter((s) => s.dureeSec > 0).map(ligne)
+    if (pleines >= 2) blocs.push(`\n${pleines}x\n${lignes.join('\n')}\n`)
+    else if (pleines === 1) blocs.push(...lignes)
+    if (pleines < fois) blocs.push(...sous.slice(0, derniere).filter((s) => s.dureeSec > 0).map(ligne))
+  }
+  return blocs.join('\n').replace(/\n{3,}/g, '\n\n').trim()
 }
+/** Étapes déroulées (une par effort) : pour qui en a besoin. */
+export const etapesDeroulees = (etapes: Etape[]) => deplier(etapes)
 
 export const signatureSeance = (p: Pick<SeancePrevue, 'date' | 'titre'>, etapes: Etape[]) => JSON.stringify([p.date, p.titre, texteIntervals(etapes)])
 

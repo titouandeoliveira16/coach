@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../../../core/db'
 import { enregistrer } from '../../../core/stockage'
 import { adapterDuJour, raccourcirFixe } from '../plan/adaptation'
+import { deplier } from '../../../metrics/programme'
 import { genererSemaineVelo } from '../plan/programme'
 import { CLE_SAISON_FIXE, appliquerSaisonFixe, prevuesDeLaSaison, verifierSaisonFixe, type JourFixe, type SaisonFixe } from './saisonFixe'
 
@@ -27,7 +28,9 @@ describe('saison fixe', () => {
     expect(mardi.velo?.famille).toBe('seuil')
     expect(mardi.intensite).toBe('haute')
     // +10 % de CP : 195 W → 215 W (arrondi à 5 W)
-    expect(mardi.velo?.etapes?.find((e) => e.libelle === 'Seuil')?.w).toBe(215)
+    expect(deplier(mardi.velo!.etapes!).find((e) => e.libelle === 'Seuil')?.w).toBe(215)
+    // Boucles : échauffement 3 × (2′ + 1′) et 3 × (10′ + 3′) sans la dernière récup, sur une ligne chacune
+    expect(mardi.velo!.etapes!.filter((e) => e.repetition).map((e) => e.libelle)).toEqual(['3 × (2′ à 220 W + 1′ à 120 W)', '3 × (10′ à 215 W + 3′ à 110 W), sans la dernière récup'])
     expect(p[0].velo?.cibleW).toBe(145)
     expect(p[4].sport).toBe('renfo')
   })
@@ -41,7 +44,7 @@ describe('saison fixe', () => {
     const p = prevuesDeLaSaison(SAISON, 200)[1]
     const r = raccourcirFixe(p.velo!.etapes!, 200)!
     expect(r.gardes).toBe(2)
-    expect(r.etapes.filter((e) => e.libelle === 'Seuil').map((e) => e.w)).toEqual([195, 195])
+    expect(deplier(r.etapes).filter((e) => e.libelle === 'Seuil').map((e) => e.w)).toEqual([195, 195])
     expect(adapterDuJour(p, 'orange').texte).toMatch(/2 efforts sur 3/)
     // Rouge : endurance basse sur la durée prévue, rien à rattraper
     expect(adapterDuJour(p, 'rouge').texte).toMatch(/Endurance basse 60 min/)

@@ -60,17 +60,17 @@ export function NutritionSeance({ p }: { p: SeancePrevue }) {
     homeTrainer: !(p.velo && ['vtt-terrain', 'vtt-speciales', 'course'].includes(p.velo.famille)),
     palierTolere: epreuve && course ? fenetreVentre(p.date, prog, notes, r.cpW)?.tolere : undefined, kg: profil.poidsKg, rechargeRapide,
   })
+  // Pendant l'effort seulement, avec les quantités (3/12/2026, choix de Titouan) : l'avant et l'après sont dans la
+  // nutrition du jour
   const lignes = [
-    ...(c.avant ? [['Avant', c.avant]] : []),
     ['Pendant', c.pendant],
     ...(c.melange ? [['Mélange', c.melange]] : []),
     ['Boire', c.hydratation],
-    ['Après', c.apres],
   ]
   const note = notes[p.date]
   return (
     <div className="mt-2 rounded-[10px] bg-surface-2 p-2.5 text-sm">
-      <p className="etiquette mb-1">Nutrition<Aide titre="Nutrition de la séance" texte={AIDES.nutritionSeance} /></p>
+      <p className="etiquette mb-1">Pendant la séance<Aide titre="Nutrition de la séance" texte={AIDES.nutritionSeance} /></p>
       <ul className="space-y-1">
         {lignes.map(([titre, texte]) => (
           <li key={titre}><b>{titre} :</b> <span className="text-texte-2">{texte}</span></li>

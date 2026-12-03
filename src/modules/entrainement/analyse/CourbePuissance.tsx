@@ -43,12 +43,8 @@ export function CourbePuissance({ pied }: { pied?: ReactNode } = {}) {
   if (!record.some(Boolean)) return null
 
   return (
-    <Carte titre="Courbe de puissance">
-      <GraphiqueLignes etiquettes={NOMS} reperes={[0, 2, 6, 8, 10, 12]} format={(n) => `${Math.round(n)}`} series={[
-        { nom: 'Record', couleur: SERIES[1], valeurs: record.map((e) => e?.w), fond: true },
-        { nom: '6 dernières semaines', couleur: SERIES[0], valeurs: recent.map((e) => e?.w), pointille: true },
-      ]} />
-      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+    <Carte titre="Mes records">
+      <div className="grid grid-cols-3 gap-2 text-center">
         {CLES.map((d) => {
           // Toute durée gardée dans les meilleurs efforts (3′ et 12′ servent aussi à estimer la CP)
           const rec = meilleur(d, false)
@@ -58,11 +54,17 @@ export function CourbePuissance({ pied }: { pied?: ReactNode } = {}) {
               <p className="text-xs text-texte-2">{nomDuree(d)}</p>
               <p className="chiffre text-lg">{rec ? `${formatNombre(rec.w)} W` : '–'}</p>
               <p className="text-[11px] text-texte-3">{rec ? date(rec.date) : ' '}</p>
-              <p className="text-[11px] text-texte-3">{rec6 ? `6 sem. : ${formatNombre(rec6.w)}` : '6 sem. : –'}</p>
+              {/* Record battu ces 6 dernières semaines : ▲ en vert */}
+              {rec && rec6 && rec6.w >= rec.w ? <p className="text-[11px] font-semibold text-bon">▲ 6 sem.</p> : <p className="text-[11px] text-texte-3">{rec6 ? `6 sem. : ${formatNombre(rec6.w)}` : '6 sem. : –'}</p>}
             </div>
           )
         })}
       </div>
+      <div className="mt-3" />
+      <GraphiqueLignes etiquettes={NOMS} reperes={[0, 2, 6, 8, 10, 12]} format={(n) => `${Math.round(n)}`} series={[
+        { nom: 'Record', couleur: SERIES[1], valeurs: record.map((e) => e?.w), fond: true },
+        { nom: '6 dernières semaines', couleur: SERIES[0], valeurs: recent.map((e) => e?.w), pointille: true },
+      ]} />
       <p className="mt-2 text-xs text-texte-3">Record : meilleure puissance moyenne tenue sur chaque durée, mise à jour à chaque séance importée avec des watts (séances de l'appli et records importés). 10″, 30″, 1′ : tes efforts repères ; 3′ et 12′ : ton test CP. Touche la courbe pour les autres durées.</p>
       {pied}
     </Carte>

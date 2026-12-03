@@ -140,23 +140,29 @@ function Courbe({ points, couleur, bande, fmt }: { points: { date: string; v: nu
 }
 
 function BarresNuit({ points, couleur }: { points: { date: string; v: number; note?: number }[]; couleur: string }) {
-  const W = 320, H = 140, n = points.length, max = Math.max(9, ...points.map((p) => p.v))
+  const W = 320, H = 150, n = points.length, max = Math.max(9, ...points.map((p) => p.v))
   const bw = (W - 12) / n
   const y = (h: number) => H - 22 - (h / max) * (H - 40)
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Durée des nuits">
-      <line x1="0" x2={W} y1={y(6)} y2={y(6)} stroke="var(--color-mauvais)" strokeDasharray="4 4" />
-      <text x={W - 2} y={y(6) - 4} textAnchor="end" fontSize="10" fill="var(--color-mauvais)">6 h</text>
-      {points.map((p, i) => {
-        const xx = 6 + i * bw + bw * 0.15, w = bw * 0.7
-        return (
-          <g key={p.date}>
-            <rect x={xx} y={y(p.v)} width={w} height={H - 22 - y(p.v)} rx={Math.min(4, w / 2)} fill={couleur} opacity={i === n - 1 ? 1 : 0.6} />
-            {n <= 7 && p.note && <text x={xx + w / 2} y={y(p.v) - 5} textAnchor="middle" fontSize="9" fill="var(--color-texte)">{'●'.repeat(p.note)}</text>}
-            {(n <= 7 || i % 7 === 0 || i === n - 1) && <text x={xx + w / 2} y={H - 5} textAnchor="middle" fontSize="10" fill="var(--color-texte-3)">{n <= 7 ? jourCourt(p.date) : Number(p.date.slice(8))}</text>}
-          </g>
-        )
-      })}
-    </svg>
+    <>
+      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Durée des nuits et ressenti">
+        {points.map((p, i) => {
+          const xx = 6 + i * bw + bw * 0.15, w = bw * 0.7
+          return (
+            <g key={p.date}>
+              <rect x={xx} y={y(p.v)} width={w} height={H - 22 - y(p.v)} rx={Math.min(4, w / 2)} fill={couleur} opacity={i === n - 1 ? 1 : 0.6} />
+              {/* Ressenti du sommeil (note du matin sur 5), écrit dans le haut de la barre */}
+              {n <= 7 && p.note !== undefined && <text x={xx + w / 2} y={y(p.v) + 14} textAnchor="middle" fontSize="11" fontWeight="800" fill="var(--color-fond)">{p.note}</text>}
+              {(n <= 7 || i % 7 === 0 || i === n - 1) && <text x={xx + w / 2} y={H - 5} textAnchor="middle" fontSize="10" fill="var(--color-texte-3)">{n <= 7 ? jourCourt(p.date) : Number(p.date.slice(8))}</text>}
+            </g>
+          )
+        })}
+        {/* Repère des 6 h devant les barres, pour qu'il reste visible */}
+        <line x1="0" x2={W} y1={y(6)} y2={y(6)} stroke="var(--color-mauvais)" strokeWidth="2" strokeDasharray="5 4" />
+        <rect x={W - 30} y={y(6) - 15} width="30" height="13" rx="4" fill="var(--color-surface-2)" />
+        <text x={W - 4} y={y(6) - 5} textAnchor="end" fontSize="10" fontWeight="700" fill="var(--color-mauvais)">6 h</text>
+      </svg>
+      <p className="mt-1.5 text-xs text-texte-3">Barre : durée de la nuit{n <= 7 ? ' · chiffre : ton ressenti du sommeil sur 5' : ''} · trait rouge : 6 h</p>
+    </>
   )
 }

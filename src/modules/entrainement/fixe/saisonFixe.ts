@@ -100,8 +100,48 @@ function nEchauffement(j: JourFixe) {
   return 2
 }
 
-/** Déroulé (étapes) d'une journée, watts recalés sur la CP actuelle. */
+const temps = (sec: number) => (sec >= 60 ? `${Math.floor(sec / 60)}′${sec % 60 ? String(sec % 60).padStart(2, '0') : ''}` : `${sec}″`)
+const pareil = (a: Etape, b: Etape) => a.dureeSec === b.dureeSec && a.w === b.w && a.libelle === b.libelle
+
+/**
+ * Boucles (3/12/2026, demande de Titouan) : les blocs qui se répètent à l'identique deviennent une seule étape répétée
+ * (« 3 × (15′ à 175 W + 3′ à 155 W) »), dans le déroulé comme dans l'envoi à Zwift, Garmin et iGPSPORT. La dernière
+ * répétition peut s'arrêter avant la fin du bloc (pas de récupération après le dernier effort).
+ */
+export function grouper(plats: Etape[]): Etape[] {
+  const out: Etape[] = []
+  let i = 0
+  while (i < plats.length) {
+    let meilleur = { L: 0, fois: 0, part: 0, couvre: 1 }
+    for (let L = 1; L <= 6 && i + L <= plats.length; L++) {
+      let k = 1
+      while (i + (k + 1) * L <= plats.length && Array.from({ length: L }, (_, x) => pareil(plats[i + x], plats[i + k * L + x])).every(Boolean)) k++
+      let part = 0
+      while (part < L - 1 && i + k * L + part < plats.length && pareil(plats[i + part], plats[i + k * L + part])) part++
+      const fois = k + (part ? 1 : 0), couvre = k * L + part
+      // Au moins deux répétitions complètes (sinon « 2 × (tout le corps de séance) »)
+      // ou un bloc entier suivi du même bloc sans sa récup (« 2 × (20′ + 5′), sans la dernière récup »)
+      if ((k >= 2 || (L >= 2 && part === L - 1)) && couvre >= 3 && couvre > meilleur.couvre) meilleur = { L, fois, part, couvre }
+    }
+    if (!meilleur.L) { out.push(plats[i]); i++; continue }
+    const { L, fois, part, couvre } = meilleur
+    const sous = plats.slice(i, i + L)
+    out.push({
+      debutSec: plats[i].debutSec, dureeSec: plats.slice(i, i + couvre).reduce((t, e) => t + e.dureeSec, 0), w: sous[0].w,
+      libelle: `${fois} × (${sous.map((s) => `${temps(s.dureeSec)} ${s.w ? `à ${s.w} W` : 'à fond'}`).join(' + ')})${part ? ', sans la dernière récup' : ''}`,
+      repetition: { fois, etapes: sous.map(({ dureeSec, libelle, w }) => ({ dureeSec, libelle, ...(w ? { w } : {}) })), ...(part ? { derniere: part } : {}) },
+    })
+    i += couvre
+  }
+  return out
+}
+
+/** Déroulé (étapes) d'une journée, watts recalés sur la CP actuelle, répétitions regroupées. */
 export function etapesDe(j: JourFixe, cpRef: number, cpW: number): Etape[] {
+  return grouper(etapesAPlat(j, cpRef, cpW))
+}
+
+function etapesAPlat(j: JourFixe, cpRef: number, cpW: number): Etape[] {
   const k = cpW / cpRef
   const nEch = nEchauffement(j)
   let t = 0

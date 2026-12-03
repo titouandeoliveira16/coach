@@ -51,8 +51,8 @@ export function Progres() {
     <div className="space-y-3">
       {/* Progrès allégé (maquette validée le 18/11/2026) : CP et prochain test, puis ce qui dit « je progresse » */}
       <div className="grid grid-cols-2 gap-2">
-        <Tuile libelle="CP" aide={AIDES.wkg} valeur={dernierTest?.wkg ? formatNombre(dernierTest.wkg, 2) : dernierTest ? `${dernierTest.w}` : t.cpW ? `${Math.round(t.cpW)}` : '–'}
-          sous={`${dernierTest ? (dernierTest.wkg ? `W/kg · ${dernierTest.w} W` : 'W') : t.cpW ? 'W · déclarée' : 'après ton 1er test'}${(t.cpW ?? t.cpEstimee) ? ` · FTP ≈ ${Math.round((t.cpW ?? t.cpEstimee)! * FTP_SUR_CP)} W` : ''}`}
+        <Tuile libelle="CP" aide={AIDES.wkg} valeur={fixe ? (t.cpW ? `${Math.round(t.cpW)} W` : '–') : dernierTest?.wkg ? formatNombre(dernierTest.wkg, 2) : dernierTest ? `${dernierTest.w}` : t.cpW ? `${Math.round(t.cpW)}` : '–'}
+          sous={fixe ? `${dernierTest?.wkg ? `${formatNombre(dernierTest.wkg, 2)} W/kg` : ''}${t.cpW ? `${dernierTest?.wkg ? ' · ' : ''}FTP ≈ ${Math.round(t.cpW * FTP_SUR_CP)} W` : ''}` : `${dernierTest ? (dernierTest.wkg ? `W/kg · ${dernierTest.w} W` : 'W') : t.cpW ? 'W · déclarée' : 'après ton 1er test'}${(t.cpW ?? t.cpEstimee) ? ` · FTP ≈ ${Math.round((t.cpW ?? t.cpEstimee)! * FTP_SUR_CP)} W` : ''}`}
           evolution={dernierTest?.wkg && avantDernier?.wkg ? `${dernierTest.wkg >= avantDernier.wkg ? '+' : ''}${formatNombre(dernierTest.wkg - avantDernier.wkg, 2)}` : undefined}
           hausse={dernierTest?.wkg && avantDernier?.wkg ? dernierTest.wkg >= avantDernier.wkg : undefined} />
         <button type="button" onClick={() => setTestsOuverts(!testsOuverts)} className={`entree rounded-[14px] border-[1.5px] bg-surface p-3 text-left ${testsOuverts ? 'border-accent' : 'border-transparent'}`}>
@@ -88,6 +88,14 @@ export function Progres() {
         </Carte>
       )}
 
+      <CourbePuissance pied={t.effRecente ? (
+        <p className="mt-2 flex items-center justify-between border-t border-bordure pt-2 text-xs text-texte-3">
+          <span>Efficacité aérobie (sorties faciles)<Aide titre="Efficacité aérobie" texte={AIDES.efficacite} /></span>
+          <b className="text-texte">{formatNombre(t.effRecente, 2)} W/bpm{signe(pct(t.effRecente, t.effAvant)) && <span className={sens(t.effRecente, t.effAvant) === undefined ? 'text-texte-3' : sens(t.effRecente, t.effAvant) ? 'text-bon' : 'text-mauvais'}> {signe(pct(t.effRecente, t.effAvant))}</span>}</b>
+        </p>
+      ) : undefined} />
+
+      {(!fixe || t.tests.length >= 2 || !!t.cpEstimee) && (
       <Carte titre="Évolution de mes tests">
         {t.tests.length === 0 ? (
           <p className="text-sm text-texte-3">Ton premier test donnera ton point de départ.</p>
@@ -115,13 +123,7 @@ export function Progres() {
           </p>
         )}
       </Carte>
-
-      <CourbePuissance pied={t.effRecente ? (
-        <p className="mt-2 flex items-center justify-between border-t border-bordure pt-2 text-xs text-texte-3">
-          <span>Efficacité aérobie (sorties faciles)<Aide titre="Efficacité aérobie" texte={AIDES.efficacite} /></span>
-          <b className="text-texte">{formatNombre(t.effRecente, 2)} W/bpm{signe(pct(t.effRecente, t.effAvant)) && <span className={sens(t.effRecente, t.effAvant) === undefined ? 'text-texte-3' : sens(t.effRecente, t.effAvant) ? 'text-bon' : 'text-mauvais'}> {signe(pct(t.effRecente, t.effAvant))}</span>}</b>
-        </p>
-      ) : undefined} />
+      )}
 
       {!fixe && familles && familles.length > 0 && (
         <Carte titre="Mes séances d'intensité">

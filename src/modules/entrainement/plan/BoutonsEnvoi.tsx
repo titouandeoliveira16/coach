@@ -15,7 +15,11 @@ export function BoutonsEnvoi({ p, etapes }: { p: SeancePrevue; etapes: Etape[] }
   const [igp] = useReglage<EnvoiIgpsport>('igpsport-envoi', {})
   // Boutons nommés d'après ton matériel (16/11/2026) : « Envoyer à ma COROS », Zwift seulement si tu l'as
   const [ps] = useReglage<Partial<ProfilSportif>>('profil-sportif', {})
-  const montre = libelleEnvoiMontre(ps.appareils)
+  // Compteur iGPSPORT relié et coché dans tes appareils (3/12/2026) : c'est lui qui reçoit tes séances, la montre ne sert
+  // plus qu'à tes mesures du matin ; un appareil retiré de « Mes appareils » n'a plus de bouton
+  const appareils = ps.appareils ?? []
+  const compteurIgp = !!igp.relie && (!appareils.length || appareils.includes('iGPSPORT'))
+  const montre = compteurIgp ? undefined : libelleEnvoiMontre(ps.appareils)
   // Pas de Zwift pour une séance dehors, sur le terrain (VTT technique, spéciales)
   const zwift = avecZwift(ps.appareils) && !['vtt-terrain', 'vtt-speciales'].includes(p.velo?.famille ?? '')
   const envoyeCompteur = igp.envois?.[p.id]
@@ -56,7 +60,7 @@ export function BoutonsEnvoi({ p, etapes }: { p: SeancePrevue; etapes: Etape[] }
         </div>
       )}
       {/* Compteur iGPSPORT (16/11/2026) : seulement quand tu le demandes */}
-      {igp.relie && (
+      {compteurIgp && (
         <button type="button" disabled={occupe} className={`${bouton} mt-2 w-full`}
           onClick={() => agir(() => envoyerSeanceIgpsport(p, etapes), 'Envoyée ✓ Ouvre l’appli iGPSPORT (compteur appairé) : elle est dans tes entraînements, au nom de son jour.')}>
           {envoyeCompteur ? `↻ Renvoyer à mon compteur (envoyée le ${new Date(envoyeCompteur).toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })})` : 'Envoyer à mon compteur (iGPSPORT)'}

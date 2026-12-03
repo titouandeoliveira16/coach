@@ -72,15 +72,29 @@ export function adapterDuJour(p: SeancePrevue, couleur: Couleur, malade = false)
   return { texte: 'Feu orange : séance facile maintenue, reste bien tranquille.', etapes, modifiee: false }
 }
 
-/** Garde les deux tiers des efforts d'une séance fixe (arrondi au-dessus), mêmes watts ; le reste du déroulé ne change pas. */
+/** Garde les deux tiers des efforts d'une séance fixe (arrondi au-dessus), mêmes watts ; le reste du déroulé ne change pas.
+ *  Une boucle d'efforts (« 3 × (15′ + 3′) ») garde les deux tiers de ses répétitions. */
 export function raccourcirFixe(etapes: Etape[], cpW: number) {
-  const effort = (e: Etape) => e.libelle !== 'Échauffement' && (e.w === undefined || (cpW > 0 && e.w > cpW * 0.77))
-  const idx = etapes.map((e, i) => (effort(e) ? i : -1)).filter((i) => i >= 0)
-  if (idx.length < 2) return undefined
-  const gardes = Math.ceil((idx.length * 2) / 3)
-  const dernierGarde = idx[gardes - 1]
-  const dernier = idx[idx.length - 1]
-  const reste = [...etapes.slice(0, dernierGarde + 1), ...etapes.slice(dernier + 1)]
+  const fort = (w?: number, libelle = '') => libelle !== 'Échauffement' && (w === undefined || (cpW > 0 && w > cpW * 0.77))
+  const effortsDe = (e: Etape) => (e.repetition ? (e.repetition.etapes.some((x) => fort(x.w, x.libelle)) ? e.repetition.fois : 0) : fort(e.w, e.libelle) ? 1 : 0)
+  const total = etapes.reduce((n, e) => n + effortsDe(e), 0)
+  if (total < 2) return undefined
+  let reste = Math.ceil((total * 2) / 3)
+  const gardes = reste
+  const out: Etape[] = []
+  for (const e of etapes) {
+    const n = effortsDe(e)
+    if (!n) { out.push(e); continue }
+    if (reste <= 0) continue
+    if (!e.repetition) { out.push(e); reste--; continue }
+    const fois = Math.min(n, reste)
+    reste -= fois
+    const { etapes: sous, derniere } = e.repetition
+    const bloc = sous.reduce((t, x) => t + x.dureeSec, 0)
+    const fin = derniere ?? sous.length
+    const dureeSec = bloc * (fois - 1) + sous.slice(0, fois === n ? fin : sous.length).reduce((t, x) => t + x.dureeSec, 0)
+    out.push({ ...e, dureeSec, libelle: e.libelle.replace(/^\d+ ×/, `${fois} ×`), repetition: { ...e.repetition, fois, ...(fois === n ? {} : { derniere: undefined }) } })
+  }
   let t = 0
-  return { gardes, total: idx.length, etapes: reste.map((e) => { const x = { ...e, debutSec: t }; t += e.dureeSec; return x }) }
+  return { gardes, total, etapes: out.map((e) => { const x = { ...e, debutSec: t }; t += e.dureeSec; return x }) }
 }
