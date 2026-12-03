@@ -75,6 +75,9 @@ const appliquer = registerSW({
   immediate: true,
   onNeedRefresh() {
     miseAJourPrete = true
+    // Juste après l'ouverture (moins de 20 s), la nouvelle version s'installe tout de suite (3/12/2026) : avant, il
+    // fallait ouvrir, quitter puis rouvrir l'appli, et l'ancienne version pouvait servir encore longtemps
+    if (performance.now() < 20_000 && !calculEnCours()) appliquer(true)
   },
   onRegisteredSW(_url, enregistrement) {
     if (!enregistrement) return
