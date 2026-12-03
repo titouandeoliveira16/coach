@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../../../core/db'
 import { enregistrer } from '../../../core/stockage'
 import { adapterDuJour, raccourcirFixe } from '../plan/adaptation'
+import { controlerSeance } from '../../../metrics/controle'
 import { deplier, type Etape } from '../../../metrics/programme'
 import { genererSemaineVelo } from '../plan/programme'
 import { CLE_SAISON_FIXE, appliquerSaisonFixe, etapesDe, muscuDe, prevuesDeLaSaison, verifierSaisonFixe, type JourFixe, type SaisonFixe } from './saisonFixe'
@@ -121,4 +122,22 @@ it('plages de watts sur chaque bloc (contrôle bloc par bloc, 3/12/2026)', () =>
   expect(boucle.repetition!.etapes[0]).toMatchObject({ libelle: '1er seuil', wMin: 170, wMax: 180 })
   expect(boucle.repetition!.etapes[1]).toMatchObject({ libelle: 'Z2', wMin: 145, wMax: 165 })
   expect(e[0].wMin).toBeUndefined()
+})
+
+describe('blocs montrés dans le contrôle (3/12/2026)', () => {
+  const lignes = (t: JourFixe['t'], titre: string, seg: [number, number][], famille = 'z2') => {
+    const e = etapesDe({ t, titre, seg, det: [] }, 235, 235)
+    const w1Hz = deplier(e).flatMap((x) => Array.from({ length: x.dureeSec }, () => x.w ?? 700))
+    return controlerSeance({ etapes: e, famille: famille as never, w1Hz, cpW: 235 })!.lignes.map((l) => l.libelle + (l.aFond ? ' (tenus)' : ''))
+  }
+  it('1er seuil : une ligne par bloc, sans la Z2', () => {
+    expect(lignes('sv1', '1er seuil · 3 × 15′', [[9, 145], [1, 150], [2, 155], [15, 175], [3, 155], [15, 175], [3, 155], [15, 175], [3, 155], [4, 130]]))
+      .toEqual(['1er seuil 1', '1er seuil 2', '1er seuil 3'])
+  })
+  it('lactate shuttling : le 2′ et le 8′ de chaque série ; test : watts tenus', () => {
+    expect(lignes('dur', 'Lactate shuttling · 3 × (2′ + 8′)', [[5, 145], [2, 235], [1, 130], [2, 235], [1, 130], [2, 235], [1, 130], [2, 155], [2, 260], [8, 175], [4, 130], [2, 260], [8, 175], [4, 130], [2, 260], [8, 175], [4, 130], [2, 130]], 'seuil'))
+      .toEqual(['Série 1 · 2′', 'Série 1 · 8′', 'Série 2 · 2′', 'Série 2 · 8′', 'Série 3 · 2′', 'Série 3 · 8′'])
+    expect(lignes('test', 'Test CP · 3′ + 12′', [[10, 145], [1, 260], [4, 110], [1, 260], [4, 110], [3, 300], [30, 105], [12, 245], [10, 110]], 'test'))
+      .toEqual(['3′ à fond (tenus)', '12′ à fond (tenus)'])
+  })
 })

@@ -200,7 +200,64 @@ export function avecPlages(etapes: Etape[]): Etape[] {
 
 /** Déroulé (étapes) d'une journée, watts recalés sur la CP actuelle, répétitions regroupées. */
 export function etapesDe(j: JourFixe, cpRef: number, cpW: number): Etape[] {
-  return grouper(etapesAPlat(j, cpRef, cpW))
+  return nommerBlocs(grouper(etapesAPlat(j, cpRef, cpW)), j.t, j.titre)
+}
+
+const EFFORTS = new Set(['1er seuil', 'Rythme des cols', 'Sweet spot', 'Seuil', 'Effort au-dessus de la CP'])
+
+/**
+ * Blocs montrés dans le contrôle de la séance (3/12/2026, tableau validé par Titouan) : seulement les blocs importants,
+ * jamais l'échauffement, les récups ni le retour au calme.
+ * 1er seuil : une ligne par bloc · sortie longue avec blocs : une ligne par bloc + « Z2 du reste » · Z2 et sortie longue :
+ * une ligne « Z2 » · seuil, sweet spot, montées, rappel : une ligne par bloc · VO2max : une par effort · 30/15 : une par
+ * série · lactate shuttling : le 2′ et le 8′ de chaque série · sprints, repères et test : les watts tenus à fond.
+ */
+export function nommerBlocs(etapes: Etape[], t: TypeJourFixe, titre: string): Etape[] {
+  const nom = (x: SousEtape, dansBoucle: boolean, effortsBoucle: number): string | undefined => {
+    const effort = EFFORTS.has(x.libelle)
+    const sprint = x.libelle === 'Sprint à fond'
+    if (t === 'sv1') return x.libelle === '1er seuil' ? '1er seuil {n}' : undefined
+    if (t === 'z2' || t === 'long') {
+      if (x.libelle === 'Z2') return t === 'long' && etapes.some((e) => EFFORTS.has(e.libelle) || e.repetition?.etapes.some((y) => EFFORTS.has(y.libelle))) ? 'Z2 du reste' : 'Z2'
+      if (sprint) return /repères/.test(titre) ? `${temps(x.dureeSec)} à fond` : 'Sprints'
+      if (effort) return /repères/.test(titre) ? `${temps(x.dureeSec)} à fond` : 'Bloc {n}'
+      return undefined
+    }
+    if (t === 'test') return effort && x.dureeSec >= 180 ? `${temps(x.dureeSec)} à fond` : undefined
+    // Ouverture : les accélérations et les sprints de la veille de course, watts tenus
+    if (t === 'ouv') return sprint ? 'Sprints' : effort ? 'Accélérations' : undefined
+    if (t !== 'dur') return undefined
+    if (sprint) return 'Série {s}'
+    if (!effort) return undefined
+    if (x.dureeSec < 60) return dansBoucle ? 'Série {s}' : undefined
+    if (/Lactate/.test(titre) || effortsBoucle > 1) return `Série {n} · ${temps(x.dureeSec)}`
+    if (/VO2/.test(titre)) return 'Effort {n}'
+    return 'Bloc {n}'
+  }
+  // À fond (sprints, repères, test) : pas de plage, ce sont les watts tenus
+  const poser = <T extends SousEtape>(x: T, dansBoucle: boolean, effortsBoucle: number): T => {
+    const n = nom(x, dansBoucle, effortsBoucle)
+    if (!n) return x
+    const sansPlage = n === 'Sprints' || n === 'Accélérations' || n.endsWith('à fond') || (n === 'Série {s}' && x.w === undefined)
+    const { wMin: _a, wMax: _b, ...reste } = x
+    return { ...(sansPlage ? reste : x), controle: n } as T
+  }
+  return etapes.map((e) => {
+    if (!e.repetition) return poser(e, false, 0)
+    const efforts = e.repetition.etapes.filter((x) => EFFORTS.has(x.libelle) && x.dureeSec >= 60).length
+    return { ...e, repetition: { ...e.repetition, etapes: e.repetition.etapes.map((x) => poser(x, true, efforts)) } }
+  })
+}
+
+/** Type de journée d'une séance déjà écrite (pour nommer les blocs des séances faites avant le 3/12/2026). */
+export function typeDeLaPrevue(p: SeancePrevue): TypeJourFixe {
+  const v = p.velo
+  if (v?.famille === 'test') return 'test'
+  if (v?.formatId === 'sv1-dedie') return 'sv1'
+  if (v?.formatId === 'ouverture') return 'ouv'
+  if (p.longue) return 'long'
+  if (p.intensite === 'haute') return 'dur'
+  return 'z2'
 }
 
 function etapesAPlat(j: JourFixe, cpRef: number, cpW: number): Etape[] {
@@ -327,7 +384,7 @@ export async function appliquerSaisonFixe() {
   for (const p of await db.prevues.where('date').between(decalerJour(jour, -14), jour, true, true).toArray()) {
     const et = p.velo?.fixe ? p.velo.etapes : undefined
     if (!et?.length) continue
-    const avec = avecPlages(et)
+    const avec = nommerBlocs(avecPlages(et), typeDeLaPrevue(p), p.titre)
     if (JSON.stringify(avec) !== JSON.stringify(et)) await enregistrer(db.prevues, { ...p, velo: { ...p.velo!, etapes: avec } })
   }
   for (const p of voulues) {

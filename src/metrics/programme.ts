@@ -142,6 +142,8 @@ export interface Etape {
   wMax?: number
   /** Repère de cadence en tr/min (« 85-95 »), pas une consigne ; absent : cadence libre */
   cadence?: string
+  /** Nom de la ligne du contrôle bloc par bloc (saison fixe, 3/12/2026) : voir `controlerSeance` */
+  controle?: string
   /**
    * Série répétée : `fois` × (sous-étapes), envoyée telle quelle à Zwift / Garmin et dessinée répétition par répétition.
    * `derniere` : nombre de sous-étapes gardées dans la dernière répétition (ex. 1 : pas de récup avant la suite).
@@ -157,6 +159,7 @@ export interface SousEtape {
   wMin?: number
   wMax?: number
   cadence?: string
+  controle?: string
 }
 
 /** Étapes à plat, répétitions déroulées (pour le profil et l'envoi). */

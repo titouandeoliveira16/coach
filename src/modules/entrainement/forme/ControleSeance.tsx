@@ -1,5 +1,5 @@
 import { Aide } from '../../../core/ui/Aide'
-import { ArrowDown, ArrowUp, CircleCheck } from 'lucide-react'
+import { ArrowDown, ArrowUp, CircleCheck, Zap } from 'lucide-react'
 import { bilanControle, type Controle } from '../../../metrics/controle'
 import { AIDES } from '../aides'
 import type { Seance } from '../types'
@@ -19,9 +19,9 @@ export function ControleSeance({ s, famille }: { s: Seance & { controle: Control
       <ul className="mt-1.5 space-y-1">
         {c.lignes.map((l, i) => (
           <li key={i} className="flex items-center justify-between gap-2">
-            <span className="text-texte-2">{SYMBOLE[l.verdict]} {l.libelle}</span>
+            <span className="text-texte-2">{l.aFond ? <Zap className="inline h-4 w-4 align-[-3px] text-texte-3" strokeWidth={2} /> : SYMBOLE[l.verdict]} {l.libelle}</span>
             <span className="shrink-0 tabular-nums">
-              <b>{l.w} W</b> <span className="text-texte-3">({l.wMin}-{l.wMax})</span>
+              <b>{l.w} W</b> {l.aFond ? <span className="text-texte-3">tenus</span> : <span className="text-texte-3">({l.wMin}-{l.wMax})</span>}
               {l.fc && <span className="text-texte-3"> · {l.fc} bpm</span>}
             </span>
           </li>

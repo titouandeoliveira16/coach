@@ -220,7 +220,8 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
  * pour les séances des 14 derniers jours qui en ont un. Une seule fois par version.
  */
 // 4 (24/11/2026) : tours de la montre recalés sur le fichier (un tour de récupération pris pour un bloc)
-const VERSION_CONTROLE = 4
+// 5 (3/12/2026) : saison fixe, seulement les blocs importants (tableau validé par Titouan)
+const VERSION_CONTROLE = 5
 /**
  * Séances prévues faites sans contrôle bloc par bloc (23/11/2026 : fichier de watts pas encore prêt sur Intervals à
  * l'import, la séance restait sans watts ni pouls par bloc) : fichier redemandé sur 14 jours, au plus une fois par heure, à

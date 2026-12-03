@@ -18,6 +18,8 @@ export interface LigneControle {
   fc?: number
   /** Ancien ressenti par bloc (plus demandé : un seul RPE par séance) */
   rpe?: number
+  /** Effort à fond (sprint, repère, test) : les watts tenus, sans plage ni verdict */
+  aFond?: boolean
 }
 export interface Controle {
   lignes: LigneControle[]
@@ -186,7 +188,9 @@ export function controlerSeance(o: {
   fcSv1?: number
 }): Controle | undefined {
   const { etapes, famille, w1Hz, fc1Hz, cpW } = o
-  if (famille === 'test' || (!w1Hz.length && !o.tours?.length)) return undefined
+  // Séance aux blocs nommés (saison fixe) : le test CP aussi a ses lignes (watts tenus)
+  const nommee = etapes.some((e) => e.controle || e.repetition?.etapes.some((x) => x.controle))
+  if ((famille === 'test' && !nommee) || (!w1Hz.length && !o.tours?.length)) return undefined
   const plat = deplier(etapes).filter((e) => e.dureeSec > 0)
   // Arrêts (pause, roue libre prolongée) : jamais comptés à 0 W dans un bloc
   const arretBrut = secondesArret(w1Hz)
@@ -264,10 +268,51 @@ export function controlerSeance(o: {
   }
 
   const lignes: LigneControle[] = []
+  if (nommee) {
+    // Blocs nommés (3/12/2026, tableau validé par Titouan) : seulement les blocs importants. « {n} » : une ligne par
+    // répétition (1er seuil 1, 2, 3) ; « {s} » : une ligne par série (moyenne de ses 30″) ; sans repère : une seule ligne
+    // pour tous les blocs du même nom (« Z2 du reste »). Sans plage : effort à fond, on donne les watts tenus.
+    const groupes = new Map<string, { idx: number[]; ref: { wMin?: number; wMax?: number }[] }>()
+    const compteurs = new Map<string, number>()
+    const numero = (base: string) => { const n = (compteurs.get(base) ?? 0) + 1; compteurs.set(base, n); return n }
+    const ajouter = (nom: string, i: number, x: { wMin?: number; wMax?: number }) => {
+      const g = groupes.get(nom) ?? { idx: [], ref: [] }
+      g.idx.push(i)
+      g.ref.push(x)
+      groupes.set(nom, g)
+    }
+    let i = 0
+    for (const e of etapes) {
+      if (e.dureeSec <= 0) continue
+      if (!e.repetition) {
+        if (e.controle) ajouter(e.controle.includes('{') ? e.controle.replace(/\{[ns]\}/, String(numero(e.controle))) : e.controle, i, e)
+        i++
+        continue
+      }
+      const { fois, etapes: sous, derniere = sous.length } = e.repetition
+      const series = new Map(sous.filter((x) => x.controle?.includes('{s}')).map((x) => [x.controle!, numero(x.controle!)]))
+      for (let r = 0; r < fois; r++)
+        for (let j = 0; j < sous.length; j++) {
+          if (r === fois - 1 && j >= derniere) break
+          const x = sous[j]
+          if (x.controle) ajouter(x.controle.includes('{n}') ? x.controle.replace('{n}', String(numero(x.controle))) : x.controle.includes('{s}') ? x.controle.replace('{s}', String(series.get(x.controle))) : x.controle, i, x)
+          i++
+        }
+    }
+    // La Z2 en dernier : d'abord les blocs importants
+    for (const [nom, g] of [...groupes].sort(([a], [b]) => Number(a.startsWith('Z2')) - Number(b.startsWith('Z2')))) {
+      const m = groupe(g.idx)
+      if (!m) continue
+      const mins = g.ref.map((x) => x.wMin).filter((x): x is number => x !== undefined)
+      const maxs = g.ref.map((x) => x.wMax).filter((x): x is number => x !== undefined)
+      if (mins.length && maxs.length) lignes.push(ligne(nom, m.w, Math.min(...mins), Math.max(...maxs), m.fc, nom.startsWith('Z2') ? undefined : plafonnee))
+      else lignes.push({ libelle: nom, w: Math.round(m.w), wMin: 0, wMax: 0, verdict: 'ok', tenu: true, aFond: true, ...(m.fc ? { fc: m.fc } : {}) })
+    }
+  }
   let idx = 0
   let serie = 0
   let bloc = 0
-  for (const e of etapes) {
+  for (const e of nommee ? [] : etapes) {
     if (e.dureeSec <= 0) continue
     if (e.repetition) {
       const sous = e.repetition.etapes
@@ -343,12 +388,14 @@ export const controleTenu = (c: Controle) => c.lignes.every((l) => l.tenu) && (c
 
 /** Bilan en une phrase, avec le ressenti des blocs s'il est saisi. */
 export function bilanControle(c: Controle, famille: string) {
-  const n = c.lignes.length
-  const ok = c.lignes.filter((l) => l.verdict === 'ok').length
-  const bas = c.lignes.filter((l) => l.verdict === 'bas').length
-  const haut = c.lignes.filter((l) => l.verdict === 'haut')
+  const avecPlage = c.lignes.filter((l) => !l.aFond)
+  const n = avecPlage.length
+  const ok = avecPlage.filter((l) => l.verdict === 'ok').length
+  const bas = avecPlage.filter((l) => l.verdict === 'bas').length
+  const haut = avecPlage.filter((l) => l.verdict === 'haut')
   const phrases: string[] = []
-  if (bas === 0 && haut.length === 0) phrases.push(`${ok}/${n} dans la plage : le bon travail a été fait.`)
+  if (!n) phrases.push('Watts tenus sur tes efforts à fond.')
+  else if (bas === 0 && haut.length === 0) phrases.push(`${ok}/${n} dans la plage : le bon travail a été fait.`)
   else {
     phrases.push(`${ok}/${n} dans la plage.`)
     if (bas) phrases.push(`${bas} en dessous : moins de travail que prévu, l'effet visé est plus faible.`)
