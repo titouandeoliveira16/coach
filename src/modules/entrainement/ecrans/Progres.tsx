@@ -40,6 +40,10 @@ export function Progres() {
   if (!t || fixe === undefined) return null
   // Saison fixe : les tests viennent de la saison écrite à la main (on ne les ajoute plus ici)
   const testsPrevus = fixe ? fixe.semaines.flatMap((s) => s.jours.map((j, k) => (j.t === 'test' ? decalerJour(s.lundi, k) : ''))).filter((d) => d && d >= aujourdhui()) : t.testsPrevus
+  // Petits tests (4/12/2026, demande de Titouan) : les repères à fond 10″, 30″, 1′ de la saison fixe, dans la même liste
+  const reperes = fixe ? fixe.semaines.flatMap((s) => s.jours.map((j, k) => (/repères à fond/.test(j.titre) ? decalerJour(s.lundi, k) : ''))).filter((d) => d && d >= aujourdhui()) : []
+  const listeTests = [...testsPrevus.map((d) => ({ d, quoi: '3′ + 12′', cp: true })), ...reperes.map((d) => ({ d, quoi: '10″ · 30″ · 1′ à fond', cp: false }))]
+    .sort((a, b) => a.d.localeCompare(b.d))
   const pct = (a?: number, b?: number) => (a !== undefined && b ? ((a - b) / b) * 100 : undefined)
   const prog = programmeDe(r.programme)
   const premierTest = t.tests[0]
@@ -60,17 +64,17 @@ export function Progres() {
           <p className="text-[13px] font-semibold text-texte-2">Prochain test</p>
           <p className="chiffre mt-0.5 text-2xl">{prochain ? depuisJour(prochain).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '–'}</p>
           <p className="text-xs text-texte-3">{prochain ? "3′ + 12′" : 'aucun prévu'}</p>
-          <p className="text-xs font-semibold text-accent">{testsPrevus.length ? `${testsPrevus.length} test${testsPrevus.length > 1 ? 's' : ''} prévu${testsPrevus.length > 1 ? 's' : ''} ${testsOuverts ? '▴' : '›'}` : fixe ? 'les courses servent de test' : 'Ajouter un test ›'}</p>
+          <p className="text-xs font-semibold text-accent">{listeTests.length ? `${listeTests.length} test${listeTests.length > 1 ? 's' : ''} prévu${listeTests.length > 1 ? 's' : ''} ${testsOuverts ? '▴' : '›'}` : fixe ? 'les courses servent de test' : 'Ajouter un test ›'}</p>
         </button>
       </div>
       {testsOuverts && (
         <Carte titre="Mes prochains tests" className="border-accent!">
           <p className="text-sm text-texte-2">Chaque test recale tes zones et les watts de tes séances à venir.</p>
-          {testsPrevus.map((d) => (
+          {listeTests.map(({ d, quoi, cp }) => (
             <div key={d} className="flex items-center justify-between py-1 text-sm">
               <span>
-                <span className="inline-block first-letter:uppercase">{depuisJour(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-                <span className="text-texte-3"> · 3′ + 12′</span>
+                <span className={`inline-block first-letter:uppercase ${cp ? '' : 'text-texte-2'}`}>{depuisJour(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+                <span className="text-texte-3"> · {quoi}</span>
               </span>
               {!fixe && <button type="button" className="min-h-11 px-2 text-texte-3" aria-label="Retirer ce test"
                 onClick={() => modifier({ programme: { ...prog, testsCp: prog.testsCp.filter((x) => x !== d), testsCourts: (prog.testsCourts ?? []).filter((x) => x !== d) } })}>×</button>}
@@ -85,6 +89,7 @@ export function Progres() {
                 setDateTest('')
               }}>OK</button>
           </div>}
+          {reperes.length > 0 && <p className="mt-1 text-xs text-texte-3">Petits tests (10″, 30″, 1′ à fond) : au milieu d'une Z2, sans préparation spéciale. Leurs watts s'affichent dans la séance et dans ta courbe de puissance.</p>}
           <p className="mt-2 text-xs text-texte-3">Deux tests par prépa (début, puis avant la phase proche de ta course), frais, après une semaine allégée. En saison, tes courses servent de test. Durée : {dureeTest()} (3′ à fond, 30′ très facile, 12′ à fond). Résultat à saisir dans <Link to="/entrainement/reglages" className="text-accent">Réglages → Vélo</Link>.</p>
         </Carte>
       )}
