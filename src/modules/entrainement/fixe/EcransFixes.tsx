@@ -146,6 +146,9 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
 }
 
 /** Nom d'un bloc : spécifique et affûtage prennent le nom de la course qui les suit (« Spécifique Flèche », « Affûtage 3 Ballons »). */
+/** « COURSE A · FLÈCHE BISONTINE » → « Flèche Bisontine » */
+const nomCourse = (titre: string) => titre.replace(/^COURSE( A)? · /i, '').toLowerCase().split(' ').map((m) => m.charAt(0).toUpperCase() + m.slice(1)).join(' ')
+
 export function nomBloc(saison: SaisonFixe, i: number) {
   const s = saison.semaines[i]
   const base = (BLOCS_FIXES[s.bloc] ?? s.bloc).replace(' course', '')
@@ -153,7 +156,7 @@ export function nomBloc(saison: SaisonFixe, i: number) {
   for (const w of saison.semaines.slice(i)) {
     const c = w.jours.find((j) => j.t === 'course')
     if (!c) continue
-    const mots = c.titre.replace(/^COURSE( A)? · /i, '').toLowerCase().split(' ').map((m) => m.charAt(0).toUpperCase() + m.slice(1))
+    const mots = nomCourse(c.titre).split(' ')
     return `${base} ${/^\d/.test(mots[0]) ? mots.slice(0, 2).join(' ') : mots[0]}`
   }
   return base
@@ -167,7 +170,7 @@ const COURT_BLOCS: Record<string, string> = { base: '1er seuil', tire: 'Tiré', 
 /** Ouvre la Semaine sur un lundi donné (depuis la Saison) */
 export const EVT_SEMAINE = 'cycle-aller-semaine'
 
-/** Saison (maquette B validée le 3/12/2026) : frise des blocs jusqu'aux courses, histogramme, détail de la semaine touchée. */
+/** Saison : prochaine course et blocs jusqu'à elle (C4·2, 4/12/2026), histogramme, détail de la semaine touchée. */
 export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
   const [r] = useReglagesEntrainement()
   const navigate = useNavigate()
@@ -183,12 +186,17 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
   const courses = S.flatMap((s, i) => s.jours.filter((j) => j.t === 'course').map((j) => ({ i, nom: nomBloc(saison, i).replace(/^(Affûtage|Spécifique) /, ''), date: s.lundi, titre: j.titre })))
   const sel = S[choisie]
   const blocSel = blocs.find((x) => choisie >= x.de && choisie <= x.a)
-  // Sous le graphique (rapport du 3/12/2026) : où tu en es, la prochaine course, les kJ de la saison
-  const debutSaison = S[0].lundi, finSaison = decalerJour(S[S.length - 1].lundi, 6)
-  const kjSaison = useLiveQuery(async () => (await db.seances.where('date').between(debutSaison, finSaison, true, true).toArray()).filter((x) => x.sport === 'velo').reduce((t, x) => t + (x.kj ?? 0), 0), [debutSaison, finSaison])
+  // En tête (C4·2 validée le 4/12/2026) : la prochaine course, le compte à rebours, la barre des blocs jusqu'à elle
   const auj = aujourdhui()
-  const prochaine = courses.map((c) => ({ ...c, jour: decalerJour(S[c.i].lundi, S[c.i].jours.findIndex((j) => j.t === 'course')) })).find((c) => c.jour >= auj)
+  const avecJour = courses.map((c) => ({ ...c, nom: nomCourse(c.titre), jour: decalerJour(S[c.i].lundi, S[c.i].jours.findIndex((j) => j.t === 'course')) }))
+  const iProchaine = avecJour.findIndex((c) => c.jour >= auj)
+  const prochaine = avecJour[iProchaine]
+  const suivante = iProchaine >= 0 ? avecJour[iProchaine + 1] : undefined
   const dans = prochaine ? Math.round((Date.parse(`${prochaine.jour}T12:00:00`) - Date.parse(`${auj}T12:00:00`)) / 86_400_000) : 0
+  const fin = prochaine?.i ?? S.length - 1
+  const segments = blocs.filter((x) => x.de <= fin).map((x) => ({ ...x, a: Math.min(x.a, fin) }))
+  const enCours = blocs.find((x) => actuelle >= x.de && actuelle <= x.a)
+  const longue = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
   const ouvrirSemaine = () => { window.dispatchEvent(new CustomEvent(EVT_SEMAINE, { detail: sel.lundi })); navigate('/entrainement/semaine') }
   return (
     <div className="space-y-2.5">
@@ -197,23 +205,40 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
           <p className="text-[15px] font-semibold text-texte-2">Ta saison</p>
           <Aide titre="Saison fixe" texte={AIDES.saisonFixe} />
         </div>
-        <div className="mt-2 flex h-11 gap-0.5">
-          {blocs.map((x, n) => {
+        {prochaine && (
+          <div className="mt-1.5 flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[13px] text-texte-3">Prochaine course</p>
+              <p className="truncate text-[17px] font-bold">🏁 {prochaine.nom}</p>
+            </div>
+            <div className="shrink-0 text-right">
+              <b className="block text-[26px] leading-tight font-extrabold tabular-nums">{dans < 21 ? `${dans} j` : `${Math.round(dans / 7)} sem.`}</b>
+              <span className="text-[13px] text-texte-3">{longue(prochaine.jour)}</span>
+            </div>
+          </div>
+        )}
+        <div className="mt-3 flex h-10 gap-0.5">
+          {segments.map((x, n) => {
+            const nb = x.a - x.de + 1
             const dedans = actuelle >= x.de && actuelle <= x.a
             return (
-              <button key={n} type="button" onClick={() => setChoisie(x.de)} aria-label={`${nomBloc(saison, x.de)}, ${x.a - x.de + 1} semaines`}
-                className="grid min-w-0 place-items-center overflow-hidden rounded-md text-xs font-extrabold text-black"
-                style={{ flex: x.a - x.de + 1, background: COULEURS_BLOCS[x.bloc] ?? 'var(--color-z1)', outline: dedans ? '2px solid var(--color-texte)' : undefined, outlineOffset: 1 }}>
+              <button key={n} type="button" onClick={() => setChoisie(x.de)} aria-label={`${nomBloc(saison, x.de)}, ${nb} semaines`}
+                className="relative grid min-w-0 place-items-center overflow-hidden rounded-[7px] text-xs font-extrabold whitespace-nowrap text-black"
+                style={{ flex: nb, background: COULEURS_BLOCS[x.bloc] ?? 'var(--color-z1)', opacity: actuelle >= 0 && x.a < actuelle ? 0.4 : 1 }}>
                 {/* Le nom seulement s'il a la place (rapport du 3/12/2026 : « SpéAff » collés) */}
-                {((x.a - x.de + 1) / S.length) * 320 >= (COURT_BLOCS[x.bloc] ?? '').length * 7.5 + 10 ? COURT_BLOCS[x.bloc] ?? '' : ''}
+                {(nb / (fin + 1)) * 320 >= (COURT_BLOCS[x.bloc] ?? '').length * 6.5 + 6 ? COURT_BLOCS[x.bloc] ?? '' : ''}
+                {dedans && <span className="absolute inset-y-0 w-[3px] -translate-x-1/2 rounded-sm bg-white" style={{ left: `${((actuelle - x.de + 0.5) / nb) * 100}%` }} />}
               </button>
             )
           })}
         </div>
-        <div className="relative mt-1.5 h-5 text-xs text-texte-3">
-          <span className="absolute left-0">{court(S[0].lundi)}</span>
-          {courses.map((c) => <span key={c.i} className="absolute -translate-x-full whitespace-nowrap" style={{ left: `${((c.i + 1) / S.length) * 100}%` }}>🏁 {c.nom}</span>)}
-        </div>
+        {enCours && (
+          <p className="mt-2.5 flex items-baseline justify-between gap-2 text-sm">
+            <span className="min-w-0 truncate">En cours : <b style={{ color: COULEURS_BLOCS[enCours.bloc] ?? 'var(--color-z1)' }}>{nomBloc(saison, actuelle)}</b></span>
+            <span className="shrink-0 text-[13px] text-texte-3">semaine {actuelle - enCours.de + 1} sur {enCours.a - enCours.de + 1}</span>
+          </p>
+        )}
+        {suivante && <p className="mt-2.5 border-t border-bordure pt-2 text-[13px] text-texte-3">Puis : 🏁 {suivante.nom} le {longue(suivante.jour)}</p>}
       </Carte>
       <Carte>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[13px] text-texte-2">
@@ -255,11 +280,6 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
           </button>
         )}
       </Carte>
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-xl bg-surface px-2 py-2.5"><b className="block text-lg">{actuelle >= 0 ? `S${actuelle + 1}` : '–'}</b><span className="text-xs text-texte-2">sur {S.length} semaines</span></div>
-        <div className="rounded-xl bg-surface px-2 py-2.5"><b className="block truncate text-lg">{prochaine ? (dans < 21 ? `${dans} j` : `${Math.round(dans / 7)} sem.`) : '–'}</b><span className="block truncate text-xs text-texte-2">{prochaine ? `avant ${prochaine.nom}` : 'pas de course'}</span></div>
-        <div className="rounded-xl bg-surface px-2 py-2.5"><b className="block text-lg">{formatNombre(Math.round((kjSaison ?? 0) / 1000))}k</b><span className="text-xs text-texte-2">sur {formatNombre(Math.round(S.reduce((t, s) => t + (s.kj ?? 0), 0) * k / 1000))}k kJ</span></div>
-      </div>
     </div>
   )
 }
