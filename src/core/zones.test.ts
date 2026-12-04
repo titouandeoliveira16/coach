@@ -20,3 +20,12 @@ it('couleur selon tes zones : le 1er seuil en haut de la Z2 reste bleu (19/11/20
   // Sans zones : bornes en % de la CP
   expect(couleurW(170, 235)).toBe(COULEURS_ZONES[2])
 })
+
+it('après un test, la limite Z2 / Z3 (1er seuil) garde sa part de la CP (4/12/2026)', () => {
+  const avant = zonesDepuisCp(200).map((z, i) => (i === 1 ? { ...z, wMax: 150 } : i === 2 ? { ...z, wMin: 151 } : z))
+  const z = zonesDepuisCp(220, avant, 200)
+  expect([z[1].wMax, z[2].wMin]).toEqual([165, 166])
+  expect([z[0].wMax, z[2].wMax, z[3].wMax]).toEqual([121, 198, 220])
+  // Sans l'ancienne CP : 70 % comme avant
+  expect(zonesDepuisCp(220, avant)[1].wMax).toBe(154)
+})

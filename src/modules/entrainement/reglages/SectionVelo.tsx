@@ -46,7 +46,7 @@ export function SectionVelo() {
       </div>
       {cpOuvert && (
         <div className="mt-2">
-          <ChampNombre libelle="CP" unite="W" decimales={0} min={80} max={600} valeur={reglages.cpW} onValider={async (v) => { await modifier({ cpW: v }); if (fixe) await appliquerSaisonFixe() }} />
+          <ChampNombre libelle="CP" unite="W" decimales={0} min={80} max={600} valeur={reglages.cpW} onValider={async (v) => { if (v === undefined) return; await modifier({ cpW: v, zonesVelo: zonesDepuisCp(v, reglages.zonesVelo, reglages.cpW) }); if (fixe) await appliquerSaisonFixe() }} />
           <p className="text-xs text-texte-3">Elle se met à jour toute seule après chaque test CP.</p>
           <button type="button" onClick={() => setCalculateur(!calculateur)} className="mt-1 w-full py-2 text-left text-sm font-semibold text-accent">
             {calculateur ? '× Fermer le calculateur' : '+ Calculer depuis mon test'}
@@ -57,7 +57,7 @@ export function SectionVelo() {
               onRefaire={() => { setCalculateur(false); setMessage('D’accord : ta CP ne change pas. Refais le test frais (après un jour facile), à fond sur chaque effort.') }}
               onUtiliser={async (cpW, wPrimeKj, wPrimeComplet) => {
                 // Zones de puissance recalculées en % de la nouvelle CP ; les bornes de FC restent
-                const zonesVelo = zonesDepuisCp(cpW, reglages.zonesVelo)
+                const zonesVelo = zonesDepuisCp(cpW, reglages.zonesVelo, reglages.cpW)
                 const poidsKg = await poidsAu(aujourdhui())
                 await modifier({ cpW, wPrimeKj, wPrimeComplet, zonesVelo, tests: [...reglages.tests, { date: aujourdhui(), type: 'cp', valeur: cpW, poidsKg }] })
                 setCalculateur(false)

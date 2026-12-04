@@ -43,14 +43,27 @@ export const ZONES_PCT_CP: { nom: string; min: number; max?: number }[] = [
   { nom: 'Z4', min: 91, max: 100 }, { nom: 'Z5', min: 101, max: 120 }, { nom: 'Z6', min: 121 },
 ]
 
-/** Zones de puissance d'une CP ; les bornes de FC déjà réglées sont gardées zone par zone. */
-export function zonesDepuisCp(cpW: number, anciennes: { fcMin?: number; fcMax?: number }[] = []) {
+/**
+ * Zones de puissance d'une CP ; les bornes de FC déjà réglées sont gardées zone par zone. Avec l'ancienne CP, la limite
+ * Z2 / Z3 (ton 1er seuil) garde la même part de la CP au lieu de retomber à 70 % (4/12/2026 : après un test, elle ne
+ * collait plus aux blocs « 1er seuil » de la saison, recalés eux aussi en part de la CP).
+ */
+export function zonesDepuisCp(cpW: number, anciennes: { wMin?: number; wMax?: number; fcMin?: number; fcMax?: number }[] = [], ancienneCp?: number) {
   // Zones qui se suivent sans trou ni chevauchement : chaque zone commence 1 W au-dessus de la précédente (17/11/2026)
-  return ZONES_PCT_CP.map((z, i) => ({
+  const zones = ZONES_PCT_CP.map((z, i) => ({
     nom: z.nom,
     wMin: i === 0 ? 0 : Math.round((cpW * (ZONES_PCT_CP[i - 1].max ?? z.min)) / 100) + 1,
     ...(z.max !== undefined ? { wMax: Math.round((cpW * z.max) / 100) } : {}),
     ...(anciennes[i]?.fcMin !== undefined ? { fcMin: anciennes[i].fcMin } : {}),
     ...(anciennes[i]?.fcMax !== undefined && z.max !== undefined ? { fcMax: anciennes[i].fcMax } : {}),
   }))
+  const seuil = anciennes[1]?.wMax
+  if (seuil !== undefined && ancienneCp && ancienneCp > 0) {
+    const w = Math.round((seuil * cpW) / ancienneCp)
+    if (w > zones[1].wMin && w + 1 < zones[2].wMax!) {
+      zones[1].wMax = w
+      zones[2].wMin = w + 1
+    }
+  }
+  return zones
 }
