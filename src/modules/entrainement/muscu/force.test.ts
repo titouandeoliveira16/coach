@@ -96,7 +96,7 @@ describe('échauffement et évolution (5/12/2026)', () => {
   const squat = EXOS.salle.find((e) => e.id === 'squat')!
   it('montée en charge sur le 1er exercice, une série d’approche ensuite', () => {
     expect(echauffementDe(squat, 60, true)).toEqual([{ reps: 8, kg: 30 }, { reps: 4, kg: 40 }, { reps: 2, kg: 50 }])
-    expect(echauffementDe(squat, 60, false)).toEqual([{ reps: 5, kg: 35 }])
+    expect(echauffementDe(squat, 60, false)).toEqual([{ reps: 5, kg: 35 }, { reps: 3, kg: 50 }])
     expect(echauffementDe(squat, undefined, true)).toEqual([])
   })
   it('évolution : force estimée de la meilleure série, ou répétitions au poids du corps', () => {

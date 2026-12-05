@@ -187,9 +187,14 @@ export function PageMuscu() {
               </button>
               {ouvertE && (
                 <div className="mt-2">
-                  {e.id !== exos[0]?.id && echauffementDe(e, ch, false).map((x, i) => (
-                    <p key={i} className="mt-1.5 text-[13px] text-texte-2">Série d’approche : <b className="text-texte">{x.reps} × {formatNombre(x.kg, 1)} kg</b>{e.unilateral ? ' par jambe' : ''}, puis repos 1 min</p>
-                  ))}
+                  {e.id !== exos[0]?.id && !!echauffementDe(e, ch, false).length && (
+                    <div className="mt-1.5 text-[13px] text-texte-2">
+                      <p>Pour te préparer, 2 séries d’approche{e.unilateral ? ' par jambe' : ''} (1 min de repos entre) :</p>
+                      <span className="mt-1 flex gap-1.5">
+                        {echauffementDe(e, ch, false).map((x, i) => <span key={i} className="rounded-lg bg-surface-2 px-2 py-1 tabular-nums"><b className="text-texte">{x.reps}</b> × {formatNombre(x.kg, 1)} kg</span>)}
+                      </span>
+                    </div>
+                  )}
                   {!e.sansCharge && !ch && <p className="mt-1 text-xs text-texte-3">1re fois : trouve la charge que tu peux soulever {cible(e)} fois en gardant {s.liste && s.legere && /3-4/.test(s.consigne ?? '') ? '3 ou 4' : '2'} répétitions en réserve.</p>}
                   {seriesE(e).map((i) => (
                     <div key={i}>

@@ -431,14 +431,14 @@ export const dureeForce = (s: SeanceForce) =>
 
 /**
  * Échauffement d'un exercice chargé (5/12/2026, relu le 15/11/2026 : plausible, Ribeiro 2021) : sur le 1er exercice,
- * 8 répétitions à ~50 %, 4 à ~70 %, 2 à ~85 % de la charge de travail ; sur les suivants, une série d'approche de
- * 5 répétitions à ~60 % (les muscles sont déjà chauds : choix d'entraîneur). Charges arrondies au pas de l'exercice.
+ * 8 répétitions à ~50 %, 4 à ~70 %, 2 à ~85 % de la charge de travail ; sur les suivants, 2 séries d'approche
+ * (5 répétitions à ~60 %, 3 à ~80 %) pour préparer le geste (demande de Titouan, choix d'entraîneur). Charges arrondies au pas de l'exercice.
  */
 export function echauffementDe(exo: ExoForce, charge: number | undefined, premier: boolean): { reps: number; kg: number }[] {
   if (exo.sansCharge || !charge) return []
   const pas = exo.pas || 1
   const kg = (x: number) => Math.max(pas, Math.round((charge * x) / pas) * pas)
-  return premier ? [{ reps: 8, kg: kg(0.5) }, { reps: 4, kg: kg(0.7) }, { reps: 2, kg: kg(0.85) }] : [{ reps: 5, kg: kg(0.6) }]
+  return premier ? [{ reps: 8, kg: kg(0.5) }, { reps: 4, kg: kg(0.7) }, { reps: 2, kg: kg(0.85) }] : [{ reps: 5, kg: kg(0.6) }, { reps: 3, kg: kg(0.8) }]
 }
 
 /** Repos entre deux séries (s) : 2 min 30 en lourd, 1 min 30 en léger (consigne « 2-3 min » ; choix d'entraîneur). */
