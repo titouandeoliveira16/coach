@@ -11,6 +11,7 @@ import { evolutionExo, FORCE_DEFAUT, NOMS_PERIODES, type ExoForce, type Reglages
 import { blocsMuscu, valeurFois, type FoisExo } from './suivi'
 import { BilanMuscu, DetailBilan, exoParId, jourCourt, kg, texteReps, texteValeur, titreBilan, useBilansMuscu, useHistoriqueMuscu } from './SuiviMuscu'
 
+const COURTS: Record<string, string> = { squat: 'Squat', bulgare: 'Bulgare', souleve: 'Roumain', souleve1: 'Roumain', mollets: 'Mollets', mollets1: 'Mollets', planche: 'Gainage', presse: 'Presse', curl: 'Leg curl', curlsol: 'Leg curl', stepup: 'Step-up' }
 const COULEURS: Record<string, string> = { apprentissage: 'var(--color-texte-3)', lourd: 'var(--color-muscu)', saison: 'var(--color-z3)', entretien: 'var(--color-z3)' }
 
 /** Barre des blocs de muscu de la saison, curseur sur aujourd'hui. */
@@ -93,6 +94,9 @@ export function MaMuscu() {
   const seances = useLiveQuery(async () => (await db.prevues.filter((p) => p.statut === 'faite' && !!p.muscuFaite?.some((f) => f.reps.length)).toArray()).sort((a, b) => b.date.localeCompare(a.date)))
   const [ouverte, setOuverte] = useState<string>()
   const lignes = h ? [...h].map(([id, fois]) => ({ exo: exoParId(id)!, fois })).filter((l) => l.exo) : []
+  const [exo, setExo] = useState<string>()
+  const [pli, setPli] = useState<'bilans' | 'journal'>()
+  const choisi = lignes.find((l) => l.exo.id === exo) ?? lignes[0]
   return (
     <div className="pt-sur space-y-3 px-3 pb-10">
       <div className="flex items-center gap-2">
@@ -102,28 +106,49 @@ export function MaMuscu() {
       </div>
       <Blocs />
       {!lignes.length && <p className="rounded-2xl bg-surface p-4 text-sm text-texte-2">Pas encore de séance de muscu enregistrée.</p>}
-      {lignes.map(({ exo, fois }) => {
+      {/* Une seule courbe, l'exercice choisi en haut (audit du 5/12/2026, maquette C) */}
+      {choisi && (() => {
+        const { exo, fois } = choisi
         const valeurs = fois.map((f) => valeurFois(f, exo)).filter((v): v is number => v !== undefined)
-        const rec = valeurs.length ? Math.max(...valeurs) : undefined
         const der = fois.at(-1)!
         const depuis = valeurs.length >= 2 ? Math.round(((valeurs.at(-1)! - valeurs[0]) / valeurs[0]) * 100) : undefined
         return (
-          <section key={exo.id} className="rounded-2xl bg-surface p-4">
-            <div className="flex items-baseline justify-between gap-2">
-              <b className="text-[15px]">{exo.nom}</b>
-              {rec !== undefined && <span className="text-[13px] text-texte-2">record {texteValeur(rec, exo)} 🏆</span>}
+          <section className="rounded-2xl bg-surface p-4">
+            <div className="flex flex-wrap gap-1.5">
+              {lignes.map((l) => (
+                <button key={l.exo.id} type="button" onClick={() => setExo(l.exo.id)} className={`rounded-full px-3 py-1.5 text-[13px] font-semibold ${l.exo.id === exo.id ? 'bg-muscu text-encre' : 'bg-surface-2 text-texte-2'}`}>{COURTS[l.exo.id] ?? l.exo.nom}</button>
+              ))}
             </div>
             <Courbe fois={fois} exo={exo} />
-            {valeurs.length >= 2 && <p className="mt-1 text-xs text-texte-3"><span className="text-muscu">━</span> {exo.sansCharge ? 'meilleure série' : 'force estimée'}{!exo.sansCharge && ' · ┅ charge de travail'}</p>}
-            <p className="mt-1 text-[13px] text-texte-2">Dernière : {!exo.sansCharge && `${kg(der.charge)} · `}{texteReps(der.reps, exo.secondes)}</p>
-            {depuis !== undefined && depuis !== 0 && <p className="text-[13px] font-semibold" style={{ color: depuis > 0 ? 'var(--color-bon)' : 'var(--color-attention)' }}>{depuis > 0 ? '+' : ''}{depuis} % depuis le début</p>}
+            {valeurs.length >= 2 ? <p className="mt-1 text-xs text-texte-3"><span className="text-muscu">━</span> {exo.sansCharge ? 'meilleure série' : 'force estimée'}{!exo.sansCharge && ' · ┅ charge de travail'}</p>
+              : <p className="mt-2 text-xs text-texte-3">La courbe apparaît après 2 séances.</p>}
+            <p className="mt-1 flex items-baseline justify-between gap-2 text-[13px] text-texte-2">
+              <span className="min-w-0">Dernière : {!exo.sansCharge && `${kg(der.charge)} · `}{texteReps(der.reps, exo.secondes)}</span>
+              {depuis !== undefined && depuis !== 0 && <b className="shrink-0" style={{ color: depuis > 0 ? 'var(--color-bon)' : 'var(--color-attention)' }}>{depuis > 0 ? '+' : ''}{depuis} %</b>}
+            </p>
           </section>
         )
-      })}
+      })()}
+      {!!lignes.length && (
+        <section className="rounded-2xl bg-surface p-4">
+          <b className="text-[15px]">Tes records</b>
+          <ul className="mt-1 space-y-1 text-[14px]">
+            {lignes.map(({ exo, fois }) => {
+              const valeurs = fois.map((f) => valeurFois(f, exo)).filter((v): v is number => v !== undefined)
+              if (!valeurs.length) return null
+              const rec = Math.max(...valeurs)
+              return <li key={exo.id} className="flex items-baseline justify-between gap-2"><span className="min-w-0 truncate">{exo.nom}</span><span className="shrink-0 text-texte-2">{texteValeur(rec, exo)}{valeurs.at(-1) === rec && valeurs.length > 1 ? ' 🏆' : ''}</span></li>
+            })}
+          </ul>
+          <p className="mt-1.5 text-xs text-texte-3">Force estimée : ce que tu soulèverais une seule fois. 🏆 : record battu à ta dernière séance.</p>
+        </section>
+      )}
       {!!bilans?.length && (
         <section className="rounded-2xl bg-surface p-4">
-          <b className="text-[15px]">Bilans de 6 semaines</b>
-          {[...bilans].reverse().map((b) => (
+          <button type="button" onClick={() => setPli(pli === 'bilans' ? undefined : 'bilans')} className="flex w-full items-baseline justify-between text-left">
+            <b className="text-[15px]">Bilans de 6 semaines</b><span className="text-[13px] text-texte-2">{bilans.length} {pli === 'bilans' ? '▴' : '›'}</span>
+          </button>
+          {pli === 'bilans' && [...bilans].reverse().map((b) => (
             <div key={b.n} className="mt-3">
               <p className="text-[13px] text-texte-2">{titreBilan(b)}</p>
               <DetailBilan b={b} />
@@ -133,8 +158,10 @@ export function MaMuscu() {
       )}
       {!!seances?.length && (
         <section className="rounded-2xl bg-surface p-4">
-          <b className="text-[15px]">Journal</b>
-          <ul className="mt-1 divide-y divide-bordure">
+          <button type="button" onClick={() => setPli(pli === 'journal' ? undefined : 'journal')} className="flex w-full items-baseline justify-between text-left">
+            <b className="text-[15px]">Journal</b><span className="text-[13px] text-texte-2">{seances.length} séance{seances.length > 1 ? 's' : ''} {pli === 'journal' ? '▴' : '›'}</span>
+          </button>
+          {pli === 'journal' && <ul className="mt-1 divide-y divide-bordure">
             {seances.map((p) => {
               // Évolution moyenne de la séance (exercices chargés comparés à leur fois d'avant)
               const evos = p.muscuFaite!.map((f) => { const e = exoParId(f.id); const avant = h?.get(f.id)?.filter((x) => x.date < p.date).at(-1); return e ? evolutionExo(f, avant, e.sansCharge) : undefined }).filter((x): x is number => x !== undefined)
@@ -153,7 +180,7 @@ export function MaMuscu() {
                 </li>
               )
             })}
-          </ul>
+          </ul>}
         </section>
       )}
       <PasHalteres />

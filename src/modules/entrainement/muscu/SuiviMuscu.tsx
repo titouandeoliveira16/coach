@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { aujourdhui, decalerJour } from '../../../core/dates'
 import { db } from '../../../core/db'
@@ -201,17 +201,20 @@ export function FinMuscu({ lignes, date, historique }: { lignes: { f: { id: stri
  * Filmer une série pour revoir ta position (5/12/2026) : la vidéo reste sur ton téléphone. Rien n'est envoyé : tu la
  * revois ici, et tu peux la garder dans Photos (partage du téléphone).
  */
-export function VideoForme() {
+export function VideoForme({ autre }: { autre?: ReactNode }) {
   const [video, setVideo] = useState<File>()
   const url = useMemo(() => (video ? URL.createObjectURL(video) : undefined), [video])
   useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
   const partage = video && typeof navigator.canShare === 'function' && navigator.canShare({ files: [video] })
   return (
     <div className="mt-2">
-      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-[13px] font-semibold text-texte-2">
-        🎥 Filmer une série
-        <input type="file" accept="video/*" capture="environment" className="hidden" onChange={(ev) => setVideo(ev.target.files?.[0])} />
-      </label>
+      <div className="flex gap-2">
+        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-[13px] font-semibold text-texte-2">
+          🎥 Filmer
+          <input type="file" accept="video/*" capture="environment" className="hidden" onChange={(ev) => setVideo(ev.target.files?.[0])} />
+        </label>
+        {autre}
+      </div>
       {url && (
         <div className="mt-2">
           <video src={url} controls playsInline className="max-h-80 w-full rounded-xl bg-black" />
