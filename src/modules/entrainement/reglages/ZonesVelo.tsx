@@ -76,6 +76,12 @@ export function ZonesVelo({ zones, cpW, onModifier }: Props) {
           </tbody>
         </table>
       )}
+      {!edition && zones[1]?.wMax !== undefined && (
+        <p className="mt-2 text-[13px] text-texte-2">
+          1er seuil (SV1 / LT1) : <b className="text-texte">{zones[1].wMax} W</b>, haut de ta Z2
+          {cpW ? <> · 2e seuil (SV2 / LT2) ≈ ta CP : <b className="text-texte">{cpW} W</b>, haut de ta Z4</> : null}
+        </p>
+      )}
     </div>
   )
 }

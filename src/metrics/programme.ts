@@ -1629,7 +1629,7 @@ export function sprintsDeLaPhase(type: TypePhase, discipline: Discipline, n: num
  * de la Z2), puis ajusté par le cœur ; jamais plus de 85 % de la CP. Après un nouveau test, les crans déjà gagnés sont
  * gardés (en part de la CP) : on ne retombe pas au départ.
  */
-export const SV1_DEPART_PCT = 0.75
+export const SV1_DEPART_PCT = 0.75 // = SEUIL1_PCT_CP (core/zones) : zones et blocs partent du même 1er seuil
 export const SV1_MAX_PCT = 0.85
 
 /**

@@ -199,7 +199,7 @@ export interface Seance {
   // Calculés à l'enregistrement (voir metrics/)
   /** Secondes dans chaque zone FC (Z1 à Z5) */
   tempsZones?: number[]
-  /** Secondes par domaine de puissance : sous le 1er seuil (70 % de la CP), de 70 à 100 %, au-dessus de la CP */
+  /** Secondes par domaine de puissance : sous le 1er seuil (SEUIL1_PCT_CP), de là à 100 %, au-dessus de la CP */
   tempsPuissance?: [number, number, number]
   /** Vrai si tempsPuissance est compté sur la puissance lissée sur 30 s (depuis 14.12.0) */
   tpLisse?: boolean

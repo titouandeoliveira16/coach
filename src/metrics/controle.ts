@@ -4,6 +4,7 @@
  * La séance faite est d'abord recalée dans le temps sur la séance prévue (décalage de départ).
  */
 import { deplier, type Etape, type SeanceVelo } from './programme'
+import { SEUIL1_PCT_CP } from '../core/zones'
 
 export type Verdict = 'ok' | 'bas' | 'haut'
 export interface LigneControle {
@@ -369,7 +370,7 @@ export function controlerSeance(o: {
   if ((famille === 'z2' || famille === 'z2-long') && w1Hz.length) {
     if (k !== undefined) off = (o.tours!.slice(0, k).reduce((a, t) => a + t.dureeSec, 0))
     const z2 = plat.filter((e) => e.libelle.startsWith('Z2'))
-    const limite = o.sv1W ?? Math.max(0.7 * cpW, ...z2.map((e) => e.wMax ?? 0))
+    const limite = o.sv1W ?? Math.max(SEUIL1_PCT_CP * cpW, ...z2.map((e) => e.wMax ?? 0))
     auDessusSeuil1 = 0
     for (const e of z2) {
       const w = fenetre(e.debutSec, e.dureeSec, W)

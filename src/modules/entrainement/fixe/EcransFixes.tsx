@@ -17,7 +17,7 @@ import type { SeancePrevue } from '../types'
 import { EnvoiSemaine } from '../plan/EnvoiSemaine'
 
 export const BLOCS_FIXES: Record<string, string> = {
-  base: '1er seuil', tire: '2e seuil tiré', pousse: '2e seuil poussé', vo2: 'VO2max', spe: 'Spécifique course', spe2: 'Spécifique course',
+  base: '1er seuil (SV1)', tire: '2e seuil tiré (SV2)', pousse: '2e seuil poussé (SV2)', vo2: 'VO2max', spe: 'Spécifique course', spe2: 'Spécifique course',
   aff: 'Affûtage', recup: 'Récupération',
 }
 const TYPES: Record<string, string> = { allegee: 'Allégée', affutage: 'Affûtage', course: 'Course', recuperation: 'Récup' }

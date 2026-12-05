@@ -1,11 +1,15 @@
 /**
  * Couleurs des zones de puissance, comme sur Zwift : gris (récup), bleu (endurance), vert (tempo),
  * jaune (seuil), orange (VO2max), rouge (anaérobie), violet (à fond).
- * Bornes en % de la CP : < 55 · 56-70 · 71-90 · 91-100 · 101-120 · > 120 (la CP sépare l'effort stable de l'effort
+ * Bornes en % de la CP : < 55 · 56-75 · 76-90 · 91-100 · 101-120 · > 120 (la CP sépare l'effort stable de l'effort
  * qui épuise : Jones 2019, Poole 2016 ; relecture du 2/11).
  */
-/** 1er seuil (limite facile / soutenu) estimé en fraction de la CP, tant qu'il n'est pas mesuré (Galán-Rioja 2020). */
-export const SEUIL1_PCT_CP = 0.7
+/**
+ * 1er seuil (SV1 / LT1, limite facile / soutenu) estimé en fraction de la CP tant qu'il n'est pas mesuré : 75 %, le même
+ * point de départ que les blocs « 1er seuil » du programme (5/12/2026 : les zones partaient de 70 %, les blocs de 75 %,
+ * et s'affichaient en Z3). Il varie beaucoup d'une personne à l'autre (Galán-Rioja 2020, Meixner 2025) : choix d'entraîneur.
+ */
+export const SEUIL1_PCT_CP = 0.75
 
 /** Couleurs des zones Z1 à Z6 (DESIGN.md) */
 export const COULEURS_ZONES = ['#7c7b74', '#3b9eff', '#46a758', '#ffc53d', '#f76b15', '#e5484d'] as const
@@ -25,7 +29,7 @@ export function couleurW(w: number, cpW: number, zones?: { wMax?: number }[]) {
 
 export function couleurPctCP(pct: number | undefined) {
   if (pct === undefined) return COULEUR_A_FOND
-  return COULEURS_ZONES[[55.5, 70.5, 90.5, 100.5, 120.5].filter((s) => pct >= s).length]
+  return COULEURS_ZONES[[55.5, SEUIL1_PCT_CP * 100 + 0.5, 90.5, 100.5, 120.5].filter((s) => pct >= s).length]
 }
 
 /** Course à pied, en % de la VMA. */
@@ -35,17 +39,17 @@ export function couleurPctVMA(pct: number) {
 
 /**
  * Zones de puissance en % de la CP, ancrées sur les domaines physiologiques (relecture du 2/11) :
- * modéré (Z1-Z2, sous ~70 % : 1er seuil ventilatoire ≈ 30 % sous la CP, méta-analyse de Galán-Rioja 2020),
+ * modéré (Z1-Z2, sous le 1er seuil, estimé à 75 % : voir SEUIL1_PCT_CP),
  * lourd (Z3-Z4, jusqu'à la CP), sévère (Z5-Z6, au-dessus : la réserve W′ se vide).
  */
 export const ZONES_PCT_CP: { nom: string; min: number; max?: number }[] = [
-  { nom: 'Z1', min: 0, max: 55 }, { nom: 'Z2', min: 56, max: 70 }, { nom: 'Z3', min: 71, max: 90 },
+  { nom: 'Z1', min: 0, max: 55 }, { nom: 'Z2', min: 56, max: SEUIL1_PCT_CP * 100 }, { nom: 'Z3', min: SEUIL1_PCT_CP * 100 + 1, max: 90 },
   { nom: 'Z4', min: 91, max: 100 }, { nom: 'Z5', min: 101, max: 120 }, { nom: 'Z6', min: 121 },
 ]
 
 /**
  * Zones de puissance d'une CP ; les bornes de FC déjà réglées sont gardées zone par zone. Avec l'ancienne CP, la limite
- * Z2 / Z3 (ton 1er seuil) garde la même part de la CP au lieu de retomber à 70 % (4/12/2026 : après un test, elle ne
+ * Z2 / Z3 (ton 1er seuil) garde la même part de la CP au lieu de retomber à l'estimation de départ (4/12/2026 : après un test, elle ne
  * collait plus aux blocs « 1er seuil » de la saison, recalés eux aussi en part de la CP).
  */
 export function zonesDepuisCp(cpW: number, anciennes: { wMin?: number; wMax?: number; fcMin?: number; fcMax?: number }[] = [], ancienneCp?: number) {
