@@ -1,19 +1,20 @@
 import { useNavigate } from 'react-router-dom'
 import { db } from '../../../core/db'
+import { formatNombre } from '../../../core/format'
 import { useReglage } from '../../../core/reglages'
 import { enregistrer } from '../../../core/stockage'
 import type { SeancePrevue } from '../types'
 import { chargeProposee, dureeForce, exosDe, FORCE_DEFAUT, repsDe, semainesApprentissage, seriesDe, type ReglagesForce } from './force'
 import { Picto } from './Picto'
 
-const COURTS: Record<string, string> = { squat: 'Squat', presse: 'Presse', souleve: 'Soulevé', curl: 'Leg curl', mollets: 'Mollets', bulgare: 'Bulgare', stepup: 'Step-up', souleve1: 'Soulevé', curlsol: 'Leg curl', mollets1: 'Mollets' }
+const COURTS: Record<string, string> = { squat: 'Squat', presse: 'Presse', souleve: 'Soulevé', curl: 'Leg curl', mollets: 'Mollets', bulgare: 'Bulgare', stepup: 'Step-up', souleve1: 'Soulevé', curlsol: 'Leg curl', mollets1: 'Mollets', planche: 'Gainage' }
 
 /** La muscu du jour dans la carte « Séance du jour » (maquette M1 validée le 13/11/2026). */
 export function MuscuDuJour({ p, couleur }: { p: SeancePrevue; couleur: 'vert' | 'orange' | 'rouge' }) {
   const navigate = useNavigate()
   const [force, modifier] = useReglage<ReglagesForce>('force', FORCE_DEFAUT)
   const s = p.muscu!
-  const exos = exosDe(s)
+  const exos = exosDe(s, force.pasHalteres)
   const squat = exos.find((e) => !e.sansCharge)!
   const charge = squat && chargeProposee(squat, force.exos[squat.id], repsDe(s, squat.id), s.facteur)
   const fixe = !!s.liste
@@ -39,7 +40,7 @@ export function MuscuDuJour({ p, couleur }: { p: SeancePrevue; couleur: 'vert' |
           </div>
         ))}
       </div>
-      {charge && <p className="mt-2 text-[13px] text-texte-2">{squat.nom} à <b className="text-texte">{charge} kg</b></p>}
+      {charge && <p className="mt-2 text-[13px] text-texte-2">{squat.nom} à <b className="text-texte">{formatNombre(charge, 1)} kg</b></p>}
       <div aria-hidden className="min-h-2 flex-1" />
       <button type="button" onClick={() => navigate(`/entrainement/muscu/${p.id}`)} className="mt-2 min-h-12 w-full shrink-0 rounded-xl bg-muscu text-base font-bold text-encre">Commencer la séance</button>
       <div className="mt-1.5 flex shrink-0 justify-between text-[13px]">
