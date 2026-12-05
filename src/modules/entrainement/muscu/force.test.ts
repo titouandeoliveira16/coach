@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Role } from '../../../metrics/programme'
-import { apresSeance, chargeProposee, echauffementDe, evolutionExo, dureeForce, etapesDe, EXOS, exosDe, joursMuscu, planForce, preventionDe, semainesApprentissage } from './force'
+import { apresSeance, chargeProposee, echauffementDe, evolutionExo, dureeForce, etapesDe, EXOS, exosDe, forceEstimee, jambesLourdes, joursMuscu, planForce, preventionDe, progression, repsVisees, semainesApprentissage, type FaiteExo } from './force'
+import { bilansMuscu, blocsMuscu, valeurFois } from './suivi'
 
 const squat = EXOS.salle.find((e) => e.id === 'squat')!
 const curlSol = EXOS.maison.find((e) => e.id === 'curlsol')!
@@ -103,5 +104,73 @@ describe('échauffement et évolution (5/12/2026)', () => {
     expect(evolutionExo({ charge: 60, reps: [10, 10, 9] }, { charge: 60, reps: [10, 10, 10] })).toBe(0)
     expect(evolutionExo({ reps: [11, 11] }, { reps: [10, 10] }, true)).toBe(10)
     expect(evolutionExo({ charge: 60, reps: [10] }, undefined)).toBeUndefined()
+  })
+})
+
+describe('progression avec la réserve et la double progression (5/12/2026)', () => {
+  const barre = { ...squat, pas: 2.5 }
+  const bulgare = { ...EXOS.maison.find((e) => e.id === 'bulgare')!, pas: 1 }
+  const fixe = (reps: number[], reserve?: (number | null)[], autres: Partial<FaiteExo> = {}) => progression(barre, { charge: 60 }, { charge: 60, reps, reserve, cible: 5, series: 4, ...autres })
+  it('répétitions fixes : la dernière série décide (3+ → 2 crans, 1-2 → 1, 0 → on garde)', () => {
+    expect(fixe([5, 5, 5, 5], [3, 3, 2, 3]).etat.charge).toBe(65)
+    expect(fixe([5, 5, 5, 5], [2, 1, 1, 1]).etat.charge).toBe(62.5)
+    expect(fixe([5, 5, 5, 5], [1, 1, 0, 0]).etat.charge).toBe(60)
+    expect(fixe([5, 5, 5, 5], [1, 1, 0, 0]).texte).toMatch(/au bout/)
+    // Sans réserve notée : un cran, comme avant
+    expect(fixe([5, 5, 5, 5]).etat.charge).toBe(62.5)
+    // Une répétition ratée : même charge, malgré la réserve
+    expect(fixe([5, 5, 5, 4], [3, 3, 3, 3]).etat).toMatchObject({ charge: 60, echecs: 1 })
+  })
+  it('raté 2 fois : −5 % arrondi au 2,5 kg du dessous', () => {
+    expect(progression(barre, { charge: 62.5, echecs: 1 }, { charge: 62.5, reps: [5, 4], cible: 5, series: 2 }).etat.charge).toBe(57.5)
+  })
+  it('on garde : course proche, jambes lourdes, séance légère', () => {
+    expect(fixe([5, 5, 5, 5], [3, 3, 3, 3], { garder: true }).etat.charge).toBe(60)
+    expect(fixe([5, 5, 5, 5], [3, 3, 3, 3], { courbatures: true }).etat.charge).toBe(60)
+    expect(fixe([5, 5, 5, 5], [3, 3, 3, 3], { legere: true }).etat.charge).toBe(60)
+  })
+  it('fourchette 6-8 : une répétition de plus, puis la charge et retour à 6', () => {
+    const f = (cible: number, reserve: number) => progression(bulgare, { charge: 14, repsCible: cible }, { charge: 14, reps: [cible, cible, cible], reserve: [reserve, reserve, reserve], cible, series: 3, min: 6, max: 8 })
+    expect(f(6, 1).etat).toMatchObject({ charge: 14, repsCible: 7, repsRef: 6 })
+    expect(f(6, 3).etat.repsCible).toBe(8)
+    expect(f(8, 2).etat).toMatchObject({ charge: 15, repsCible: 6 })
+    expect(f(8, 2).texte).toBe('15 kg × 6 (+1)')
+    const s = { reps: 6, liste: [{ id: 'bulgare', series: 3, reps: 6, repsMax: 8 }] }
+    expect(repsVisees(s, 'bulgare', { repsCible: 7 })).toBe(7)
+    expect(repsVisees(s, 'bulgare', { repsCible: 12 })).toBe(8)
+    expect(repsVisees(s, 'bulgare', undefined)).toBe(6)
+    // La charge proposée ne baisse pas quand les répétitions montent dans la fourchette (référence = bas de la fourchette)
+    expect(chargeProposee(bulgare, f(6, 1).etat, 6)).toBe(14)
+  })
+  it('haltères : le pas suit le réglage ; la barre reste à 2,5 kg', () => {
+    const l = exosDe({ lieu: 'maison', liste: [{ id: 'squat', series: 3, reps: 5 }, { id: 'bulgare', series: 3, reps: 6 }, { id: 'souleve', series: 3, reps: 6 }] }, 1)
+    expect(l.map((e) => e.pas)).toEqual([2.5, 1, 2.5])
+  })
+  it('jambes lourdes : seulement si la note est à 1-2 après les 2 dernières muscus', () => {
+    const notes: Record<string, number> = { '2026-12-06': 2, '2026-12-13': 1, '2026-12-20': 4 }
+    const lendemain = (d: string) => `2026-12-${String(Number(d.slice(8)) + 1).padStart(2, '0')}`
+    expect(jambesLourdes(['2026-12-05', '2026-12-12'], (d) => notes[d], lendemain)).toBe(true)
+    expect(jambesLourdes(['2026-12-05', '2026-12-12', '2026-12-19'], (d) => notes[d], lendemain)).toBe(false)
+    expect(jambesLourdes(['2026-12-12'], (d) => notes[d], lendemain)).toBe(false)
+  })
+  it('force estimée avec une charge par série', () => {
+    expect(forceEstimee(60, [5, 5], [60, 65])).toBeCloseTo(65 * (1 + 5 / 30))
+  })
+})
+
+describe('bilans de 6 semaines et blocs (5/12/2026)', () => {
+  const h = new Map([
+    ['squat', [{ date: '2026-12-05', charge: 50, reps: [8, 8, 8] }, { date: '2026-12-19', charge: 60, reps: [5, 5] }, { date: '2027-01-09', charge: 65, reps: [5, 5] }, { date: '2027-01-23', charge: 70, reps: [5, 5] }]],
+  ])
+  const exo = (id: string) => (id === 'squat' ? squat : undefined)
+  it('périodes finies seulement, avant → après', () => {
+    expect(bilansMuscu(h, exo, '2027-01-15')).toEqual([])
+    const b = bilansMuscu(h, exo, '2027-01-20')
+    expect(b).toHaveLength(1)
+    expect(b[0]).toMatchObject({ n: 1, debut: '2026-12-05', fin: '2027-01-15', seances: 3 })
+    expect(b[0].lignes[0]).toMatchObject({ avant: valeurFois(h.get('squat')![0], squat), apres: valeurFois(h.get('squat')![2], squat), dateApres: '2027-01-09' })
+  })
+  it('blocs qui se suivent', () => {
+    expect(blocsMuscu([{ date: '2026-12-05', periode: 'apprentissage' }, { date: '2026-12-12', periode: 'apprentissage' }, { date: '2026-12-19', periode: 'lourd' }]).map((b) => [b.periode, b.n])).toEqual([['apprentissage', 2], ['lourd', 1]])
   })
 })

@@ -104,9 +104,9 @@ for i, s in enumerate(S):
         if j['t'] == 'course': prev_long.append(j['min'])
     # 13. Polarité : au moins 80 % du temps en facile (77 % toléré en spécifique)
     if s["facile"] < 75: p(i, f"seulement {s['facile']} % du temps en facile")
-    # 14. Muscu : rien dans les 10 jours avant une course, pas de muscu la semaine de course
+    # 14. Muscu (séance seule ou après une Z2) : rien dans les 10 jours avant une course, pas de muscu la semaine de course
     for k, j in enumerate(s['jours']):
-        if j['t'] == 'muscu':
+        if j['t'] == 'muscu' or (j['t'] == 'z2' and 'muscu' in j['titre'].lower()):  # aussi « Z2 + muscu (après la Z2) »
             d = jour(s, k)
             for c in COURSES:
                 e = (dt.date.fromisoformat(c) - dt.date.fromisoformat(d)).days

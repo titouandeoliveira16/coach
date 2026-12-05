@@ -284,7 +284,7 @@ const NOMS_EXOS: [RegExp, string][] = [[/bulgare/i, 'bulgare'], [/squat/i, 'squa
 const SANS_DOSE: Record<string, number> = { mollets1: 10, planche: 40 }
 const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 /** Z2 suivie de la muscu : la ligne « Puis muscu entretien : squat 2 × 4, … » du détail. */
-const muscuApres = (j: JourFixe) => (j.t === 'z2' && (j.muscuAvec || /\+ muscu/i.test(j.titre)) ? j.det.find((d) => /muscu.*:/i.test(d)) : undefined)
+const muscuApres = (j: JourFixe) => (j.t === 'z2' && (j.muscuAvec || /\+ (dernière )?muscu/i.test(j.titre)) ? j.det.find((d) => /muscu.*:/i.test(d)) : undefined)
 
 /**
  * Séance de muscu d'un jour de la saison (3/12/2026) : exercices, séries et répétitions lus dans son détail, pour voir
@@ -299,9 +299,10 @@ export function muscuDe(j: JourFixe, avant?: SeanceForce): SeanceForce {
   let memes = false
   let series: number | undefined
   for (const m of morceaux) {
-    const nombres = m.match(/(\d+)\s*[×x]\s*(\d+)/)
+    // « 3 × 6-8 » : fourchette, double progression (5/12/2026)
+    const nombres = m.match(/(\d+)\s*[×x]\s*(\d+)(?:\s*[-–]\s*(\d+))?/)
     const id = NOMS_EXOS.find(([r]) => r.test(m))?.[1]
-    if (nombres && id) { if (!liste.some((x) => x.id === id)) liste.push({ id, series: Number(nombres[1]), reps: Number(nombres[2]) }) }
+    if (nombres && id) { if (!liste.some((x) => x.id === id)) liste.push({ id, series: Number(nombres[1]), reps: Number(nombres[2]), ...(nombres[3] ? { repsMax: Number(nombres[3]) } : {}) }) }
     else if (id && SANS_DOSE[id] && !nombres) { if (!liste.some((x) => x.id === id)) liste.push({ id, series: 0, reps: SANS_DOSE[id] }) }
     else if (/mêmes exercices/i.test(m)) memes = true
     else if (/^\d+ séries?$/i.test(m)) series = Number(m.match(/\d+/)![0])
@@ -312,12 +313,16 @@ export function muscuDe(j: JourFixe, avant?: SeanceForce): SeanceForce {
   for (const x of liste) if (!x.series) x.series = Math.min(3, liste.find((y) => y.series)?.series ?? 2)
   const titre = j.titre.toLowerCase()
   const legere = /apprentissage|légère/.test(titre) || undefined
-  const periode: SeanceForce['periode'] = /apprentissage/.test(titre) ? 'apprentissage' : /entretien/.test(titre) || apres ? 'entretien' : /légère/.test(titre) ? (avant?.periode ?? 'lourd') : 'lourd'
+  // « Force en saison » (5/12/2026) : la charge peut encore monter, 1 séance par semaine
+  const enSaison = /en saison/i.test(titre) || /en saison/i.test(apres ?? '')
+  const periode: SeanceForce['periode'] = /apprentissage/.test(titre) ? 'apprentissage' : enSaison ? 'saison' : /entretien/.test(titre) || apres ? (/dernière/i.test(titre) ? (avant?.periode ?? 'entretien') : 'entretien') : /légère/.test(titre) ? (avant?.periode ?? 'lourd') : 'lourd'
+  // Course A dans moins de 2 semaines : « charges gardées »
+  const garder = /charges gardées/i.test([j.titre, ...j.det].join(' ')) || undefined
   const base = memes && avant?.liste ? avant.liste.map((x) => ({ ...x, series: series ?? x.series })) : liste
   const reste = memes && avant?.extras ? avant.extras : extras
   return {
     periode, semaine: 1, series: base[0]?.series ?? 2, reps: base[0]?.reps ?? 5, lieu: 'maison', liste: base,
-    ...(legere ? { legere } : {}), ...(consignes.length ? { consigne: consignes.join('. ') } : {}), ...(reste.length ? { extras: reste } : {}),
+    ...(legere ? { legere } : {}), ...(garder ? { garder } : {}), ...(consignes.length ? { consigne: consignes.join('. ') } : {}), ...(reste.length ? { extras: reste } : {}),
   }
 }
 
@@ -342,7 +347,8 @@ export function prevuesDeLaSaison(s: SaisonFixe, cpW: number): SeancePrevue[] {
       // Z2 suivie de la muscu : la muscu a sa propre séance (exercices et charges), juste après le vélo
       if (muscuApres(j)) {
         muscuAvant = muscuDe(j, muscuAvant)
-        res.push({ date, titre: 'Muscu · entretien (après la Z2)', dureeMin: 25, detail: muscuApres(j)!.replace(/^.*?:\s*/, ''), statut: 'prevue', origine: 'auto', id: `auto-${date}-muscu`, sport: 'renfo', intensite: 'moyenne', priorite: 'normale', muscu: muscuAvant })
+        const nom = /dernière/i.test(j.titre) ? 'dernière avant la course' : muscuAvant.periode === 'saison' ? 'force en saison' : 'entretien'
+        res.push({ date, titre: `Muscu · ${nom} (après la Z2)`, dureeMin: 25, detail: muscuApres(j)!.replace(/^.*?:\s*/, ''), statut: 'prevue', origine: 'auto', id: `auto-${date}-muscu`, sport: 'renfo', intensite: 'moyenne', priorite: 'normale', muscu: muscuAvant })
       }
       const famille = familleDe(j)
       const dure = j.t === 'dur' || j.t === 'test' || j.t === 'course'

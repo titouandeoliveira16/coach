@@ -20,6 +20,7 @@ import { CarteSeancesCles } from '../forme/CarteSeancesCles'
 import { CartePanne } from '../forme/CartePanne'
 import { FeuillePesee } from '../forme/CartePesee'
 import { CarteResultat } from '../forme/CarteResultat'
+import { CarteBilanMuscu } from '../muscu/SuiviMuscu'
 import { SaisieMatin } from '../forme/SaisieMatin'
 import { BandeauAVoir } from '../forme/BandeauAVoir'
 import { AstuceDuJour, VisiteGuidee } from '../forme/VisiteGuidee'
@@ -65,6 +66,7 @@ function AujourdhuiDuJour() {
         {!fixe && jourSemaine === 0 && !(nutrition && bilanRempli) && <CarteBilan lundi={lundiDuBilan()!} />}
         <CarteVictoire />
         <CarteResultat />
+        <CarteBilanMuscu />
         <CarteEnchainement />
         {!fixe && <CarteSeancesCles />}
         <CarteFcMax />

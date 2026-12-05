@@ -127,9 +127,11 @@ export const preventionDe = (s: Pick<SeanceForce, 'lieu' | 'vtt' | 'extras'>) =>
  * Les 4 exercices de la séance (relecture du 15/11/2026) : soulevé roumain et leg curl en alternance d'une séance à
  * l'autre ; version réduite (veille d'une séance clé) : leg curl, jamais le soulevé (plus de courbatures).
  */
-export function exosDe(s: Pick<SeanceForce, 'lieu' | 'variante' | 'reduite' | 'liste'>) {
-  // Saison écrite à la main : ses exercices ; barre chargée de 2,5 kg en 2,5 kg (« +2,5 kg quand tout passe »)
-  if (s.liste) return s.liste.map((x) => TOUS_EXOS.find((e) => e.id === x.id)).filter((e): e is ExoForce => !!e).map((e) => (e.pas === 5 ? { ...e, pas: 2.5 } : e))
+export function exosDe(s: Pick<SeanceForce, 'lieu' | 'variante' | 'reduite' | 'liste'>, pasHalteres?: number) {
+  // Saison écrite à la main : ses exercices ; barre chargée de 2,5 kg en 2,5 kg (« +2,5 kg quand tout passe ») ;
+  // haltères au pas de ceux que tu as (réglage, 5/12/2026)
+  if (s.liste) return s.liste.map((x) => TOUS_EXOS.find((e) => e.id === x.id)).filter((e): e is ExoForce => !!e)
+    .map((e) => (e.pas === 5 ? { ...e, pas: 2.5 } : pasHalteres && estHalteres(e) ? { ...e, pas: pasHalteres } : e))
   const curl = s.variante === 'curl' || !!s.reduite
   return EXOS[s.lieu].filter((e) => (e.picto === 'souleve' ? !curl : e.picto === 'curl' ? curl : true))
 }
@@ -146,18 +148,31 @@ export const EXOS_SUIVIS: ExoForce[] = [
   },
 ]
 export const TOUS_EXOS = [...EXOS.salle, ...EXOS.maison, ...EXOS_SUIVIS]
+/** Exercice aux haltères (pas la barre) : son pas suit le réglage « haltères de … kg en … kg ». */
+export const estHalteres = (e: ExoForce) => !e.sansCharge && e.materiel.includes('haltère') && !e.materiel.includes('barre')
 /** Séries et répétitions d'un exercice : les siennes (saison écrite à la main), sinon celles de la séance. */
 export const seriesDe = (s: Pick<SeanceForce, 'series' | 'liste'>, id: string) => s.liste?.find((x) => x.id === id)?.series ?? s.series
 export const repsDe = (s: Pick<SeanceForce, 'reps' | 'liste'>, id: string) => s.liste?.find((x) => x.id === id)?.reps ?? s.reps
+/** Haut de la fourchette (« 3 × 6-8 ») : double progression, sinon undefined (répétitions fixes). */
+export const repsMaxDe = (s: Pick<SeanceForce, 'liste'>, id: string) => s.liste?.find((x) => x.id === id)?.repsMax
+/**
+ * Répétitions visées aujourd'hui : fixes, ou dans la fourchette, là où tu en es (double progression : une répétition de
+ * plus à chaque séance réussie, puis la charge au-dessus et retour en bas de la fourchette).
+ */
+export function repsVisees(s: Pick<SeanceForce, 'reps' | 'liste'>, id: string, e: EtatExo | undefined) {
+  const min = repsDe(s, id)
+  const max = repsMaxDe(s, id)
+  return max ? Math.min(max, Math.max(min, e?.repsCible ?? min)) : min
+}
 /** Étapes d'un exercice, l'amplitude adaptée si tes genoux sont fragiles, puis ce qui protège. */
 export const etapesDe = (e: ExoForce, genoux?: boolean) => [...e.etapes.map((t, i) => (genoux && e.genoux?.[0] === i ? e.genoux[1] : t)), e.securite]
 
 /** Semaines d'apprentissage selon ton expérience du squat chargé (choix d'entraîneur, relu le 15/11/2026). */
 export const semainesApprentissage = (x?: ReglagesForce['experience']) => (x === 'jamais' ? 4 : x === 'un-peu' ? 3 : 2)
 
-export type PeriodeForce = 'apprentissage' | 'lourd' | 'entretien' | 'affutage' | 'repos' | 'reprise'
+export type PeriodeForce = 'apprentissage' | 'lourd' | 'entretien' | 'saison' | 'affutage' | 'repos' | 'reprise'
 export const NOMS_PERIODES: Record<PeriodeForce, string> = {
-  apprentissage: 'apprentissage', lourd: 'force lourde', entretien: 'entretien', affutage: 'avant ta course', repos: 'repos', reprise: 'reprise',
+  apprentissage: 'apprentissage', lourd: 'force lourde', entretien: 'entretien', saison: 'force en saison', affutage: 'avant ta course', repos: 'repos', reprise: 'reprise',
 }
 export const SEMAINES_APPRENTISSAGE = 2
 export const SEMAINES_LOURD = 12
@@ -257,6 +272,8 @@ export interface EtatExo {
   repsRef?: number
   /** Charge de la dernière séance (affichage) */
   derniere?: number
+  /** Double progression (fourchette « 6-8 ») : répétitions visées à la prochaine séance */
+  repsCible?: number
 }
 
 
@@ -271,28 +288,89 @@ export function chargeProposee(exo: ExoForce, e: EtatExo | undefined, reps: numb
   return Math.max(pas, Math.floor((e.charge * ratio * facteur) / pas) * pas)
 }
 
+/** Ce qui a été fait sur un exercice, pour décider de la suite. */
+export interface FaiteExo {
+  /** Charge de la séance (ou la plus basse des séries si tu as changé en route) */
+  charge?: number
+  reps: number[]
+  /** Répétitions encore en réserve à chaque série (0 à 3, 3 = « 3 ou plus ») */
+  reserve?: (number | null | undefined)[]
+  /** Répétitions visées */
+  cible: number
+  series: number
+  legere?: boolean
+  /** Fourchette « 6-8 » : bas et haut (double progression) */
+  min?: number
+  max?: number
+  /** Course A dans moins de 2 semaines : on garde les charges */
+  garder?: boolean
+  /** Jambes lourdes au réveil après les 2 dernières muscus : on garde la charge */
+  courbatures?: boolean
+}
+
+const arrondiBas = (x: number, pas: number) => Math.floor(x / pas) * pas
+const texteKg = (x: number) => `${String(Math.round(x * 10) / 10).replace('.', ',')} kg`
+
 /**
- * Surcharge progressive (choix d'entraîneur, relu) : toutes les répétitions de toutes les séries faites → + le pas de
- * l'exercice (5 kg squat, presse, soulevé, mollets ; 2,5 kg leg curl ; 2 kg aux haltères) ou +1 répétition au poids
- * du corps ; sinon même charge ; deux fois raté d'affilée → −5 %. Charge légère (apprentissage) : retenue telle quelle.
+ * Surcharge progressive (5/12/2026, relue : Plotkin 2022, Halperin 2022 ; règle = choix d'entraîneur) :
+ *  - on ne monte que si toutes les répétitions de toutes les séries sont faites, et on regarde la réserve de la
+ *    dernière série : 3 ou plus → 2 crans, 1-2 → 1 cran, 0 → on garde (sans réserve notée : 1 cran) ;
+ *  - répétitions fixes (« 5 × 5 ») : le cran = le pas de la charge (2,5 kg à la barre, celui de tes haltères) ;
+ *  - fourchette (« 3 × 6-8 ») : double progression, le cran = une répétition ; en haut de la fourchette, la charge
+ *    monte d'un pas et on repart du bas ;
+ *  - raté : même charge ; raté 2 fois d'affilée → −5 %, arrondi au pas du dessous ;
+ *  - léger (apprentissage, semaine légère), course A dans moins de 2 semaines, jambes lourdes au réveil après les
+ *    2 dernières muscus : on garde ;
+ *  - poids du corps : +1 répétition ; gainage : +5 s (jusqu'à +30 s).
  */
-export function apresSeance(exo: ExoForce, avant: EtatExo | undefined, faite: { charge?: number; reps: number[]; cible: number; series: number; legere?: boolean }): EtatExo {
+export function progression(exo: ExoForce, avant: EtatExo | undefined, faite: FaiteExo): { etat: EtatExo; texte: string } {
   const charge = faite.charge ?? avant?.charge
   const reussie = faite.reps.length >= faite.series && faite.reps.every((r) => r >= faite.cible)
+  const r = faite.reserve?.[faite.reps.length - 1] ?? undefined
+  const crans = r === undefined || r === null ? 1 : r >= 3 ? 2 : r >= 1 ? 1 : 0
   if (exo.sansCharge) {
     const plus = avant?.repsEnPlus ?? 0
     // Gainage : +5 s par réussite, jusqu'à +30 s (au-delà de ~1 min 30, une planche n'apporte plus grand-chose : choix d'entraîneur)
-    if (exo.secondes) return { repsEnPlus: reussie ? Math.min(30, plus + 5) : plus, echecs: 0 }
-    return { repsEnPlus: reussie ? Math.min(8, plus + 1) : plus, echecs: 0 }
+    if (exo.secondes) { const n = reussie && !faite.garder ? Math.min(30, plus + 5) : plus; return { etat: { repsEnPlus: n, echecs: 0 }, texte: n > plus ? `+5 s` : 'même durée' } }
+    const n = reussie && !faite.garder ? Math.min(8, plus + 1) : plus
+    return { etat: { repsEnPlus: n, echecs: 0 }, texte: n > plus ? '+1 répétition' : 'mêmes répétitions' }
   }
-  if (charge === undefined) return { ...avant }
-  const derniere = charge
-  if (faite.legere) return { charge, repsRef: faite.cible, echecs: 0, derniere }
-  if (reussie) return { charge: charge + exo.pas, repsRef: faite.cible, echecs: 0, derniere }
+  if (charge === undefined) return { etat: { ...avant }, texte: '' }
+  const pas = exo.pas || 1
+  const min = faite.min ?? faite.cible
+  const base: EtatExo = { charge, repsRef: min, echecs: 0, derniere: charge, ...(faite.max ? { repsCible: faite.cible } : {}) }
+  const garde = (pourquoi: string) => ({ etat: base, texte: `${texteKg(charge)}${faite.max ? ` × ${faite.cible}` : ''} (on garde : ${pourquoi})` })
+  if (faite.legere) return garde('séance légère')
+  if (reussie) {
+    if (faite.garder) return garde('ta course approche')
+    if (faite.courbatures) return garde('jambes lourdes au réveil après tes 2 dernières muscus')
+    if (!crans) return garde('tu étais au bout')
+    const marge = crans === 2 ? ' : il te restait de la marge' : ''
+    if (faite.max && faite.cible < faite.max) {
+      const n = Math.min(faite.max, faite.cible + crans)
+      return { etat: { ...base, repsCible: n }, texte: `${texteKg(charge)} × ${n} (+${n - faite.cible} rép.${marge})` }
+    }
+    const plus = faite.max ? 1 : crans
+    const n = charge + plus * pas
+    return { etat: { ...base, charge: n, ...(faite.max ? { repsCible: min } : {}) }, texte: `${texteKg(n)}${faite.max ? ` × ${min}` : ''} (+${String(plus * pas).replace('.', ',')}${marge})` }
+  }
   const echecs = (avant?.echecs ?? 0) + 1
   // −5 % arrondi vers le bas, et toujours au moins un pas de moins (sinon, sous 50 kg, l'arrondi remettait la même charge)
-  if (echecs >= 2) return { charge: Math.max(exo.pas || 1, Math.min(charge - (exo.pas || 1), Math.floor((charge * 0.95) / (exo.pas || 1)) * (exo.pas || 1))), repsRef: faite.cible, echecs: 0, derniere }
-  return { charge, repsRef: faite.cible, echecs, derniere }
+  if (echecs >= 2) {
+    const n = Math.max(pas, Math.min(charge - pas, arrondiBas(charge * 0.95, pas)))
+    return { etat: { ...base, charge: n }, texte: `${texteKg(n)} (−5 % : raté 2 fois de suite)` }
+  }
+  return { etat: { ...base, echecs }, texte: `${texteKg(charge)} (on retente)` }
+}
+export const apresSeance = (exo: ExoForce, avant: EtatExo | undefined, faite: FaiteExo) => progression(exo, avant, faite).etat
+
+/**
+ * Jambes lourdes après la muscu (5/12/2026, choix d'entraîneur relu : les courbatures disent mal les progrès, on ne
+ * réagit que si ça se répète) : note « jambes » à 1 ou 2 le matin du lendemain des 2 dernières muscus.
+ */
+export function jambesLourdes(datesMuscu: string[], jambes: (date: string) => number | undefined, lendemain: (date: string) => string) {
+  const d = [...new Set(datesMuscu)].sort().slice(-2)
+  return d.length === 2 && d.every((x) => { const n = jambes(lendemain(x)); return n !== undefined && n <= 2 })
 }
 
 /** Réglage « force » : la muscu reliée à l'Entraînement. */
@@ -307,6 +385,10 @@ export interface ReglagesForce {
   lieu2?: Lieu
   /** Déjà fait du squat chargé : règle l'apprentissage (4, 3 ou 2 semaines) */
   experience?: 'jamais' | 'un-peu' | 'regulier'
+  /** Tes haltères vont de … kg en … kg (1, 2 ou 2,5) : le pas des exercices aux haltères */
+  pasHalteres?: number
+  /** Bilans de 6 semaines déjà vus (numéro du dernier) */
+  bilanVu?: number
 }
 // 2 séances par semaine par défaut (toutes les études positives chez le cycliste) ; 1 garde l'essentiel des gains
 export const FORCE_DEFAUT: ReglagesForce = { actif: false, lieu: 'salle', seances: 2, exos: {} }
@@ -331,7 +413,9 @@ export interface SeanceForce {
   /** VTT : 2 exercices du haut du corps en prévention */
   vtt?: boolean
   /** Saison écrite à la main (3/12/2026) : exercices, séries et répétitions propres à chacun */
-  liste?: { id: string; series: number; reps: number }[]
+  liste?: { id: string; series: number; reps: number; repsMax?: number }[]
+  /** Saison écrite à la main : course A dans moins de 2 semaines, charges gardées */
+  garder?: boolean
   /** Saison écrite à la main : consigne de la séance (répétitions en réserve…) */
   consigne?: string
   /** Saison écrite à la main : fin de séance sans suivi de charge (gainage…), à la place de la prévention */
@@ -366,20 +450,24 @@ export const reposEntreSeries = (s: Pick<SeanceForce, 'legere'>) => (s.legere ? 
  */
 export const rpeMuscu = (s: Pick<SeanceForce, 'legere'>) => (s.legere ? 4 : 6)
 
-/** Force estimée d'une série (équivalence d'Epley : charge × (1 + répétitions / 30)), la meilleure série de la séance. */
-export const forceEstimee = (charge: number, reps: number[]) => Math.max(0, ...reps.map((r) => charge * (1 + r / 30)))
+/**
+ * Force estimée (équivalence d'Epley : charge × (1 + répétitions / 30)) : ce que tu soulèverais une fois, d'après la
+ * meilleure série de la séance (`charges` : une charge par série si tu as changé en route).
+ */
+export const forceEstimee = (charge: number, reps: number[], charges?: (number | null | undefined)[]) => Math.max(0, ...reps.map((r, i) => (charges?.[i] ?? charge) * (1 + r / 30)))
 
 /**
  * Évolution d'un exercice depuis la fois d'avant, en % : force estimée de la meilleure série si l'exercice est chargé,
  * sinon total des répétitions. undefined la 1re fois (ou sans charge connue).
  */
-export function evolutionExo(f: { charge?: number; reps: number[] }, avant: { charge?: number; reps: number[] } | undefined, sansCharge?: boolean) {
+type Fois = { charge?: number; charges?: (number | null)[]; reps: number[] }
+export function evolutionExo(f: Fois, avant: Fois | undefined, sansCharge?: boolean) {
   if (!avant || !f.reps.length || !avant.reps.length) return undefined
   if (sansCharge) {
     const a = avant.reps.reduce((t, r) => t + r, 0)
     return a ? Math.round(((f.reps.reduce((t, r) => t + r, 0) - a) / a) * 100) : undefined
   }
   if (!f.charge || !avant.charge) return undefined
-  const a = forceEstimee(avant.charge, avant.reps)
-  return a ? Math.round(((forceEstimee(f.charge, f.reps) - a) / a) * 100) : undefined
+  const a = forceEstimee(avant.charge, avant.reps, avant.charges)
+  return a ? Math.round(((forceEstimee(f.charge, f.reps, f.charges) - a) / a) * 100) : undefined
 }

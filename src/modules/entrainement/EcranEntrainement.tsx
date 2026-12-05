@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Route, Routes } from 'react-router-dom'
+import { MaMuscu } from './muscu/MaMuscu'
 import { PageMuscu } from './muscu/PageMuscu'
 import { aujourdhui } from '../../core/dates'
 import { EnTete } from '../../core/ui/EnTete'
@@ -44,6 +45,7 @@ export function EcranEntrainement() {
       <Route path="seance/:id" element={<FormulaireSeance />} />
       <Route path="aide-fit" element={<AideFit />} />
       <Route path="muscu/:id" element={<PageMuscu />} />
+      <Route path="ma-muscu" element={<MaMuscu />} />
       <Route path="*" element={<AvecOnglets />} />
     </Routes>
   )

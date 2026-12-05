@@ -54,6 +54,18 @@ describe('saison fixe', () => {
     expect(prevuesDeLaSaison(SAISON, 200)[4].muscu?.liste).toEqual([{ id: 'squat', series: 2, reps: 4 }])
   })
 
+  it('muscu : fourchette « 6-8 », force en saison, dernière séance à charges gardées (5/12/2026)', () => {
+    const l = muscuDe({ t: 'muscu', titre: 'Muscu · force lourde', min: 40, seg: [], det: ['Squat barre 5 × 5', 'Fentes bulgares haltères 3 × 6-8 par jambe', 'Mollets lestés 3 × 6-10', 'Gainage'] })
+    expect(l.liste).toEqual([{ id: 'squat', series: 5, reps: 5 }, { id: 'bulgare', series: 3, reps: 6, repsMax: 8 }, { id: 'mollets1', series: 3, reps: 6, repsMax: 10 }, { id: 'planche', series: 3, reps: 40 }])
+    const saison = muscuDe({ t: 'muscu', titre: 'Muscu · force en saison', min: 40, seg: [], det: ['Squat barre 3 × 5'] })
+    expect(saison.periode).toBe('saison')
+    const z = muscuDe({ t: 'z2', titre: 'Endurance Z2 + muscu force en saison (après la Z2)', min: 55, seg: [], det: ['Z2', 'Puis muscu force en saison : squat 3 × 5, gainage'] })
+    expect(z.periode).toBe('saison')
+    const der = muscuDe({ t: 'z2', titre: 'Endurance Z2 + dernière muscu (après la Z2)', min: 55, seg: [], det: ['Z2', 'Puis dernière muscu avant la course, charges gardées : squat 2 × 5'] }, z)
+    expect(der).toMatchObject({ garder: true, periode: 'saison' })
+    expect(der.liste).toEqual([{ id: 'squat', series: 2, reps: 5 }])
+  })
+
   it('le fichier est contrôlé : un lundi et 7 jours par semaine', () => {
     expect(() => verifierSaisonFixe({ ...SAISON, semaines: [{ ...SAISON.semaines[0], lundi: '2026-12-08' }] })).toThrow(/lundi/)
     expect(() => verifierSaisonFixe({ ...SAISON, semaines: [{ ...SAISON.semaines[0], jours: [z2] }] })).toThrow(/7 jours/)
