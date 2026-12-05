@@ -38,16 +38,19 @@ describe('saison fixe', () => {
 
   it('muscu : exercices, séries et répétitions lus dans la saison, la semaine légère reprend les mêmes', () => {
     const lourde = muscuDe({ t: 'muscu', titre: 'Muscu · force lourde', min: 40, seg: [], det: ['Squat barre 4 × 5', 'Fentes bulgares 3 × 6 par jambe', 'Mollets 3 × 10, gainage', '1-2 répétitions en réserve ; +2,5 kg quand tout passe'] })
-    expect(lourde.liste).toEqual([{ id: 'squat', series: 4, reps: 5 }, { id: 'bulgare', series: 3, reps: 6 }, { id: 'mollets1', series: 3, reps: 10 }])
-    expect(lourde.extras).toEqual(['Gainage'])
+    expect(lourde.liste).toEqual([{ id: 'squat', series: 4, reps: 5 }, { id: 'bulgare', series: 3, reps: 6 }, { id: 'mollets1', series: 3, reps: 10 }, { id: 'planche', series: 3, reps: 40 }])
+    expect(lourde.extras).toBeUndefined()
+    // « Mollets, gainage » sans dose : suivis quand même (5/12/2026)
+    const appr = muscuDe({ t: 'muscu', titre: 'Muscu · apprentissage', min: 40, seg: [], det: ['Squat barre 3 × 8 léger', 'Mollets, gainage'] })
+    expect(appr.liste).toEqual([{ id: 'squat', series: 3, reps: 8 }, { id: 'mollets1', series: 3, reps: 10 }, { id: 'planche', series: 3, reps: 40 }])
     expect(lourde.consigne).toMatch(/réserve/)
     const legere = muscuDe({ t: 'muscu', titre: 'Muscu · légère', min: 40, seg: [], det: ['Mêmes exercices, 2 séries, loin de l’échec'] }, lourde)
-    expect(legere.liste?.map((x) => x.series)).toEqual([2, 2, 2])
+    expect(legere.liste?.map((x) => x.series)).toEqual([2, 2, 2, 2])
     expect(legere.legere).toBe(true)
     // Z2 suivie de la muscu : la muscu a sa propre séance
     const avec = muscuDe({ t: 'z2', titre: 'Endurance Z2 + muscu entretien (après la Z2)', min: 55, seg: [], det: ['Z2', 'Puis muscu entretien : squat 2 × 4, soulevé de terre roumain 2 × 5, gainage'] })
     expect(avec.periode).toBe('entretien')
-    expect(avec.liste?.map((x) => x.id)).toEqual(['squat', 'souleve'])
+    expect(avec.liste?.map((x) => x.id)).toEqual(['squat', 'souleve', 'planche'])
     expect(prevuesDeLaSaison(SAISON, 200)[4].muscu?.liste).toEqual([{ id: 'squat', series: 2, reps: 4 }])
   })
 

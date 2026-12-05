@@ -276,7 +276,12 @@ function etapesAPlat(j: JourFixe, cpRef: number, cpW: number): Etape[] {
 }
 
 /** Exercices reconnus dans le texte de la saison (« Squat barre 4 × 5 ») : ceux de l'appli, avec leurs explications. */
-const NOMS_EXOS: [RegExp, string][] = [[/bulgare/i, 'bulgare'], [/squat/i, 'squat'], [/soulev/i, 'souleve'], [/mollet/i, 'mollets1']]
+const NOMS_EXOS: [RegExp, string][] = [[/bulgare/i, 'bulgare'], [/squat/i, 'squat'], [/soulev/i, 'souleve'], [/mollet/i, 'mollets1'], [/gainage|planche/i, 'planche']]
+/**
+ * Mollets et gainage écrits sans séries (« Mollets, gainage ») : suivis quand même (5/12/2026, demande de Titouan),
+ * mollets lestés 10 répétitions par jambe, planche 40 s ; autant de séries que le 1er exercice de la séance.
+ */
+const SANS_DOSE: Record<string, number> = { mollets1: 10, planche: 40 }
 const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 /** Z2 suivie de la muscu : la ligne « Puis muscu entretien : squat 2 × 4, … » du détail. */
 const muscuApres = (j: JourFixe) => (j.t === 'z2' && (j.muscuAvec || /\+ muscu/i.test(j.titre)) ? j.det.find((d) => /muscu.*:/i.test(d)) : undefined)
@@ -297,11 +302,14 @@ export function muscuDe(j: JourFixe, avant?: SeanceForce): SeanceForce {
     const nombres = m.match(/(\d+)\s*[×x]\s*(\d+)/)
     const id = NOMS_EXOS.find(([r]) => r.test(m))?.[1]
     if (nombres && id) { if (!liste.some((x) => x.id === id)) liste.push({ id, series: Number(nombres[1]), reps: Number(nombres[2]) }) }
+    else if (id && SANS_DOSE[id] && !nombres) { if (!liste.some((x) => x.id === id)) liste.push({ id, series: 0, reps: SANS_DOSE[id] }) }
     else if (/mêmes exercices/i.test(m)) memes = true
     else if (/^\d+ séries?$/i.test(m)) series = Number(m.match(/\d+/)![0])
     else if (/réserve|échec|quand tout passe/i.test(m)) consignes.push(majuscule(m))
     else extras.push(majuscule(m))
   }
+  // Séries des exercices sans dose : celles du 1er exercice (3 au plus, 2 en entretien)
+  for (const x of liste) if (!x.series) x.series = Math.min(3, liste.find((y) => y.series)?.series ?? 2)
   const titre = j.titre.toLowerCase()
   const legere = /apprentissage|légère/.test(titre) || undefined
   const periode: SeanceForce['periode'] = /apprentissage/.test(titre) ? 'apprentissage' : /entretien/.test(titre) || apres ? 'entretien' : /légère/.test(titre) ? (avant?.periode ?? 'lourd') : 'lourd'

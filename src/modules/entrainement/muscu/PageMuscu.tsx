@@ -138,8 +138,8 @@ export function PageMuscu() {
                 <span className="min-w-0 flex-1">
                   <b className="block text-[15px]">{fini(e) ? '✓ ' : ''}{e.nom}</b>
                   <span className="block text-xs text-texte-2">
-                    {seriesDe(s, e.id)} × {cible(e)}{e.unilateral ? ' par jambe' : ''}
-                    {e.sansCharge ? ' · poids du corps' : ch ? <> à <b className="text-muscu">{ch} kg</b></> : ' · charge à trouver'}
+                    {seriesDe(s, e.id)} × {cible(e)}{e.secondes ? ' s' : ''}{e.unilateral ? ' par jambe' : ''}
+                    {e.secondes ? ' · tenu' : e.sansCharge ? ' · poids du corps' : ch ? <> à <b className="text-muscu">{ch} kg</b></> : ' · charge à trouver'}
                     {etat?.derniere && !e.sansCharge ? ` · la dernière fois ${etat.derniere} kg` : ''}
                   </span>
                 </span>
@@ -165,12 +165,12 @@ export function PageMuscu() {
                       <span className="w-14 text-[13px] text-texte-2">Série {i + 1}</span>
                       <input type="number" inputMode="numeric" value={x.reps[i] ?? ''} placeholder={String(cible(e))} onChange={(ev) => maj(e.id, (y) => ({ ...y, reps: { ...y.reps, [i]: ev.target.value ? Number(ev.target.value) : undefined } }))}
                         className="h-10 w-16 rounded-lg border border-bordure bg-surface-2 px-2 text-right text-base" />
-                      <span className="text-[13px] text-texte-3">rép.</span>
+                      <span className="text-[13px] text-texte-3">{e.secondes ? 's' : 'rép.'}</span>
                       <button type="button" aria-label={`Série ${i + 1} faite`} onClick={() => cocher(e, i)}
                         className={`ml-auto flex h-9 w-9 items-center justify-center rounded-full text-base font-extrabold ${x.faites[i] ? 'bg-bon text-encre' : 'border-[1.5px] border-bordure text-texte-3'}`}>✓</button>
                     </div>
                   ))}
-                  <DernieresFois fois={historique?.get(e.id)?.filter((f) => f.date !== p.date)} sansCharge={e.sansCharge} />
+                  <DernieresFois fois={historique?.get(e.id)?.filter((f) => f.date !== p.date)} sansCharge={e.sansCharge} secondes={e.secondes} />
                   <details className="mt-2 rounded-xl bg-surface-2 px-3 py-2 text-[13px]">
                     <summary className="cursor-pointer font-semibold text-muscu">Comment faire ?</summary>
                     <div className="mt-2 flex justify-center"><Picto type={e.picto} taille={96} /></div>
@@ -186,12 +186,12 @@ export function PageMuscu() {
         })}
       </fieldset>
 
-      <div className="mt-2 rounded-2xl bg-surface p-3">
+      {(!s.liste || !!s.extras?.length) && <div className="mt-2 rounded-2xl bg-surface p-3">
         <p className="text-[15px] font-semibold">{s.liste ? 'Pour finir' : 'Prévention'} <span className="text-xs font-normal text-texte-3">· sans suivi de charge</span></p>
         <ul className="mt-1 space-y-0.5 text-[13px] text-texte-2">
           {preventionDe(s).map((x) => <li key={x.nom}>{x.nom}{x.dose ? ` · ${x.dose}` : ''}</li>)}
         </ul>
-      </div>
+      </div>}
 
       {p.date > aujourdhui() ? (
         <p className="mt-4 rounded-xl bg-surface px-3 py-3 text-center text-sm text-texte-2">Séance prévue le {new Date(`${p.date}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} : tu pourras la commencer ce jour-là.</p>

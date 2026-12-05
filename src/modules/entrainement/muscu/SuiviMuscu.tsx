@@ -3,13 +3,14 @@ import { db } from '../../../core/db'
 import { formatNombre } from '../../../core/format'
 import { Carte } from '../../../core/ui/Carte'
 import type { SeancePrevue } from '../types'
-import { evolutionExo, EXOS, type ExoForce } from './force'
+import { evolutionExo, TOUS_EXOS, type ExoForce } from './force'
 
 /** Une fois où l'exercice a été fait : date, charge, répétitions de chaque série. */
 export interface FoisExo { date: string; charge?: number; reps: number[] }
 
-const TOUS = [...EXOS.salle, ...EXOS.maison]
-export const exoParId = (id: string): ExoForce | undefined => TOUS.find((e) => e.id === id)
+export const exoParId = (id: string): ExoForce | undefined => TOUS_EXOS.find((e) => e.id === id)
+/** « 8-8-8 rép. » ou « 40-40-40 s » (gainage) */
+export const texteReps = (reps: number[], secondes?: boolean) => `${reps.join('-')}${secondes ? ' s' : ' rép.'}`
 
 /** Historique des charges par exercice (3/12/2026), du plus ancien au plus récent, à partir des séances faites. */
 export function historiqueMuscu(prevues: SeancePrevue[]): Map<string, FoisExo[]> {
@@ -30,7 +31,7 @@ const jourCourt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('f
 const kg = (x?: number) => (x === undefined ? '–' : `${formatNombre(x, x % 1 ? 1 : 0)} kg`)
 
 /** Les dernières fois d'un exercice, dans la page de la séance : « 26 nov. 60 kg · 5-5-5-5 ». */
-export function DernieresFois({ fois, sansCharge }: { fois: FoisExo[] | undefined; sansCharge?: boolean }) {
+export function DernieresFois({ fois, sansCharge, secondes }: { fois: FoisExo[] | undefined; sansCharge?: boolean; secondes?: boolean }) {
   if (!fois?.length) return null
   return (
     <div className="mt-2 rounded-xl bg-surface-2 px-3 py-2 text-[13px]">
@@ -39,7 +40,7 @@ export function DernieresFois({ fois, sansCharge }: { fois: FoisExo[] | undefine
         {fois.slice(-4).reverse().map((f) => (
           <li key={f.date} className="flex justify-between gap-2 text-texte-2">
             <span>{jourCourt(f.date)}</span>
-            <span>{!sansCharge && <b className="text-texte">{kg(f.charge)}</b>}{!sansCharge && ' · '}{f.reps.join('-')} rép.</span>
+            <span>{!sansCharge && <b className="text-texte">{kg(f.charge)}</b>}{!sansCharge && ' · '}{texteReps(f.reps, secondes)}</span>
           </li>
         ))}
       </ul>
@@ -80,7 +81,7 @@ export function CarteSuiviMuscu() {
               <span className="min-w-0 flex-1">
                 <b className="block text-sm">{exo!.nom}</b>
                 <span className="block text-xs text-texte-2">
-                  {exo!.sansCharge ? `${der.reps.join('-')} rép.` : <><b className="text-texte">{kg(der.charge)}</b> · {der.reps.join('-')} rép.</>} · {jourCourt(der.date)}
+                  {exo!.sansCharge ? texteReps(der.reps, exo!.secondes) : <><b className="text-texte">{kg(der.charge)}</b> · {texteReps(der.reps)}</>} · {jourCourt(der.date)}
                   {ecart > 0 && <span className="font-semibold text-bon"> · +{formatNombre(ecart, ecart % 1 ? 1 : 0)} kg</span>}
                 </span>
               </span>
@@ -109,7 +110,7 @@ export function BilanMuscu({ faite, date, historique }: { faite: { id: string; c
     <ul className="mt-1.5 space-y-1 text-sm">
       {lignes.map(({ f, exo, evo, premiere }) => (
         <li key={f.id} className="flex items-baseline justify-between gap-2">
-          <span className="min-w-0 truncate"><b>{exo!.nom}</b> <span className="text-texte-2">· {!exo!.sansCharge && f.charge !== undefined ? `${kg(f.charge)} · ` : ''}{f.reps.join('-')}</span></span>
+          <span className="min-w-0 truncate"><b>{exo!.nom}</b> <span className="text-texte-2">· {!exo!.sansCharge && f.charge !== undefined ? `${kg(f.charge)} · ` : ''}{f.reps.join('-')}{exo!.secondes ? ' s' : ''}</span></span>
           <span className="shrink-0 text-[13px] font-semibold tabular-nums" style={{ color: evo === undefined ? 'var(--color-texte-3)' : evo > 0 ? 'var(--color-bon)' : evo < 0 ? 'var(--color-attention)' : 'var(--color-texte-2)' }}>
             {evo === undefined ? (premiere ? '1re fois' : '–') : `${evo > 0 ? '+' : ''}${evo} %`}
           </span>

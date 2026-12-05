@@ -17,7 +17,7 @@ import type { Role, TypePhase } from '../../../metrics/programme'
  *    séance clé. Durées, progression et repos : choix d'entraîneur.
  */
 export type Lieu = 'salle' | 'maison'
-export type Picto = 'squat' | 'fente' | 'souleve' | 'curl' | 'mollet' | 'stepup'
+export type Picto = 'squat' | 'fente' | 'souleve' | 'curl' | 'mollet' | 'stepup' | 'planche'
 
 export interface ExoForce {
   id: string
@@ -28,6 +28,8 @@ export interface ExoForce {
   unilateral?: boolean
   /** Au poids du corps : on progresse par les répétitions */
   sansCharge?: boolean
+  /** Tenu en secondes (gainage) : les « répétitions » sont des secondes, +5 s quand toutes les séries passent */
+  secondes?: boolean
   /** Hausse quand toutes les répétitions sont faites (kg) */
   pas: number
   etapes: string[]
@@ -131,7 +133,19 @@ export function exosDe(s: Pick<SeanceForce, 'lieu' | 'variante' | 'reduite' | 'l
   const curl = s.variante === 'curl' || !!s.reduite
   return EXOS[s.lieu].filter((e) => (e.picto === 'souleve' ? !curl : e.picto === 'curl' ? curl : true))
 }
-const TOUS_EXOS = [...EXOS.salle, ...EXOS.maison]
+/**
+ * Exercices suivis seulement dans une saison écrite à la main (5/12/2026) : le gainage, tenu en secondes. Pas dans les
+ * séances du moteur (sa prévention reste sans suivi).
+ */
+export const EXOS_SUIVIS: ExoForce[] = [
+  {
+    id: 'planche', nom: 'Gainage (planche)', materiel: 'au sol, sur les avant-bras', picto: 'planche', sansCharge: true, secondes: true, pas: 0,
+    etapes: ['Sur les avant-bras et la pointe des pieds, coudes sous les épaules.', 'Corps bien aligné des épaules aux talons, fessiers et ventre serrés.', 'Tiens le temps prévu en respirant calmement.'],
+    securite: 'Bas du dos neutre, jamais creusé : si les hanches tombent, arrête la série.',
+    pourquoi: 'Un tronc solide transmet la force des jambes au pédalier et protège le dos (prévention : choix d’entraîneur).',
+  },
+]
+export const TOUS_EXOS = [...EXOS.salle, ...EXOS.maison, ...EXOS_SUIVIS]
 /** Séries et répétitions d'un exercice : les siennes (saison écrite à la main), sinon celles de la séance. */
 export const seriesDe = (s: Pick<SeanceForce, 'series' | 'liste'>, id: string) => s.liste?.find((x) => x.id === id)?.series ?? s.series
 export const repsDe = (s: Pick<SeanceForce, 'reps' | 'liste'>, id: string) => s.liste?.find((x) => x.id === id)?.reps ?? s.reps
@@ -267,6 +281,8 @@ export function apresSeance(exo: ExoForce, avant: EtatExo | undefined, faite: { 
   const reussie = faite.reps.length >= faite.series && faite.reps.every((r) => r >= faite.cible)
   if (exo.sansCharge) {
     const plus = avant?.repsEnPlus ?? 0
+    // Gainage : +5 s par réussite, jusqu'à +30 s (au-delà de ~1 min 30, une planche n'apporte plus grand-chose : choix d'entraîneur)
+    if (exo.secondes) return { repsEnPlus: reussie ? Math.min(30, plus + 5) : plus, echecs: 0 }
     return { repsEnPlus: reussie ? Math.min(8, plus + 1) : plus, echecs: 0 }
   }
   if (charge === undefined) return { ...avant }

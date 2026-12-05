@@ -29,6 +29,10 @@ export function Picto({ type, taille = 48 }: { type: TypePicto; taille?: number 
         <circle cx="26" cy="8" r="5" /><path d="M26 13 L26 30" /><path d="M26 30 L36 34 L36 42" stroke={v} /><path d="M26 30 L22 42 L22 54" />
         <rect x="32" y="42" width="20" height="12" stroke="var(--color-texte-3)" />
       </>}
+      {type === 'planche' && <>
+        <circle cx="10" cy="26" r="5" /><path d="M14 30 L48 38" stroke={v} /><path d="M16 31 L16 42 L26 42" /><path d="M48 38 L54 42" />
+        <line x1="4" y1="44" x2="58" y2="44" stroke="var(--color-texte-3)" />
+      </>}
     </svg>
   )
 }
