@@ -6,9 +6,9 @@ import { db } from '../../../core/db'
 import { useReglage } from '../../../core/reglages'
 import { enregistrer } from '../../../core/stockage'
 import { enregistrerSeance } from '../seances/donnees'
-import { apresSeance, chargeProposee, etapesDe, exosDe, FORCE_DEFAUT, NOMS_PERIODES, preventionDe, repsDe, seriesDe, type ExoForce, type ReglagesForce, type SeanceForce } from './force'
+import { apresSeance, chargeProposee, echauffementDe, etapesDe, exosDe, FORCE_DEFAUT, NOMS_PERIODES, preventionDe, reposEntreSeries, repsDe, rpeMuscu, seriesDe, type ExoForce, type ReglagesForce, type SeanceForce } from './force'
 import { Picto } from './Picto'
-import { DernieresFois, useHistoriqueMuscu } from './SuiviMuscu'
+import { BilanMuscu, DernieresFois, useHistoriqueMuscu } from './SuiviMuscu'
 
 /** Ce que tu as changé (le reste suit la proposition) : charge, répétitions et séries cochées. */
 type Saisie = { charge?: number; reps: Record<number, number | undefined>; faites: Record<number, boolean> }
@@ -22,7 +22,14 @@ export function PageMuscu() {
   const [force, modifierForce] = useReglage<ReglagesForce>('force', FORCE_DEFAUT)
   const [saisies, setSaisies] = useState<Record<string, Saisie>>({})
   const [ouvert, setOuvert] = useState<string>()
-  const [rpe, setRpe] = useState<number>()
+  // Minuteur de repos (5/12/2026) : part quand une série est cochée
+  const [finRepos, setFinRepos] = useState<number>()
+  const [maintenant, setMaintenant] = useState(() => Date.now())
+  useEffect(() => {
+    if (!finRepos) return
+    const t = setInterval(() => setMaintenant(Date.now()), 500)
+    return () => clearInterval(t)
+  }, [finRepos])
   const [debut] = useState(() => new Date().toISOString())
   const [fin, setFin] = useState(false)
   const [echauffe, setEchauffe] = useState(false)
@@ -50,11 +57,19 @@ export function PageMuscu() {
   const fini = (e: ExoForce) => seriesE(e).every((i) => saisies[e.id]?.faites[i])
   const nFaites = exos.filter(fini).length
 
+  const faiteDe = () => exos.map((e) => {
+    const x = saisies[e.id] ?? VIDE
+    return { id: e.id, charge: e.sansCharge ? undefined : charge(e), reps: seriesE(e).filter((i) => x.faites[i]).map((i) => x.reps[i] ?? cible(e)) }
+  })
+  const cocher = (e: ExoForce, i: number) => {
+    const faite = !(saisies[e.id] ?? VIDE).faites[i]
+    maj(e.id, (y) => ({ ...y, faites: { ...y.faites, [i]: faite } }))
+    if (faite) { setMaintenant(Date.now()); setFinRepos(Date.now() + reposEntreSeries(s) * 1000) }
+  }
+  const resteRepos = finRepos ? Math.ceil((finRepos - maintenant) / 1000) : undefined
+
   const terminer = async () => {
-    const faite = exos.map((e) => {
-      const x = saisies[e.id] ?? VIDE
-      return { id: e.id, charge: charge(e), reps: seriesE(e).filter((i) => x.faites[i]).map((i) => x.reps[i] ?? cible(e)) }
-    })
+    const faite = faiteDe()
     // Progression : chaque exercice fait avance (ou non) selon ses répétitions
     const etats = { ...force.exos }
     for (const e of exos) {
@@ -65,12 +80,12 @@ export function PageMuscu() {
     await modifierForce({ exos: etats })
     await enregistrer(db.prevues, { ...p, statut: 'faite', muscuFaite: faite })
     const dureeSec = Math.max(600, Math.round((Date.now() - Date.parse(debut)) / 1000))
-    await enregistrerSeance({ id: crypto.randomUUID(), date: aujourdhui(), debut, sport: 'renfo', titre: p.titre, dureeSec, source: 'manuel', prevueId: p.id, ...(rpe !== undefined ? { rpe } : {}) })
+    await enregistrerSeance({ id: crypto.randomUUID(), date: aujourdhui(), debut, sport: 'renfo', titre: p.titre, dureeSec, source: 'manuel', prevueId: p.id, rpe: rpeMuscu(s) })
     navigate('/entrainement/aujourdhui')
   }
 
   return (
-    <div className="pt-sur px-3 pb-10">
+    <div className="pt-sur px-3 pb-28">
       <div className="mb-2 flex items-center gap-2">
         <button type="button" onClick={() => navigate(-1)} className="py-2 pr-2 text-2xl text-accent" aria-label="Retour">‹</button>
         <h1 className="text-xl font-extrabold">{s.liste ? p.titre : `Muscu · ${NOMS_PERIODES[s.periode]}`}</h1>
@@ -82,7 +97,7 @@ export function PageMuscu() {
       </p>
       {s.liste ? (
         <p className="mt-2 text-[13px] text-texte-2">
-          {s.consigne ? `${s.consigne}. ` : s.legere ? 'Léger : garde 2 répétitions en réserve. ' : 'Lourd : une charge que tu pourrais soulever 1 ou 2 fois de plus, jamais jusqu’à l’échec. '}Descente lente (2-3 s), montée vive · repos 2-3 min entre les séries.{orange ? ' Feu orange : une série de moins, mêmes charges.' : ''}
+          {s.consigne ? `${s.consigne}. ` : s.legere ? 'Léger : garde 2 répétitions en réserve. ' : 'Lourd : une charge que tu pourrais soulever 1 ou 2 fois de plus, jamais jusqu’à l’échec. '}Descente lente (2-3 s), montée vive · repos 2-3 min entre les séries (minuteur à chaque série cochée).{orange ? ' Feu orange : une série de moins, mêmes charges.' : ''}
         </p>
       ) : <p className="mt-2 text-[13px] text-texte-2">
         {s.facteur ? `Reprise après un arrêt : charges à ${Math.round(s.facteur * 100)} %. ` : ''}{s.series} série{s.series > 1 ? 's' : ''} de {s.reps} répétitions{s.legere ? ' légères : garde 2 répétitions en réserve' : ' lourdes : une charge que tu pourrais soulever 1 ou 2 fois de plus, jamais jusqu’à l’échec'}{s.reduite ? ' · version réduite (demain, séance clé)' : ''} · descente lente (2-3 s), montée vive · repos 2-3 min entre les séries{s.soir ? ' · 3 h après le vélo au moins' : ''}.
@@ -92,12 +107,17 @@ export function PageMuscu() {
       {(() => {
         const premier = exos[0]
         const ch0 = premier && !premier.sansCharge ? charge(premier) : undefined
-        const pct = (x: number) => (ch0 ? ` (≈ ${Math.max(premier.pas || 1, Math.round((ch0 * x) / (premier.pas || 1)) * (premier.pas || 1))} kg)` : '')
         return (
           <button type="button" disabled={p.date > aujourdhui()} onClick={() => setEchauffe(!echauffe)} className={`mt-3 flex w-full items-start gap-3 rounded-2xl border-[1.5px] bg-surface p-3 text-left ${echauffe ? 'border-transparent' : 'border-muscu'}`}>
             <span className="min-w-0 flex-1">
               <b className="block text-[15px]">{echauffe ? '✓ ' : ''}Échauffement · 10 min</b>
-              <span className="block text-xs text-texte-2">5 min de vélo ou de cardio léger, puis sur {premier?.nom.toLowerCase() ?? 'le 1er exercice'} : 8 répétitions à ~50 %{pct(0.5)}, 4 à ~70 %{pct(0.7)}, 2 à ~85 %{pct(0.85)} de ta charge.</span>
+              <span className="block text-xs text-texte-2">5 min de vélo ou de cardio léger, puis sur {premier?.nom.toLowerCase() ?? 'le 1er exercice'} :</span>
+              {ch0 ? (
+                <span className="mt-1 flex gap-1.5">
+                  {echauffementDe(premier, ch0, true).map((x, i) => <span key={i} className="rounded-lg bg-surface-2 px-2 py-1 text-[13px] tabular-nums"><b>{x.reps}</b> × {x.kg} kg</span>)}
+                </span>
+              ) : <span className="block text-xs text-texte-2">8 répétitions à ~50 %, 4 à ~70 %, 2 à ~85 % de ta charge.</span>}
+              <span className="mt-1 block text-xs text-texte-3">Repos court (1 min) entre ces séries, puis tes séries de travail.</span>
             </span>
             <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-extrabold ${echauffe ? 'bg-bon text-encre' : 'border-[1.5px] border-bordure text-texte-3'}`}>✓</span>
           </button>
@@ -136,6 +156,9 @@ export function PageMuscu() {
                       </span>
                     </label>
                   )}
+                  {e.id !== exos[0]?.id && echauffementDe(e, ch, false).map((x, i) => (
+                    <p key={i} className="mt-1.5 text-[13px] text-texte-2">Série d’approche : <b className="text-texte">{x.reps} × {x.kg} kg</b>{e.unilateral ? ' par jambe' : ''}, puis repos 1 min</p>
+                  ))}
                   {!e.sansCharge && !ch && <p className="mt-1 text-xs text-texte-3">1re fois : trouve la charge que tu peux soulever {cible(e)} fois en gardant {s.liste && s.legere && /3-4/.test(s.consigne ?? '') ? '3 ou 4' : '2'} répétitions en réserve.</p>}
                   {seriesE(e).map((i) => (
                     <div key={i} className="mt-2 flex items-center gap-2">
@@ -143,7 +166,7 @@ export function PageMuscu() {
                       <input type="number" inputMode="numeric" value={x.reps[i] ?? ''} placeholder={String(cible(e))} onChange={(ev) => maj(e.id, (y) => ({ ...y, reps: { ...y.reps, [i]: ev.target.value ? Number(ev.target.value) : undefined } }))}
                         className="h-10 w-16 rounded-lg border border-bordure bg-surface-2 px-2 text-right text-base" />
                       <span className="text-[13px] text-texte-3">rép.</span>
-                      <button type="button" aria-label={`Série ${i + 1} faite`} onClick={() => maj(e.id, (y) => ({ ...y, faites: { ...y.faites, [i]: !y.faites[i] } }))}
+                      <button type="button" aria-label={`Série ${i + 1} faite`} onClick={() => cocher(e, i)}
                         className={`ml-auto flex h-9 w-9 items-center justify-center rounded-full text-base font-extrabold ${x.faites[i] ? 'bg-bon text-encre' : 'border-[1.5px] border-bordure text-texte-3'}`}>✓</button>
                     </div>
                   ))}
@@ -179,14 +202,18 @@ export function PageMuscu() {
         </>
       ) : (
         <div className="mt-4 rounded-2xl bg-surface p-3">
-          <p className="text-sm">Ton ressenti sur la séance (RPE) ?</p>
-          <div className="mt-1 grid grid-cols-11 gap-1">
-            {Array.from({ length: 11 }, (_, n) => (
-              <button key={n} type="button" onClick={() => setRpe(n)} className={`rounded-md py-2 text-sm font-semibold ${rpe === n ? 'bg-muscu text-encre' : 'bg-surface-2 text-texte-2'}`}>{n}</button>
-            ))}
-          </div>
-          <p className="mt-1 text-xs text-texte-3">Il compte ta muscu dans ta fatigue (pas dans tes kJ).</p>
+          <p className="text-[15px] font-semibold">Tes séries de travail</p>
+          <p className="text-xs text-texte-3">Évolution depuis la dernière fois : force estimée de ta meilleure série.</p>
+          <BilanMuscu faite={faiteDe()} date={p.date} historique={historique} />
           <button type="button" onClick={terminer} className="mt-3 min-h-12 w-full rounded-xl bg-muscu text-base font-bold text-encre">Enregistrer</button>
+        </div>
+      )}
+      {resteRepos !== undefined && !fin && (
+        <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+12px)] z-20 flex items-center justify-between gap-3 rounded-2xl border border-bordure bg-surface px-4 py-3 shadow-lg">
+          {resteRepos > 0 ? (
+            <span className="text-[15px]">Repos <b className="text-2xl tabular-nums text-muscu">{Math.floor(resteRepos / 60)}:{String(resteRepos % 60).padStart(2, '0')}</b></span>
+          ) : <span className="text-[15px] font-bold text-bon">C’est reparti : série suivante</span>}
+          <button type="button" onClick={() => setFinRepos(undefined)} className="text-sm font-semibold text-texte-2">{resteRepos > 0 ? 'Passer' : 'OK'}</button>
         </div>
       )}
     </div>

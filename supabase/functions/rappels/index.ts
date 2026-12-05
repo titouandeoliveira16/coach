@@ -10,7 +10,7 @@
 //
 // Rappels : chaque matin (sauf si « Ton matin » est déjà rempli), pesée les jours choisis (sauf si déjà faite),
 // saisie du budget le soir si activée dans l'appli (sauf si déjà faite ; le 1er du mois : annonce du bilan),
-// et le 5 du mois à 9 h : relevés du mois (compte courant et placements), une fois les revenus de début de mois arrivés.
+// et le 5 du mois à 9 h : relevés du mois (placements seulement : les livrets suivent les virements), une fois les revenus de début de mois arrivés.
 // Nouvelle sortie : dès qu'une nouvelle activité arrive sur Intervals.icu (montre, Zwift, Strava), une notification
 // (comme Strava) ; la clé Intervals est lue chiffrée, avec la même clé de chiffrement que la fonction « intervals ».
 // Aucun secret à ajouter : les clés VAPID sont créées et gardées par la fonction elle-même.
@@ -350,7 +350,7 @@ async function rappelsDe(a: any, c: ClesVapid, remontees: { titre: string; texte
     const budget = (await ligne(a.user_id, 'reglages', 'budget'))?.valeur as { rappelActif?: boolean; rappelHeure?: string; rappelReleves?: boolean; rappelControle?: boolean; rappelAbonnements?: boolean; dernierControle?: string } | undefined
     // Relevés du mois : le 5 à 9 h (sauf si désactivé dans Budget → Réglages), pour qui utilise le Budget
     if (appliBudget && t.date.endsWith('-05') && dansLeQuart(t.heure, '09:00') && budget?.rappelReleves !== false && (await utiliseBudget(a.user_id)))
-      messages.push({ titre: '📈 Relevés du mois', texte: '2 minutes, maintenant que tes revenus du mois sont arrivés : compare ton compte courant avec ta banque, puis note la valeur de tes placements.', tag: 'releves', url: versBudget('patrimoine') })
+      messages.push({ titre: '📈 Relevés du mois', texte: '2 minutes : note la valeur du jour de tes placements (PEA, CTO…). Pas tes livrets : ils suivent tes virements.', tag: 'releves', url: versBudget('patrimoine') })
     // Dimanche, à l'heure du rappel du soir : contrôle du solde du compte courant (sauf si déjà fait aujourd'hui)
     if (appliBudget && t.jour === 0 && budget?.rappelControle !== false && budget?.dernierControle !== t.date && dansLeQuart(t.heure, budget?.rappelHeure ?? '21:00') && (await utiliseBudget(a.user_id)))
       messages.push({ titre: '🔍 Contrôle de la semaine', texte: "1 minute : compare le solde de ton compte courant avec celui de ta banque.", tag: 'controle', url: versBudget('mois') })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Role } from '../../../metrics/programme'
-import { apresSeance, chargeProposee, dureeForce, etapesDe, EXOS, exosDe, joursMuscu, planForce, preventionDe, semainesApprentissage } from './force'
+import { apresSeance, chargeProposee, echauffementDe, evolutionExo, dureeForce, etapesDe, EXOS, exosDe, joursMuscu, planForce, preventionDe, semainesApprentissage } from './force'
 
 const squat = EXOS.salle.find((e) => e.id === 'squat')!
 const curlSol = EXOS.maison.find((e) => e.id === 'curlsol')!
@@ -88,5 +88,20 @@ describe('audit du 18/11/2026', () => {
     const exo = EXOS.salle.find((e) => e.pas === 5 && !e.sansCharge)!
     const r = apresSeance(exo, { charge: 45, echecs: 1 }, { charge: 45, reps: [6, 5, 4], cible: 6, series: 3 })
     expect(r.charge).toBe(40)
+  })
+})
+
+describe('échauffement et évolution (5/12/2026)', () => {
+  const squat = EXOS.salle.find((e) => e.id === 'squat')!
+  it('montée en charge sur le 1er exercice, une série d’approche ensuite', () => {
+    expect(echauffementDe(squat, 60, true)).toEqual([{ reps: 8, kg: 30 }, { reps: 4, kg: 40 }, { reps: 2, kg: 50 }])
+    expect(echauffementDe(squat, 60, false)).toEqual([{ reps: 5, kg: 35 }])
+    expect(echauffementDe(squat, undefined, true)).toEqual([])
+  })
+  it('évolution : force estimée de la meilleure série, ou répétitions au poids du corps', () => {
+    expect(evolutionExo({ charge: 63, reps: [10, 10, 10] }, { charge: 60, reps: [10, 10, 10] })).toBe(5)
+    expect(evolutionExo({ charge: 60, reps: [10, 10, 9] }, { charge: 60, reps: [10, 10, 10] })).toBe(0)
+    expect(evolutionExo({ reps: [11, 11] }, { reps: [10, 10] }, true)).toBe(10)
+    expect(evolutionExo({ charge: 60, reps: [10] }, undefined)).toBeUndefined()
   })
 })

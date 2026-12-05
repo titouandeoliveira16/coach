@@ -18,7 +18,7 @@ import { CarteFcMax } from '../forme/CarteFcMax'
 import { CarteEnchainement } from '../forme/CarteEnchainement'
 import { CarteSeancesCles } from '../forme/CarteSeancesCles'
 import { CartePanne } from '../forme/CartePanne'
-import { CartePesee, FeuillePesee } from '../forme/CartePesee'
+import { FeuillePesee } from '../forme/CartePesee'
 import { CarteResultat } from '../forme/CarteResultat'
 import { SaisieMatin } from '../forme/SaisieMatin'
 import { BandeauAVoir } from '../forme/BandeauAVoir'
@@ -81,11 +81,11 @@ function AujourdhuiDuJour() {
         <SaisieMatin key={duJour?.modifieLe} existante={duJour} onTermine={() => setEdition(false)} />
       )}
       {nutrition && <CarteNutrition ouverte={nutriOuverte} onBasculer={setNutriOuverte} />}
-      {/* Avant les notes du matin : pesée et imprévu en bas (ensuite, l'imprévu est un lien dans la carte de la séance) */}
-      {!(complet && !edition) && (
+      {/* Avant les notes du matin : imprévu en bas (ensuite, c'est un lien dans la carte de la séance) ; la pesée est
+          la dernière question du matin (5/12/2026) */}
+      {!(complet && !edition) && !fixe && (
         <div className="flex shrink-0 gap-2">
-          <CartePesee compact />
-          {!fixe && <CartePanne compact />}
+          <CartePanne compact />
         </div>
       )}
     </div>

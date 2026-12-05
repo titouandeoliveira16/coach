@@ -3,7 +3,7 @@ import { db } from '../../../core/db'
 import { formatNombre } from '../../../core/format'
 import { Carte } from '../../../core/ui/Carte'
 import type { SeancePrevue } from '../types'
-import { EXOS, type ExoForce } from './force'
+import { evolutionExo, EXOS, type ExoForce } from './force'
 
 /** Une fois où l'exercice a été fait : date, charge, répétitions de chaque série. */
 export interface FoisExo { date: string; charge?: number; reps: number[] }
@@ -91,5 +91,30 @@ export function CarteSuiviMuscu() {
       </ul>
       <p className="mt-2 text-xs text-texte-3">Une valeur par séance faite. La charge monte quand toutes les répétitions passent.</p>
     </Carte>
+  )
+}
+
+/**
+ * Bilan des séries de travail (5/12/2026) : par exercice, la charge et les répétitions, et l'évolution depuis la fois
+ * d'avant (force estimée de la meilleure série ; répétitions au poids du corps). En fin de séance et sur Aujourd'hui.
+ */
+export function BilanMuscu({ faite, date, historique }: { faite: { id: string; charge?: number; reps: number[] }[]; date: string; historique: Map<string, FoisExo[]> | undefined }) {
+  const lignes = faite.filter((f) => f.reps.length).map((f) => {
+    const exo = exoParId(f.id)
+    const avant = historique?.get(f.id)?.filter((x) => x.date < date).at(-1)
+    return { f, exo, evo: evolutionExo(f, avant, exo?.sansCharge), premiere: !avant }
+  }).filter((l) => l.exo)
+  if (!lignes.length) return null
+  return (
+    <ul className="mt-1.5 space-y-1 text-sm">
+      {lignes.map(({ f, exo, evo, premiere }) => (
+        <li key={f.id} className="flex items-baseline justify-between gap-2">
+          <span className="min-w-0 truncate"><b>{exo!.nom}</b> <span className="text-texte-2">· {!exo!.sansCharge && f.charge !== undefined ? `${kg(f.charge)} · ` : ''}{f.reps.join('-')}</span></span>
+          <span className="shrink-0 text-[13px] font-semibold tabular-nums" style={{ color: evo === undefined ? 'var(--color-texte-3)' : evo > 0 ? 'var(--color-bon)' : evo < 0 ? 'var(--color-attention)' : 'var(--color-texte-2)' }}>
+            {evo === undefined ? (premiere ? '1re fois' : '–') : `${evo > 0 ? '+' : ''}${evo} %`}
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }

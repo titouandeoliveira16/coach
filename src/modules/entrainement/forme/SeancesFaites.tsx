@@ -14,6 +14,7 @@ import { LIBELLES_RPE } from '../seances/FormulaireSeance'
 import { Aide } from '../../../core/ui/Aide'
 import { AIDES } from '../aides'
 import type { Seance } from '../types'
+import { BilanMuscu, useHistoriqueMuscu } from '../muscu/SuiviMuscu'
 
 /** Séances faites aujourd'hui : résumé, RPE en un toucher, watts des blocs. */
 export function SeancesFaites({ jour }: { jour: string }) {
@@ -33,10 +34,13 @@ function SeanceFaite({ s }: { s: Seance }) {
   const info = useLiveQuery(async () => {
     const prevue = s.prevueId ? await db.prevues.get(s.prevueId) : undefined
     const c = await chargerContexte()
-    return { categorie: categorieDe(s, prevue, domaineDe(s, c.bornes)), fcMax: c.fcMax, famille: prevue?.velo?.famille ?? '', differente: !!prevue?.realiseDifferent, aDesBlocs: !!prevue?.velo?.etapes?.length && prevue.velo.famille !== 'test' }
+    return { muscuFaite: prevue?.muscuFaite, categorie: categorieDe(s, prevue, domaineDe(s, c.bornes)), fcMax: c.fcMax, famille: prevue?.velo?.famille ?? '', differente: !!prevue?.realiseDifferent, aDesBlocs: !!prevue?.velo?.etapes?.length && prevue.velo.famille !== 'test' }
   }, [s.id, s.prevueId, s.fcMoy, s.tempsZones?.join()])
   // Réalisé différent du prévu (13/11/2026) : seuls les kJ comptent, ni RPE ni question « en réserve »
   const differente = !!info?.differente
+  // Muscu (5/12/2026) : les séries de travail et leur évolution à la place du ressenti (il est compté tout seul)
+  const historique = useHistoriqueMuscu()
+  const muscu = s.sport === 'renfo' && !!info?.muscuFaite?.some((f) => f.reps.length)
   const categorie = info?.categorie
   const verdict = info ? controleFc(s, info.categorie, info.fcMax) : undefined
   // Question « en réserve » seulement pour les séances faciles : elle sert au bilan de la semaine (sorties faciles
@@ -54,7 +58,9 @@ function SeanceFaite({ s }: { s: Seance }) {
         <p className="mt-1 text-sm text-texte-3">Watts par bloc : en attente du fichier de ta séance sur Intervals.icu. Ils s'affichent tout seuls dès qu'il est prêt.</p>
       )}
       {verdict && <p className="mt-1 text-sm" style={{ color: COULEURS[verdict.couleur] }}><span className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle" style={{ background: COULEURS[verdict.couleur] }} />{verdict.texte}<Aide titre="Contrôle FC" texte={AIDES.controleFc} /></p>}
-      {differente ? (
+      {muscu ? (
+        <BilanMuscu faite={info!.muscuFaite!} date={s.date} historique={historique} />
+      ) : differente ? (
         <p className="mt-1 text-sm text-texte-3">Différente du prévu : seuls tes kJ comptent, pas besoin de ressenti.</p>
       ) : s.rpe === undefined || edition ? (
         <div className="mt-2">

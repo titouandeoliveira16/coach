@@ -328,3 +328,42 @@ export interface SeanceForce {
  */
 export const dureeForce = (s: SeanceForce) =>
   Math.round(10 + exosDe(s).reduce((t, e) => t + s.series * (s.legere ? 2.5 : 3.2) * (e.unilateral ? 1.7 : 1), 0) + 8 + (s.vtt ? 4 : 0))
+
+/**
+ * Échauffement d'un exercice chargé (5/12/2026, relu le 15/11/2026 : plausible, Ribeiro 2021) : sur le 1er exercice,
+ * 8 répétitions à ~50 %, 4 à ~70 %, 2 à ~85 % de la charge de travail ; sur les suivants, une série d'approche de
+ * 5 répétitions à ~60 % (les muscles sont déjà chauds : choix d'entraîneur). Charges arrondies au pas de l'exercice.
+ */
+export function echauffementDe(exo: ExoForce, charge: number | undefined, premier: boolean): { reps: number; kg: number }[] {
+  if (exo.sansCharge || !charge) return []
+  const pas = exo.pas || 1
+  const kg = (x: number) => Math.max(pas, Math.round((charge * x) / pas) * pas)
+  return premier ? [{ reps: 8, kg: kg(0.5) }, { reps: 4, kg: kg(0.7) }, { reps: 2, kg: kg(0.85) }] : [{ reps: 5, kg: kg(0.6) }]
+}
+
+/** Repos entre deux séries (s) : 2 min 30 en lourd, 1 min 30 en léger (consigne « 2-3 min » ; choix d'entraîneur). */
+export const reposEntreSeries = (s: Pick<SeanceForce, 'legere'>) => (s.legere ? 90 : 150)
+
+/**
+ * Ressenti de la séance de muscu, sans le demander (5/12/2026, choix d'entraîneur) : 4 en léger (2 répétitions en
+ * réserve, charge d'apprentissage), 6 en lourd (1-2 en réserve, jamais l'échec). Il compte la muscu dans ta fatigue.
+ */
+export const rpeMuscu = (s: Pick<SeanceForce, 'legere'>) => (s.legere ? 4 : 6)
+
+/** Force estimée d'une série (équivalence d'Epley : charge × (1 + répétitions / 30)), la meilleure série de la séance. */
+export const forceEstimee = (charge: number, reps: number[]) => Math.max(0, ...reps.map((r) => charge * (1 + r / 30)))
+
+/**
+ * Évolution d'un exercice depuis la fois d'avant, en % : force estimée de la meilleure série si l'exercice est chargé,
+ * sinon total des répétitions. undefined la 1re fois (ou sans charge connue).
+ */
+export function evolutionExo(f: { charge?: number; reps: number[] }, avant: { charge?: number; reps: number[] } | undefined, sansCharge?: boolean) {
+  if (!avant || !f.reps.length || !avant.reps.length) return undefined
+  if (sansCharge) {
+    const a = avant.reps.reduce((t, r) => t + r, 0)
+    return a ? Math.round(((f.reps.reduce((t, r) => t + r, 0) - a) / a) * 100) : undefined
+  }
+  if (!f.charge || !avant.charge) return undefined
+  const a = forceEstimee(avant.charge, avant.reps)
+  return a ? Math.round(((forceEstimee(f.charge, f.reps) - a) / a) * 100) : undefined
+}

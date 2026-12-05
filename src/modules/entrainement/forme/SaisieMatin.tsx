@@ -1,3 +1,4 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Bouton } from '../../../core/ui/Bouton'
 import { Carte } from '../../../core/ui/Carte'
@@ -5,14 +6,18 @@ import { ChampHeures } from '../../../core/ui/ChampHeures'
 import { ChampNombre } from '../../../core/ui/ChampNombre'
 import { ChoixNote, COULEURS_NOTE } from '../../../core/ui/ChoixNote'
 import { aujourdhui } from '../../../core/dates'
+import { formatNombre } from '../../../core/format'
+import { useProfil } from '../../../core/profil'
 import type { MesureMatin } from '../types'
 import { QUESTIONS, enregistrerMesure } from './donnees'
 import { useReglage } from '../../../core/reglages'
+import { enregistrerPesee, lireSansPesee, marquerSansPesee, peseesValides } from './pesees'
 
 const MONTRES = ['Garmin', 'COROS', 'Suunto', 'Polar', 'Wahoo']
 
 /**
- * Formulaire du matin : chiffres de la montre puis 5 pastilles de ressenti.
+ * Formulaire du matin : chiffres de la montre, 5 pastilles de ressenti, puis la pesée (un poids ou « pas de pesée »,
+ * 5/12/2026 : avant, deux boutons en bas de l'écran).
  * Objectif : moins de 15 secondes.
  */
 export function SaisieMatin({ existante, onTermine }: { existante?: MesureMatin; onTermine: () => void }) {
@@ -30,7 +35,20 @@ export function SaisieMatin({ existante, onTermine }: { existante?: MesureMatin;
   const chiffresRecus = m.vfcMs !== undefined && m.fcRepos !== undefined && m.sommeilH !== undefined
   const enCours = QUESTIONS.find((q) => q.cle === edite) ?? QUESTIONS.find((q) => m[q.cle] === undefined)
   const repondues = QUESTIONS.filter((q) => m[q.cle] !== undefined && q !== enCours)
-  const fini = !enCours
+  // Pesée : dernière étape, déjà faite si le poids du jour (ou « pas de pesée ») est enregistré
+  const [profil] = useProfil()
+  const peseeBase = useLiveQuery(async () => {
+    const [derniere] = await peseesValides()
+    const sans = (await lireSansPesee()).includes(aujourdhui())
+    return { duJour: derniere?.date === aujourdhui() ? derniere.poidsKg : undefined, dernier: derniere?.poidsKg, sans }
+  })
+  const [pesee, setPesee] = useState<number | 'sans'>()
+  const peseeActuelle = pesee ?? (peseeBase?.sans ? 'sans' : peseeBase?.duJour)
+  const [kg, setKg] = useState<number>()
+  const kgPropose = kg ?? peseeBase?.dernier ?? profil.poidsKg
+  const peseeEnCours = !enCours && peseeBase !== undefined && (edite === 'poids' || peseeActuelle === undefined)
+  const nEtapes = QUESTIONS.length + 1
+  const fini = !enCours && !peseeEnCours
   const heures = (h: number) => `${Math.floor(h)} h ${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
 
   return (
@@ -52,20 +70,41 @@ export function SaisieMatin({ existante, onTermine }: { existante?: MesureMatin;
       )}
 
       <div className="mt-2 border-t border-bordure pt-2">
-        {repondues.length > 0 && (
+        {(repondues.length > 0 || (peseeActuelle !== undefined && !peseeEnCours)) && (
           <div className="flex flex-wrap gap-1.5 py-1">
             {repondues.map((q) => (
               <button key={q.cle} type="button" onClick={() => setEdite(q.cle)} className="presse flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 text-[13px] text-texte-2">
                 {q.libelle} <b className="rounded-full px-1.5 text-encre" style={{ background: COULEURS_NOTE[m[q.cle]! - 1] }}>{m[q.cle]}</b>
               </button>
             ))}
+            {peseeActuelle !== undefined && !peseeEnCours && (
+              <button type="button" onClick={() => setEdite('poids')} className="presse flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 text-[13px] text-texte-2">
+                {peseeActuelle === 'sans' ? 'Pas de pesée' : <>Poids <b className="text-texte">{formatNombre(peseeActuelle, 1)} kg</b></>}
+              </button>
+            )}
           </div>
         )}
         {enCours && (
           <>
-            <p className="pt-1 text-xs text-texte-3">Question {QUESTIONS.indexOf(enCours) + 1} sur {QUESTIONS.length}</p>
+            <p className="pt-1 text-xs text-texte-3">Question {QUESTIONS.indexOf(enCours) + 1} sur {nEtapes}</p>
             <ChoixNote key={enCours.cle} libelle={enCours.libelle} bornes={enCours.bornes} valeur={m[enCours.cle]}
               onChoisir={(n) => { changer({ [enCours.cle]: n }); if (n !== undefined) setEdite(undefined) }} />
+          </>
+        )}
+        {peseeEnCours && (
+          <>
+            <p className="pt-1 text-xs text-texte-3">Question {nEtapes} sur {nEtapes} · le matin, à jeun</p>
+            <ChampNombre libelle="Poids" unite="kg" min={30} max={250} valeur={kgPropose} onValider={setKg} />
+            <div className="mt-1 flex gap-2">
+              <button type="button" disabled={!kgPropose} onClick={() => { setPesee(kgPropose); setEdite(undefined) }}
+                className="presse min-h-11 flex-1 rounded-xl bg-surface-2 text-sm font-semibold disabled:opacity-40">
+                {kgPropose ? `C'est ${formatNombre(kgPropose, 1)} kg` : 'Poids'}
+              </button>
+              <button type="button" onClick={() => { setPesee('sans'); setEdite(undefined) }}
+                className="presse min-h-11 flex-1 rounded-xl border border-bordure text-sm font-semibold text-texte-2">
+                Pas de pesée
+              </button>
+            </div>
           </>
         )}
       </div>
@@ -75,6 +114,8 @@ export function SaisieMatin({ existante, onTermine }: { existante?: MesureMatin;
         variante={fini ? undefined : 'secondaire'}
         onClick={async () => {
           await enregistrerMesure(m)
+          if (typeof pesee === 'number' && pesee !== peseeBase?.duJour) await enregistrerPesee(aujourdhui(), pesee)
+          if (pesee === 'sans' && !peseeBase?.sans) await marquerSansPesee(aujourdhui(), true)
           onTermine()
         }}
       >
