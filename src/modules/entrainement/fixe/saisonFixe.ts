@@ -393,7 +393,8 @@ export async function appliquerSaisonFixe() {
   const existantes = await db.prevues.where('date').aboveOrEqual(jour).toArray()
   const parId = new Map((await db.prevues.bulkGet([...ids])).filter((p): p is SeancePrevue => !!p).map((p) => [p.id, p]))
   const intouchable = (p: SeancePrevue) => p.statut !== 'prevue' || !!p.deplacee || !!p.reporteeDu || !!p.rattrapageDe
-  for (const p of existantes) if (p.origine === 'auto' && !intouchable(p) && !ids.has(p.id)) await supprimer(db.prevues, p.id)
+  let change = false
+  for (const p of existantes) if (p.origine === 'auto' && !intouchable(p) && !ids.has(p.id)) { await supprimer(db.prevues, p.id); change = true }
   // Séances faites des 14 derniers jours sans plages de watts : on les ajoute, pour que leur contrôle bloc par bloc se fasse
   for (const p of await db.prevues.where('date').between(decalerJour(jour, -14), jour, true, true).toArray()) {
     const et = p.velo?.fixe ? p.velo.etapes : undefined
@@ -405,6 +406,10 @@ export async function appliquerSaisonFixe() {
     const ex = parId.get(p.id)
     if (ex && (intouchable(ex) || empreinte(ex) === empreinte(p))) continue
     await enregistrer(db.prevues, ex ? { ...ex, ...p } : p)
+    change = true
   }
+  // Nouvelle version de la saison (ou CP changée) : les séances déjà envoyées à Zwift / la montre / le compteur sont
+  // remplacées par la nouvelle version, et retirées si elles ont disparu ou changé de jour (6/12/2026, demande de Titouan)
+  if (change) void import('../plan/programme').then((m) => m.mettreAJourTousEnvois()).catch(() => {})
   return true
 }
