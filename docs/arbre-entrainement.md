@@ -570,16 +570,23 @@ Version du 1er décembre 2026.
 
 ### 17.1 Pendant l'effort
 
-- Moins de 45 min : de l'eau ; 45-75 min intense : un peu de glucides ou un bain de bouche sucré [Étude Thomas 2016]
-- 30-60 g/h jusqu'à 2 h 30 (à partir de la 30e minute), 60-90 g/h au-delà [Étude Thomas 2016]
-- Au-delà de 90 g/h : plus de sucre oxydé mais pas plus de réserves épargnées [Étude Podlogar 2022]
-- Au-dessus de 60 g/h : glucose + fructose (le glucose seul sature vers 60 g/h), 2:1 jusqu'à 90 g/h, presque à parts égales au-delà [Étude Jeukendrup 2014 ; O'Brien 2013 ; Rowlands 2015]
+Relecture du 6/12/2026 : une cible par séance, en grammes de glucides, jamais plus que le palier de ventre.
+
+- Moins de 45 min, récup, Z2 de moins d'1 h 30 : de l'eau (30 g si une autre séance dure le même jour) [Étude Thomas 2016] [Choix]
+- Intensité de moins d'1 h 15, ou test : 30 g en tout [Étude Stellingwerff 2014] ; test : la même chose à chaque fois [Choix]
+- Intensité d'1 h 15 ou plus, Z2 d'1 h 30 à 2 h 30 : 60 g/h [Étude Thomas 2016]
+- Plus de 2 h 30 : jusqu'à 90 g/h selon le palier [Étude Jeukendrup 2014] ; au-delà de 90 g/h, pas de gain prouvé [Étude Podlogar 2022 ; Wilson 2026]
+- Total = g/h × (durée − 20 min) : on commence vers la 20e minute [Choix]
+- Au-dessus de 60 g/h : glucose + fructose (2:1 ou 1:0,8, c'est surtout la quantité qui compte) [Étude Jeukendrup 2014 ; Hearris 2022]
+- La forme ne compte pas (gel, boisson, bonbons, mélange) [Étude Hearris 2022] ; le rythme non plus (15 ou 30 min) [Étude Jones 2025] ; hydrogels : rien de plus [Étude Sutehall 2022]
+- Manger sur une longue sortie limite la baisse le lendemain [Étude Clauss 2023] ; s'entraîner « à vide » n'améliore pas la performance [Étude Gejl et Nybo 2021]
 - Après 100 min de vélo, des glucides donnent ~5 % de travail en plus sur 20 min qu'un placebo [Étude de Oliveira 2024]
-- Entraîner son ventre : 2 à 4 semaines réduisent les troubles digestifs d'environ 60 % [Étude Costa 2017 ; Miall 2018 ; Cox 2010] ; rien de nouveau le jour J [Étude Jeukendrup 2017]
-- Protocole de l'appli : 6 semaines avant une course A de plus de 2 h 30, 1 sortie longue par semaine de 60 g/h à 90 g/h (+10 g/h par semaine), ventre noté de 0 à 10 [Choix]
+- Entraîner son ventre : environ la moitié moins de troubles digestifs, réponses très variables [Étude Martinez 2023 ; Costa 2017 ; Cox 2010] ; rien de nouveau le jour J [Étude Jeukendrup 2017]
+- Palier de ventre de l'appli : départ 60 g/h, de 40 à 90 ; après chaque séance notée (grammes pris + ventre en 3 choix) : aucun souci à son palier avec au moins 90 % pris → +10 ; un peu gêné → pareil ; mal → −10 ; moins de 90 % ou rien → pareil ; jour de course longue : le palier, au moins 60 g/h [Choix]
 - Équipe Delko : un nutritionniste parmi les premiers à publier sur les 120 g de glucides par heure [Baptiste]
-- Hydratation : boire selon sa soif pour moins d'1 h 30 au frais ; au-delà, au chaud ou sur home trainer, 500-750 mL/h (0,4-0,8 L/h) ; sel au-delà de 2 h (500-700 mg/L) [Étude Kenefick 2018 ; Sawka 2007]
-- Short track : eau, rinçage de bouche facultatif ; XCO : 40-60 g/h surtout en boisson [Étude Brietzke 2019] [Choix]
+- Boire : 0,7 L/h sur home trainer, 0,6 L/h dehors à partir d'1 h 30, sinon selon la soif ; sel 500-700 mg/L dès 1 h 30 sur home trainer, au-delà de 2 h dehors [Étude Kenefick 2018 ; Sawka 2007] [Choix pour les seuils]
+- Short track : eau, rinçage de bouche facultatif [Étude Brietzke 2019] ; XCO : 60 g/h surtout en boisson + 1 gel [Choix]
+- Caféine les jours de course seulement : ~3 mg/kg 1 h avant, ou 100-200 mg 40 min avant la fin [Étude Guest 2021 ; Talanian 2016]
 
 ### 17.2 Autour de l'effort et au quotidien
 

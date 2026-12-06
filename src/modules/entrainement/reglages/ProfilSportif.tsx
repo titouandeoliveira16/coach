@@ -221,7 +221,7 @@ export function SectionProfilSportif() {
       </Ligne>
       <Ligne {...props('nutritionEffort')} libelle="Nutrition à l'effort" valeur={ps.nutritionEffort === false ? 'Désactivée' : 'Activée'}>
         {choixUnique(['Activée', 'Désactivée'], ps.nutritionEffort === false ? 'Désactivée' : 'Activée', (v) => modifierPs({ nutritionEffort: v === 'Activée' }))}
-        <p className="mt-1.5 text-xs text-texte-3">Activée : les glucides par heure à prendre sur tes sorties longues et tes courses. Et, avant une course A de plus de 2 h 30, 6 semaines pour habituer ton ventre.</p>
+        <p className="mt-1.5 text-xs text-texte-3">Activée : les glucides et la boisson de chaque séance, et en fin de séance, ce que tu as pris et ton ventre, pour habituer ton ventre pas à pas.</p>
       </Ligne>
       {/* Saison fixe : la muscu est écrite dans la saison, plus réglée ici */}
       {!fixe && (

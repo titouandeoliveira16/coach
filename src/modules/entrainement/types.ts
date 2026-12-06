@@ -1,3 +1,4 @@
+import type { PriseEffort } from '../../metrics/nutritionSeance'
 import type { Note } from '../../core/ui/ChoixNote'
 import type { Competition, CourseReference, Discipline, Phase, Role, SeanceVelo } from '../../metrics/programme'
 
@@ -189,6 +190,8 @@ export interface Seance {
   fcMax?: number
   /** RPE CR-10 (0 à 10, pas de 0,5) */
   rpe?: number
+  /** Glucides pris pendant la séance et ventre, notés en fin de séance (6/12/2026) */
+  glucidesEffort?: PriseEffort
   sensations?: Note
   notes?: string
   // Vélo

@@ -25,6 +25,7 @@ import { ListeVictoires } from '../forme/Celebration'
 import { victoiresRecentes } from '../forme/victoires'
 import { CourbePuissance } from '../analyse/CourbePuissance'
 import { CarteSuiviMuscu } from '../muscu/SuiviMuscu'
+import { CarteVentre } from '../forme/CarteVentre'
 
 const jj = (d: string) => depuisJour(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })
 
@@ -148,6 +149,7 @@ export function Progres() {
       )}
 
       <CarteSuiviMuscu />
+      <CarteVentre />
 
       <Repliable titre="Répartition des zones" libelle="Voir" resume="Ton vélo des 4 dernières semaines">
         <Repartition nu />

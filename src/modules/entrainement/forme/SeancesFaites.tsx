@@ -15,6 +15,8 @@ import { Aide } from '../../../core/ui/Aide'
 import { AIDES } from '../aides'
 import type { Seance } from '../types'
 import { BilanMuscu, useHistoriqueMuscu } from '../muscu/SuiviMuscu'
+import { useNutritionEffort } from '../reglages/ProfilSportif'
+import { GlucidesPris } from './GlucidesPris'
 
 /** Séances faites aujourd'hui : résumé, RPE en un toucher, watts des blocs. */
 export function SeancesFaites({ jour }: { jour: string }) {
@@ -40,6 +42,7 @@ function SeanceFaite({ s }: { s: Seance }) {
   const differente = !!info?.differente
   // Muscu (5/12/2026) : les séries de travail et leur évolution à la place du ressenti (il est compté tout seul)
   const historique = useHistoriqueMuscu()
+  const nutrition = useNutritionEffort()
   const muscu = s.sport === 'renfo' && !!info?.muscuFaite?.some((f) => f.reps.length)
   const categorie = info?.categorie
   const verdict = info ? controleFc(s, info.categorie, info.fcMax) : undefined
@@ -92,6 +95,8 @@ function SeanceFaite({ s }: { s: Seance }) {
           {s.reserve && <p className="mt-1 text-xs text-texte-3">{texteReserve(categorie!, s.reserve)}</p>}
         </div>
       )}
+      {/* Glucides pris et ventre (6/12/2026) : suivi et entraînement du ventre */}
+      {nutrition && !differente && (s.sport === 'velo' || s.sport === 'course') && <GlucidesPris s={s} />}
       <Link to={`/entrainement/seance/${s.id}`} className="mt-1 inline-block text-sm text-accent">Voir la séance ›</Link>
     </div>
   )

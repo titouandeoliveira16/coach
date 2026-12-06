@@ -66,8 +66,8 @@ export function Calculateurs({ cpW, wPrimeKj, poidsKg }: { cpW?: number; wPrimeK
           </label>
           {g && (
             <p className="text-sm text-texte-2">
-              {g.glucides && <b className="block text-texte">{g.glucides[0]}-{g.glucides[1]} g de glucides au total</b>}{g.pendant}
-              <span className="mt-1 block">{g.hydratation}</span>
+              <b className="block text-texte">{g.glucides ? `${g.glucides} g de glucides${g.gph ? ` (${g.gph} g/h)` : ''}` : 'Pas de glucides'}</b>{g.pendant}{g.fructose ? ' Glucose + fructose.' : ''}
+              <span className="mt-1 block">À boire : {g.eauL ? `≈ ${formatNombre(g.eauL, 1)} L${g.sel ? ', avec du sel' : ''}` : 'selon ta soif'}.</span>
             </p>
           )}
         </div>
