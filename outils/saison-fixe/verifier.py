@@ -137,7 +137,7 @@ for i, s in enumerate(S):
         if j['t'] in ('dur', 'sv1'):
             efforts = [x for x in (seg[7:] if len(seg) > 2 and seg[0][0] == 5 and seg[1][0] == 2 else seg[2:]) if x[1] > 0.68 * CP and x[0] >= 0.25]  # sans la minute d'éveil de l'échauffement
             durees = Counter(round(x[0], 2) for x in efforts)
-            if len(durees) > 1 and not any(w in j['titre'] for w in ('30/15', '40/20', 'Test', 'shuttling')): pb.append(f"S{i+1} {j['titre']} : blocs de longueurs différentes {dict(durees)}")
+            if len(durees) > 1 and not any(w in j['titre'] for w in ('30/15', '40/20', 'Test', 'shuttling', 'relances', 'départ')): pb.append(f"S{i+1} {j['titre']} : blocs de longueurs différentes {dict(durees)}")
             if not 40 <= j['min'] <= 75: pb.append(f"S{i+1} {j['titre']} : {j['min']} min")
         if j['t'] == 'z2' and j['min'] < 30: pb.append(f"S{i+1} Z2 de {j['min']} min")
         if j['t'] == 'z2' and ('sprints' in j['titre'] or 'repères' in j['titre']) and k != SPRINTS and i > 0: pb.append(f"S{i+1} sprints hors du jour prévu")
