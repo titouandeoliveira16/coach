@@ -33,7 +33,14 @@ export function useSaisonFixe() {
   })
 }
 
-const minutesDe = (j: JourFixe) => Math.round(j.min ?? j.seg.reduce((a, x) => a + x[0], 0))
+/** Jour d'origine d'une séance de la saison (« auto-2026-12-09-velo » → 2026-12-09), même déplacée. */
+const origineDe = (p: SeancePrevue) => /^auto-(\d{4}-\d{2}-\d{2})-/.exec(p.id)?.[1]
+
+/** Jour de la saison écrit pour une date. */
+function jourFixeDe(saison: SaisonFixe, date: string): JourFixe | undefined {
+  const w = saison.semaines.find((x) => x.lundi === lundiDe(date))
+  return w?.jours[(new Date(`${date}T12:00:00`).getDay() + 6) % 7]
+}
 
 /** Mini-profil d'une séance (une ligne de la semaine) : même dessin que le profil, en petit. */
 function MiniProfil({ j, cpRef, cpW, zones }: { j: JourFixe; cpRef: number; cpW: number; zones?: { wMax?: number }[] }) {
@@ -106,35 +113,62 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
       )}
       {s ? s.jours.map((j, n) => {
         const date = decalerJour(lundi, n)
-        const duJour = prevues?.find((p) => p.date === date && (j.t === 'muscu' ? p.sport === 'renfo' : p.sport === 'velo') && p.statut !== 'abandonnee')
-        const faite = duJour?.statut === 'faite' || j.t === 'fait'
         const estAuj = date === auj
         const nomJ = `${JOURS[n]} ${Number(date.slice(8))}`
-        if (j.t === 'repos') return (
-          <div key={date} className={`flex items-center gap-2.5 rounded-xl px-3 py-1.5 ${estAuj ? 'bg-accent/10' : ''}`}>
+        // Ce jour-là : les séances réellement prévues à cette date (déplacées ici comprises), pas seulement celles
+        // écrites dans la saison (7/12/2026 : une séance déplacée vers un jour de repos disparaissait de la semaine)
+        const ici = (prevues ?? []).filter((p) => p.date === date && p.statut !== 'abandonnee' && p.statut !== 'reportee')
+        const velos = ici.filter((p) => p.sport !== 'renfo')
+        const renfos = ici.filter((p) => p.sport === 'renfo')
+        // Jour « fait » écrit dans la saison (avant l'appli) : pas de séance prévue derrière
+        if (j.t === 'fait' && !ici.length) return (
+          <div key={date} className="flex items-center gap-2.5 rounded-xl bg-surface px-3 py-2">
             <span className="w-12 shrink-0 text-xs text-texte-3">{nomJ}</span>
-            <span className="text-sm text-texte-3">{j.titre}</span>
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{j.titre.replace(/ \(fait\)$/, '')}</span>
+            <span className="shrink-0 text-xs font-semibold text-bon">faite ✓</span>
           </div>
         )
-        // Z2 suivie de la muscu : la muscu a sa ligne juste en dessous (exercices et charges)
-        const muscuJ = j.t !== 'muscu' ? prevues?.find((p) => p.date === date && p.muscu && p.statut !== 'abandonnee') : undefined
+        if (!ici.length) {
+          // Séance de la saison partie un autre jour (ou annulée) : le jour devient du repos
+          const partie = j.t !== 'repos' ? (prevues ?? []).find((p) => origineDe(p) === date && p.date !== date) : undefined
+          const annulee = j.t !== 'repos' && !partie && (prevues ?? []).some((p) => p.date === date && p.statut === 'abandonnee')
+          return (
+            <div key={date} className={`flex items-center gap-2.5 rounded-xl px-3 py-1.5 ${estAuj ? 'bg-accent/10' : ''}`}>
+              <span className="w-12 shrink-0 text-xs text-texte-3">{nomJ}</span>
+              <span className="text-sm text-texte-3">
+                {j.t === 'repos' ? j.titre : 'Repos'}
+                {partie && <> · séance déplacée au {JOURS[(new Date(`${partie.date}T12:00:00`).getDay() + 6) % 7].toLowerCase()} {Number(partie.date.slice(8))}</>}
+                {annulee && ' · séance annulée'}
+              </span>
+            </div>
+          )
+        }
+        const lignes = velos.length ? velos : renfos.slice(0, 1)
+        // Muscu après la Z2 : sa ligne juste en dessous (exercices et charges)
+        const sousMuscu = velos.length ? renfos : renfos.slice(1)
         return (
           <div key={date} className="space-y-1">
-          <button type="button" disabled={!duJour} onClick={() => duJour && setChoisie(duJour)}
-            className={`presse flex w-full items-center gap-2.5 rounded-xl border-l-[3px] px-3 py-2 text-left ${estAuj ? 'border-accent bg-accent/10' : 'border-transparent bg-surface'}`}>
-            <span className="w-12 shrink-0 text-xs text-texte-3">{nomJ}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{j.titre.replace(/ \(fait\)$/, '')}</span>
-              {j.seg.length > 0 && j.t !== 'muscu' && j.t !== 'fait' && <MiniProfil j={j} cpRef={saison.cpRef} cpW={cpW} zones={r.zonesVelo} />}
-            </span>
-            <span className="shrink-0 text-xs">{faite ? <span className="font-semibold text-bon">faite ✓</span> : <span className="text-texte-2">{duree(minutesDe(j))}</span>}</span>
-          </button>
-          {muscuJ && (
-            <button type="button" onClick={() => setChoisie(muscuJ)} className="presse ml-[3.75rem] flex w-[calc(100%-3.75rem)] items-center justify-between rounded-xl bg-surface px-3 py-1.5 text-left text-[13px]">
-              <span className="text-muscu">+ {muscuJ.titre.replace(/ \(après la Z2\)$/, '')}</span>
-              {muscuJ.statut === 'faite' ? <span className="text-xs font-semibold text-bon">faite ✓</span> : <span className="text-xs text-texte-2">après la Z2</span>}
+          {lignes.map((p) => {
+            const jf = jourFixeDe(saison, origineDe(p) ?? '')
+            const faite = p.statut === 'faite'
+            return (
+              <button key={p.id} type="button" onClick={() => setChoisie(p)}
+                className={`presse flex w-full items-center gap-2.5 rounded-xl border-l-[3px] px-3 py-2 text-left ${estAuj ? 'border-accent bg-accent/10' : 'border-transparent bg-surface'}`}>
+                <span className="w-12 shrink-0 text-xs text-texte-3">{nomJ}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{p.titre.replace(/ \(fait\)$/, '')}</span>
+                  {jf && jf.seg.length > 0 && jf.t !== 'muscu' && jf.t !== 'fait' && p.sport === 'velo' && <MiniProfil j={jf} cpRef={saison.cpRef} cpW={cpW} zones={r.zonesVelo} />}
+                </span>
+                <span className="shrink-0 text-xs">{faite ? <span className="font-semibold text-bon">faite ✓</span> : <span className="text-texte-2">{duree(p.dureeMin)}</span>}</span>
+              </button>
+            )
+          })}
+          {sousMuscu.map((m) => (
+            <button key={m.id} type="button" onClick={() => setChoisie(m)} className="presse ml-[3.75rem] flex w-[calc(100%-3.75rem)] items-center justify-between rounded-xl bg-surface px-3 py-1.5 text-left text-[13px]">
+              <span className="text-muscu">+ {m.titre.replace(/ \(après la Z2\)$/, '')}</span>
+              {m.statut === 'faite' ? <span className="text-xs font-semibold text-bon">faite ✓</span> : <span className="text-xs text-texte-2">{/après la Z2/.test(m.titre) ? 'après la Z2' : duree(m.dureeMin)}</span>}
             </button>
-          )}
+          ))}
           </div>
         )
       }) : <Carte><p className="text-sm text-texte-2">Pas de semaine écrite ici : la suite de ta saison sera ajoutée plus tard.</p></Carte>}
