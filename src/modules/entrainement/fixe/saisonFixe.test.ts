@@ -49,6 +49,8 @@ describe('saison fixe', () => {
     // Z2 suivie de la muscu : la muscu a sa propre séance
     const avec = muscuDe({ t: 'z2', titre: 'Endurance Z2 + muscu entretien (après la Z2)', min: 55, seg: [], det: ['Z2', 'Puis muscu entretien : squat 2 × 4, soulevé de terre roumain 2 × 5, gainage'] })
     expect(avec.periode).toBe('entretien')
+    const force = muscuDe({ t: 'z2', titre: 'Endurance Z2 + muscu force (après la Z2)', min: 75, seg: [], det: ['Z2', 'Puis muscu force à la maison : squat sac à dos lesté 3 × 8-12, mollets sur une jambe 3 × 12-15, gainage'] })
+    expect(force.periode).toBe('lourd')
     expect(avec.liste?.map((x) => x.id)).toEqual(['squat', 'souleve', 'planche'])
     expect(prevuesDeLaSaison(SAISON, 200)[4].muscu?.liste).toEqual([{ id: 'squat', series: 2, reps: 4 }])
   })

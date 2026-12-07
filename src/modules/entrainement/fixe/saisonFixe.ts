@@ -321,9 +321,10 @@ export function muscuDe(j: JourFixe, avant?: SeanceForce): SeanceForce {
   for (const x of liste) if (!x.series) x.series = Math.min(3, liste.find((y) => y.series)?.series ?? 2)
   const titre = j.titre.toLowerCase()
   const legere = /apprentissage|légère/.test(titre) || undefined
-  // « Force en saison » (5/12/2026) : la charge peut encore monter, 1 séance par semaine
+  // « Force en saison » (5/12/2026) : la charge peut encore monter, 1 séance par semaine.
+  // Z2 + « muscu force » (7/12/2026) : force lourde, pas entretien (seule une ligne sans « force » vaut entretien)
   const enSaison = /en saison/i.test(titre) || /en saison/i.test(apres ?? '')
-  const periode: SeanceForce['periode'] = /apprentissage/.test(titre) ? 'apprentissage' : enSaison ? 'saison' : /entretien/.test(titre) || apres ? (/dernière/i.test(titre) ? (avant?.periode ?? 'entretien') : 'entretien') : /légère/.test(titre) ? (avant?.periode ?? 'lourd') : 'lourd'
+  const periode: SeanceForce['periode'] = /apprentissage/.test(titre) ? 'apprentissage' : enSaison ? 'saison' : /entretien/.test(titre) || (apres && !/force/i.test(apres)) ? (/dernière/i.test(titre) ? (avant?.periode ?? 'entretien') : 'entretien') : /légère/.test(titre) ? (avant?.periode ?? 'lourd') : 'lourd'
   // Course A dans moins de 2 semaines : « charges gardées »
   const garder = /charges gardées/i.test([j.titre, ...j.det].join(' ')) || undefined
   const base = memes && avant?.liste ? avant.liste.map((x) => ({ ...x, series: series ?? x.series })) : liste
