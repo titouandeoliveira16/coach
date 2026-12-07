@@ -167,6 +167,7 @@ Version du 1er décembre 2026.
 - Repères de l'appli : rester dans la plage de FC (78 % → 82 % de la FC max sur les 4 premières sorties ; 76 → 78 % en débutant), jamais plus que FC du 1er seuil + 3 bpm, jamais plus de 85 % de la CP ; ±5 W selon la FC [Choix]
 - Progression : découplage < 4 % entre 1er et dernier bloc et effort ≤ 6/10 → un cran de plus ; > 5 % ou 7/10 → un cran de moins [Choix]
 - La dérive du cœur est un vrai signal d'endurance [Étude Rothschild 2025] ; même après 2 h [Étude Stevenson 2022]
+- Saison écrite à la main (7/12/2026) : une seule dérive ne veut rien dire (chaleur, boisson, glucides : Hamilton & Coyle 1991, Montain & Coyle 1992). Elle compte sur une sortie longue faite en entier, avec ceinture, blocs au 1er seuil dans leur plage et ≥ 2/3 des glucides prévus ; > 5 % deux sorties de suite ou > 10 % une fois → « 1er seuil peut-être un peu haut, contacte ton entraîneur ». L'appli ne change rien : on analyse les séances et on décide (blocs plus courts si RPE et FC des blocs bons, sinon −5 W). Le DFA a1 prime pour placer le seuil [Choix] [Friel] [Étude Charoensap 2025]
 - 2 h à 90 % du 1er seuil sont tenables par des cyclistes entraînés [Étude Stevenson 2022]
 - Le travail entre les deux seuils ne remplace pas l'intensité : remplacer les séances dures par du travail au seuil fait moins progresser [Étude Neal 2013 ; Stöggl 2014]
 - Chez les pros, beaucoup de travail au SV1 en état de fatigue (après une dépense en kJ) car la course roule de plus en plus vite et la durabilité compte [Baptiste]

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Seance } from '../types'
-import { controleFc, deriveSeance } from './controleFc'
+import { alerteDerive, controleFc, deriveSeance } from './controleFc'
 
 const s = (extra: Partial<Seance>): Seance => ({ id: 'x', date: '2026-10-27', sport: 'velo', dureeSec: 3600, source: 'intervals', fcMoy: 140, ...extra })
 
@@ -37,5 +37,18 @@ describe('dérive retenue (23/11/2026)', () => {
   })
   it('endurance seule : le découplage de la partie Z2', () => {
     expect(deriveSeance({ decouplage: 3.2 })).toEqual({ valeur: 3.2, entreBlocs: false })
+  })
+})
+
+describe('alerte dérive (7/12/2026)', () => {
+  it('une seule sortie au-dessus de 5 % : rien', () => {
+    expect(alerteDerive([6])).toBe(false)
+    expect(alerteDerive([3, 6])).toBe(false)
+  })
+  it('2 sorties valides de suite au-dessus de 5 %, ou une au-dessus de 10 % : alerte', () => {
+    expect(alerteDerive([6, 5.5])).toBe(true)
+    expect(alerteDerive([2, 11])).toBe(true)
+    expect(alerteDerive([6, 4])).toBe(false)
+    expect(alerteDerive([])).toBe(false)
   })
 })

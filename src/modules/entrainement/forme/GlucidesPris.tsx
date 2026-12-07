@@ -14,13 +14,20 @@ const VENTRES: [Ventre, string, string][] = [
   ['mal', 'Mal au ventre', 'var(--color-mauvais)'],
 ]
 
-const VERDICTS: Record<CasVentre, { titre: string; texte: string; couleur?: string }> = {
-  monte: { titre: 'Ton ventre suit', texte: 'On monte d’un cran la prochaine fois.', couleur: 'var(--color-bon)' },
-  reste: { titre: 'Plan tenu', texte: 'Ton ventre suit bien.', couleur: 'var(--color-bon)' },
-  gene: { titre: 'On reste à ce niveau', texte: 'Ton ventre s’habitue : même quantité la prochaine fois.', couleur: 'var(--color-attention)' },
-  mal: { titre: 'On redescend', texte: 'Moins la prochaine fois. Change aussi de produit ou de façon de prendre (plus de boisson, moins de solide).', couleur: 'var(--color-mauvais)' },
-  court: { titre: 'Un peu court', texte: 'Ton ventre n’a pas été testé à cette quantité : on garde la même cible. Pense à manger dès la 20e minute.' },
-  rien: { titre: 'Sortie sans glucides', texte: 'Rien ne change pour ton ventre. Sur une longue sortie, manger t’aide aussi à mieux rouler le lendemain.' },
+const VERDICTS: Record<CasVentre, { titre: string; texte: string; couleur: string }> = {
+  monte: { titre: 'Ton ventre suit.', texte: '', couleur: 'var(--color-bon)' },
+  reste: { titre: 'Plan tenu.', texte: 'Ton ventre suit bien.', couleur: 'var(--color-bon)' },
+  gene: { titre: 'Ton ventre s’habitue.', texte: '', couleur: 'var(--color-attention)' },
+  mal: { titre: 'Mal au ventre.', texte: 'Change de produit, ou prends-en plus en boisson.', couleur: 'var(--color-mauvais)' },
+  court: { titre: 'Un peu court.', texte: 'Commence à manger dès la 20e minute.', couleur: 'var(--color-attention)' },
+  rien: { titre: 'Sortie sans glucides.', texte: 'Sur une longue sortie, manger t’aide aussi à mieux rouler le lendemain.', couleur: 'var(--color-texte-3)' },
+}
+
+/** « on reste à 60 g/h », « on passe à 70 g/h », « on redescend à 50 g/h » (la flèche seulement pour un vrai changement). */
+function prochaine(avant: number, apres: number) {
+  if (apres > avant) return <>on passe à <b className="whitespace-nowrap" style={{ color: 'var(--color-bon)' }}>{apres} g/h</b></>
+  if (apres < avant) return <>on redescend à <b className="whitespace-nowrap" style={{ color: 'var(--color-mauvais)' }}>{apres} g/h</b></>
+  return <>on reste à <b className="whitespace-nowrap">{apres} g/h</b></>
 }
 
 /**
@@ -47,45 +54,37 @@ export function GlucidesPris({ s }: { s: Seance }) {
     const v = VERDICTS[cas]
     const heures = Math.max(s.dureeSec / 3600 - 1 / 3, 0.5)
     return (
-      <div className="mt-2 rounded-[10px] bg-surface-2 p-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="text-xs font-semibold text-texte-2">Glucides pris{prise.gph ? ` · ${Math.round(prise.pris / heures)} g/h` : ''}</p>
-          <p className="whitespace-nowrap text-sm font-bold"><span style={{ color: 'var(--color-z4)' }}>{prise.pris} g</span> / {prise.prevus} g</p>
-        </div>
-        <div className="mt-1.5 h-2 overflow-hidden rounded bg-bordure">
-          <div className="h-full" style={{ width: `${Math.min(100, (prise.pris / Math.max(prise.prevus, 1)) * 100)}%`, background: 'var(--color-z4)' }} />
-        </div>
-        <div className="mt-2 rounded-lg px-3 py-2 text-sm" style={{ background: v.couleur ? `color-mix(in srgb, ${v.couleur} 16%, transparent)` : 'var(--color-surface)' }}>
-          <b className="block">{v.titre}</b>
-          <span className="text-texte-2">{v.texte}</span>
-        </div>
-        {(prise.gph !== undefined || cas === 'mal') && (
-          <p className="mt-1.5 text-sm text-texte-2">
-            Prochaine sortie longue : <b className="whitespace-nowrap text-texte">{c.palier} → <span style={{ color: palier > c.palier ? 'var(--color-bon)' : palier < c.palier ? 'var(--color-mauvais)' : undefined }}>{palier} g/h</span></b>
-            <Aide titre="Ton ventre" texte={AIDES.ventre} />
-          </p>
-        )}
-        <button type="button" onClick={() => { setTexte(String(prise.pris)); setVentre(prise.ventre); setEdition(true) }} className="mt-1 text-sm text-texte-3 underline">modifier</button>
-      </div>
+      <>
+        <button type="button" onClick={() => { setTexte(String(prise.pris)); setVentre(prise.ventre); setEdition(true) }}
+          className="flex w-full items-baseline justify-between gap-3 py-1 text-left text-sm">
+          <span className="text-texte-2">Glucides</span>
+          <span className="whitespace-nowrap tabular-nums"><b>{prise.pris} g</b> sur {prise.prevus}{prise.gph && prise.pris ? ` · ${Math.round(prise.pris / heures)} g/h` : ''}</span>
+        </button>
+        <p className="mt-1.5 rounded-r-lg border-l-[3px] px-3 py-2 text-sm leading-snug" style={{ borderColor: v.couleur, background: `color-mix(in srgb, ${v.couleur} 10%, transparent)` }}>
+          <b style={{ color: v.couleur }}>{v.titre}</b>{v.texte && ` ${v.texte}`}
+          {(prise.gph !== undefined || cas === 'mal') && <> Prochaine sortie longue : {prochaine(c.palier, palier)}.</>}
+          <Aide titre="Ton ventre" texte={AIDES.ventre} />
+        </p>
+      </>
     )
   }
 
   const g = Number(texte.replace(',', '.'))
   const ok = texte.trim() !== '' && Number.isFinite(g) && g >= 0 && g <= 600 && (g === 0 || !!ventre)
   return (
-    <div className="mt-2 rounded-[10px] bg-surface-2 p-3">
-      <p className="text-xs font-semibold text-texte-2">Glucides pris pendant la séance <span className="font-normal text-texte-3">· prévu {c.glucides} g</span></p>
+    <div className="mt-4">
+      <p className="text-sm font-semibold">Glucides pris <span className="font-normal text-texte-3">· prévu {c.glucides} g</span></p>
       <form className="mt-2 flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (ok) valider(Math.round(g), ventre) }}>
-        <label className="flex h-11 flex-1 items-center rounded-xl border border-bordure bg-surface px-3">
+        <label className="flex h-11 flex-1 items-center rounded-xl border border-piste bg-surface-2 px-3">
           <input inputMode="numeric" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder="0" aria-label="Glucides pris en grammes"
             className="w-full bg-transparent text-lg font-bold outline-none" />
           <span className="text-texte-3">g</span>
         </label>
         <button type="submit" disabled={!ok} className="presse h-11 rounded-xl px-4 font-bold text-encre disabled:opacity-40" style={{ background: 'var(--color-z4)' }}>Valider</button>
       </form>
-      <button type="button" onClick={() => valider(0)} className="mt-1.5 text-sm text-texte-2 underline">Je n’ai rien pris</button>
-      <p className="mt-2 text-xs font-semibold text-texte-2">Ton ventre</p>
-      <div className="mt-1 grid grid-cols-3 gap-1.5">
+      <button type="button" onClick={() => valider(0)} className="mt-1.5 text-[13px] text-texte-3 underline underline-offset-2">Je n’ai rien pris</button>
+      <p className="mt-3 text-sm font-semibold">Ton ventre ?</p>
+      <div className="mt-2 grid grid-cols-3 gap-1.5">
         {VENTRES.map(([v, nom, coul]) => (
           <button key={v} type="button" onClick={() => setVentre(v)} aria-pressed={ventre === v}
             className="presse min-h-11 rounded-xl border-[1.5px] px-1 text-sm font-bold"

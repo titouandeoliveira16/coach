@@ -32,7 +32,8 @@ export function deriveSeance(s: Pick<Seance, 'controle' | 'decouplage'>): { vale
 }
 
 export type Categorie = 'facile' | 'plateau' | 'vo2' | 'sans'
-export type Verdict = { couleur: 'vert' | 'orange' | 'rouge' | 'gris'; texte: string }
+/** `court` : ce qu'affiche la ligne « Pouls » de la carte (7/12/2026) ; `texte` : la phrase complète, dans le « ? ». */
+export type Verdict = { couleur: 'vert' | 'orange' | 'rouge' | 'gris'; texte: string; court: string }
 
 /** Type de séance pour le contrôle FC et la question « en réserve ». */
 export function categorieDe(s: Seance, prevue: SeancePrevue | undefined, domaine: Intensite): Categorie {
@@ -52,33 +53,33 @@ export function categorieDe(s: Seance, prevue: SeancePrevue | undefined, domaine
 }
 
 export function controleFc(s: Seance, categorie: Categorie, fcMax: number): Verdict | undefined {
-  if (s.sansCeinture) return { couleur: 'gris', texte: 'Sans ceinture cardio : FC non jugée, verdict sur ton ressenti.' }
+  if (s.sansCeinture) return { couleur: 'gris', texte: 'Sans ceinture cardio : FC non jugée, verdict sur ton ressenti.', court: 'pas jugé' }
   const sansFc = !s.fcMoy
   if (categorie === 'facile') {
-    if (sansFc) return { couleur: 'gris', texte: 'Pas de FC sur cette séance : verdict sur ton ressenti.' }
+    if (sansFc) return { couleur: 'gris', texte: 'Pas de FC sur cette séance : verdict sur ton ressenti.', court: 'pas de FC' }
     const der = deriveSeance(s)
-    if (der === undefined) return s.dureeSec < 45 * 60 ? undefined : { couleur: 'gris', texte: 'FC trop incomplète pour juger la dérive.' }
+    if (der === undefined) return s.dureeSec < 45 * 60 ? undefined : { couleur: 'gris', texte: 'FC trop incomplète pour juger la dérive.', court: 'incomplet' }
     const d = Math.max(0, der.valeur)
     const v = d.toFixed(1).replace('.', ',')
     const ou = der.entreBlocs ? ' entre tes blocs au 1er seuil' : ''
-    if (d < DERIVE_FACILE.ok) return { couleur: 'vert', texte: `FC stable${ou} (dérive ${v} %)` }
-    if (d <= DERIVE_FACILE.moyen) return { couleur: 'orange', texte: `FC qui dérive un peu${ou} (${v} %) : chaleur, hydratation ou fatigue ?` }
-    return { couleur: 'rouge', texte: `FC qui monte trop${ou} (${v} %) : séance plus dure que prévu, ou fatigue` }
+    if (d < DERIVE_FACILE.ok) return { couleur: 'vert', texte: `FC stable${ou} (dérive ${v} %)`, court: `dérive ${v} %` }
+    if (d <= DERIVE_FACILE.moyen) return { couleur: 'orange', texte: `FC qui dérive un peu${ou} (${v} %) : chaleur, hydratation ou fatigue ?`, court: `dérive ${v} %` }
+    return { couleur: 'rouge', texte: `FC qui monte trop${ou} (${v} %) : séance plus dure que prévu, ou fatigue`, court: `dérive ${v} %` }
   }
   if (categorie === 'plateau') {
-    if (sansFc) return { couleur: 'gris', texte: 'Pas de FC sur cette séance : verdict sur les watts et ton ressenti.' }
+    if (sansFc) return { couleur: 'gris', texte: 'Pas de FC sur cette séance : verdict sur les watts et ton ressenti.', court: 'pas de FC' }
     const d = s.blocs?.deriveFc
     if (!d?.length) return undefined
     const max = Math.max(...d)
     const n = d.length
-    if (max <= DERIVE_BLOC.ok) return { couleur: 'vert', texte: `FC en plateau sur ${n > 1 ? `tes ${n} blocs` : 'ton bloc'}` }
+    if (max <= DERIVE_BLOC.ok) return { couleur: 'vert', texte: `FC en plateau sur ${n > 1 ? `tes ${n} blocs` : 'ton bloc'}`, court: 'en plateau' }
     const finHaute = (s.blocs?.fcFin ?? []).some((f) => f >= FC_FIN_HAUTE * fcMax)
     if (max > DERIVE_BLOC.moyen && finHaute)
-      return { couleur: 'rouge', texte: `FC qui ne se stabilise pas (+${Math.round(max)} %, jusqu'à ${Math.max(...s.blocs!.fcFin!)} bpm) : au-dessus de ton seuil, watts trop hauts ou fatigue` }
-    return { couleur: 'orange', texte: `FC qui monte encore en fin de bloc (+${Math.round(max)} %) : un peu plus dur que visé (chaleur, fatigue ?)` }
+      return { couleur: 'rouge', texte: `FC qui ne se stabilise pas (+${Math.round(max)} %, jusqu'à ${Math.max(...s.blocs!.fcFin!)} bpm) : au-dessus de ton seuil, watts trop hauts ou fatigue`, court: `monte de ${Math.round(max)} %` }
+    return { couleur: 'orange', texte: `FC qui monte encore en fin de bloc (+${Math.round(max)} %) : un peu plus dur que visé (chaleur, fatigue ?)`, court: `monte de ${Math.round(max)} %` }
   }
   if (categorie === 'vo2') {
-    if (sansFc) return { couleur: 'gris', texte: 'Pas de FC sur cette séance : verdict sur les watts et ton ressenti.' }
+    if (sansFc) return { couleur: 'gris', texte: 'Pas de FC sur cette séance : verdict sur les watts et ton ressenti.', court: 'pas de FC' }
     // VO2 jugée sur les watts tenus (24/11/2026, choix de Titouan) : le pouls n'est qu'une indication. Sur des blocs courts
     // (3-4 min), il n'atteint le haut qu'en fin de bloc : un objectif fixe de minutes à 90 % donnait « stimulus faible » à
     // une séance bien tenue
@@ -86,7 +87,7 @@ export function controleFc(s: Seance, categorie: Categorie, fcMax: number): Verd
     const t = s.tempsFc90
     const duree = t >= 90 ? `${Math.round(t / 60)} min` : `${t} s`
     const fin = s.blocs?.fcFin?.length ? ` · pouls en fin de bloc : ${s.blocs.fcFin.join(' · ')} bpm` : ''
-    return { couleur: 'gris', texte: `Pouls (indication) : ${duree} à 90 % ou plus de ta FC max (${Math.round(fcMax * 0.9)} bpm)${fin}. La séance se juge sur tes watts.` }
+    return { couleur: 'gris', texte: `Pouls (indication) : ${duree} à 90 % ou plus de ta FC max (${Math.round(fcMax * 0.9)} bpm)${fin}. La séance se juge sur tes watts.`, court: `${duree} à 90 % FC max` }
   }
   return undefined
 }
@@ -110,4 +111,33 @@ export function texteReserve(categorie: Categorie, r: 'ok' | 'moyen' | 'non') {
   if (categorie === 'plateau')
     return { ok: 'Parfait : effort de seuil bien dosé.', moyen: 'À bloc : un peu trop dur pour du seuil.', non: 'Beaucoup de marge : watts peut-être trop bas.' }[r]
   return { ok: 'Parfait : proche de l’échec, comme voulu.', moyen: 'Bien, encore un peu de marge.', non: 'Il restait beaucoup de marge : watts peut-être trop bas.' }[r]
+}
+
+/**
+ * Alerte « 1er seuil peut-être un peu haut » (7/12/2026, relecture scientifique ; choix de Titouan) : la dérive d'une
+ * seule sortie ne veut rien dire (chaleur, boisson, glucides : Hamilton & Coyle 1991, Montain & Coyle 1992). Elle compte
+ * sur les sorties longues avec blocs au 1er seuil « valides » : ceinture portée, au moins 90 % de la durée prévue, blocs
+ * au 1er seuil dans leur plage, au moins 2/3 des glucides prévus (si notés). Alerte si la dérive dépasse 5 % sur les
+ * 2 dernières sorties valides, ou 10 % sur la dernière (seuils de Friel, repères d'entraîneur ; lien dérive / perte de
+ * watts au 1er seuil : Charoensap et al. 2025). L'appli ne change rien : on analyse les séances et on décide ensemble.
+ */
+export const ALERTE_DERIVE = { deuxDeSuite: 5, uneSeule: 10 }
+
+/** La dérive de cette sortie compte-t-elle pour l'alerte ? */
+export function sortieValide(s: Seance, prevue: SeancePrevue | undefined): boolean {
+  if (s.sansCeinture || !prevue?.velo?.blocsSv1 || prevue.realiseDifferent) return false
+  if (s.dureeSec < 0.9 * prevue.dureeMin * 60) return false
+  const blocs = (s.controle?.lignes ?? []).filter((l) => /^1er seuil/i.test(l.libelle))
+  if (!blocs.length || blocs.some((l) => l.verdict !== 'ok')) return false
+  const g = s.glucidesEffort
+  if (g && g.prevus > 0 && g.pris < (2 / 3) * g.prevus) return false
+  return deriveSeance(s)?.entreBlocs === true
+}
+
+/** `derives` : dérives des sorties valides, de la plus ancienne à la plus récente (la dernière = celle qu'on regarde). */
+export function alerteDerive(derives: number[]): boolean {
+  const n = derives.length
+  if (!n) return false
+  if (derives[n - 1] > ALERTE_DERIVE.uneSeule) return true
+  return n >= 2 && derives[n - 1] > ALERTE_DERIVE.deuxDeSuite && derives[n - 2] > ALERTE_DERIVE.deuxDeSuite
 }
