@@ -13,6 +13,12 @@ const joursDe = (lundi: string) => Array.from({ length: 7 }, (_, i) => decalerJo
 /** RPE typique d'une séance selon son intensité (pour estimer une charge sRPE prévue). */
 const RPE_TYPIQUE = { basse: 2.5, moyenne: 5.5, haute: 7.5 } as const
 
+/**
+ * Séances changées (jour, annulée, supprimée) : Zwift, la montre et le compteur suivent tout de suite
+ * (7/12/2026, demande de Titouan : avant, il fallait renvoyer la semaine à la main).
+ */
+const suivreEnvois = () => { void import('./envois').then((m) => m.mettreAJourTousEnvois()).catch(() => {}) }
+
 /** Séances qui comptent encore dans le plan (ni abandonnées ni reportées). */
 const actives = (p: SeancePrevue) => p.statut === 'prevue' || p.statut === 'faite'
 
@@ -30,6 +36,7 @@ export async function appliquer(deplacements: Deplacement[], raison?: Raison) {
       phrases.push(`${p.titre} ${d.statut === 'reportee' ? 'à reporter à la semaine prochaine (séance clé)' : 'abandonnée'}`)
     }
   }
+  suivreEnvois()
   return phrases
 }
 
@@ -46,6 +53,7 @@ export async function changerDeJour(p: SeancePrevue, vers: string, ensemble = fa
   await enregistrer(db.prevues, { ...p, date: vers, deplacee: true })
   const nom = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long' })
   if (ensemble && la.length) {
+    suivreEnvois()
     const deuxDures = p.intensite === 'haute' && la.some((x) => x.intensite === 'haute')
     const renfo = p.sport === 'renfo' || la.some((x) => x.sport === 'renfo')
     return [
@@ -55,6 +63,7 @@ export async function changerDeJour(p: SeancePrevue, vers: string, ensemble = fa
     ]
   }
   for (const x of la) await enregistrer(db.prevues, { ...x, date: p.date, deplacee: true })
+  suivreEnvois()
   return la.length
     ? [`${p.titre} passe au ${nom(vers)}, ${la.map((x) => x.titre).join(' et ')} au ${nom(p.date)}.`]
     : [`${p.titre} passe au ${nom(vers)}.`]
@@ -72,6 +81,7 @@ export async function faireAujourdhui(p: SeancePrevue, mode: 'seule' | 'ensemble
   const autreSemaine = lundiDe(p.date) !== lundiDe(jour)
   await enregistrer(db.prevues, { ...p, date: jour, statut: 'prevue', deplacee: true, ...(autreSemaine ? { rattrapageDe: p.rattrapageDe ?? p.date } : {}) })
   if (mode === 'a-la-place') for (const x of la) await enregistrer(db.prevues, { ...x, statut: 'non-faite', raison: 'Perso' })
+  suivreEnvois()
   return mode === 'a-la-place' && la.length
     ? [`${p.titre} se fait aujourd'hui, à la place de ${la.map((x) => x.titre).join(' et ')} (pas rattrapée).`]
     : mode === 'ensemble' && la.length ? [`${p.titre} se fait aujourd'hui, en plus de ${la.map((x) => x.titre).join(' et ')}.`] : [`${p.titre} se fait aujourd'hui.`]
@@ -101,6 +111,7 @@ export async function joursPourDeplacer(p: SeancePrevue) {
 /** Annuler vraiment une séance (sans la replacer) : elle reste notée « pas faite », avec la raison. */
 export async function annulerPrevue(p: SeancePrevue, raison: Raison) {
   await enregistrer(db.prevues, { ...p, statut: 'non-faite', raison })
+  suivreEnvois()
   return [`${p.titre} annulée (${raison}) : elle n'est pas rattrapée.`]
 }
 
@@ -115,7 +126,10 @@ export async function retirerCourseAVenir() {
 }
 
 export const enregistrerPrevue = (p: SeancePrevue) => enregistrer(db.prevues, p)
-export const supprimerPrevue = (id: string) => supprimer(db.prevues, id)
+export const supprimerPrevue = async (id: string) => {
+  await supprimer(db.prevues, id)
+  suivreEnvois()
+}
 
 /**
  * Charge estimée d'une séance prévue. Course Campus : le temps à l'allure clé compte à son intensité,

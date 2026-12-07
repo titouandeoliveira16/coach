@@ -107,7 +107,8 @@ export async function mettreAJourEnvois() {
     // Zwift / la montre, sinon elle y restait en double
     // (les envois d'avant cette version n'ont pas de date : celle de l'identifiant « auto-AAAA-MM-JJ-velo »)
     const date = envoi.date ?? prevueId.match(/\d{4}-\d{2}-\d{2}/)?.[0]
-    if ((!p || p.statut === 'abandonnee') && date && date >= jour) {
+    // (et séance annulée « pas faite » ou reportée, 7/12/2026 : elle restait sur Zwift)
+    if ((!p || p.statut === 'abandonnee' || p.statut === 'non-faite' || p.statut === 'reportee') && date && date >= jour) {
       await appeler('retirer', { id: envoi.id }).catch(() => {})
       const { [prevueId]: _retire, ...reste } = await lireEnvois()
       await enregistrer(db.reglages, { id: CLE, valeur: reste })
