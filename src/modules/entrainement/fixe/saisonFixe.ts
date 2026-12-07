@@ -62,6 +62,16 @@ export function verifierSaisonFixe(s: unknown): SaisonFixe {
 
 const arrondi5 = (n: number) => Math.round(n / 5) * 5
 
+/**
+ * Watts écrits dans le texte d'une séance (« 3 × 15′ à 175 W », « 190-205 W ») recalés sur la CP actuelle, comme ceux
+ * du déroulé (7/12/2026, demande de Titouan) : plus besoin de réécrire la saison quand la CP change.
+ */
+export function recalerTexte(texte: string, k: number) {
+  if (k === 1) return texte
+  return texte.replace(/(\d+)(?:\s*([-–])\s*(\d+))?(\s?W)(?![′'\w])/g, (_t, a: string, tiret?: string, b?: string, w?: string) =>
+    `${arrondi5(Number(a) * k)}${b ? `${tiret === '–' ? '–' : '-'}${arrondi5(Number(b) * k)}` : ''}${w}`)
+}
+
 /** Famille de la séance (pour le feu orange, l'envoi et le contrôle des blocs) selon son type et son titre. */
 function familleDe(j: JourFixe): SeanceVelo['famille'] {
   if (j.t === 'long') return 'z2-long'
@@ -336,7 +346,7 @@ export function prevuesDeLaSaison(s: SaisonFixe, cpW: number): SeancePrevue[] {
       if (j.t === 'repos' || j.t === 'fait') return
       const date = decalerJour(w.lundi, i)
       const min = Math.round(j.min ?? j.seg.reduce((a, x) => a + x[0], 0))
-      const base = { date, titre: j.titre, dureeMin: min, detail: j.det.join(' · '), statut: 'prevue' as const, origine: 'auto' as const }
+      const base = { date, titre: j.titre, dureeMin: min, detail: j.det.map((d) => recalerTexte(d, k)).join(' · '), statut: 'prevue' as const, origine: 'auto' as const }
       if (j.t === 'muscu') {
         muscuAvant = muscuDe(j, muscuAvant)
         res.push({ ...base, id: `auto-${date}-muscu`, sport: 'renfo', intensite: 'moyenne', priorite: 'normale', muscu: muscuAvant })

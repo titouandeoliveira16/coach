@@ -37,7 +37,7 @@ export function SectionVelo() {
       {cpOuvert && (
         <div className="mt-2">
           <ChampNombre libelle="CP" unite="W" decimales={0} min={80} max={600} valeur={reglages.cpW} onValider={async (v) => { if (v === undefined) return; await modifier({ cpW: v, zonesVelo: zonesDepuisCp(v, reglages.zonesVelo, reglages.cpW) }); await appliquerSaisonFixe() }} />
-          <p className="text-xs text-texte-3">Elle se met à jour toute seule après chaque test CP.</p>
+          <p className="text-xs text-texte-3">Après chaque test CP, entre tes 2 puissances avec « Calculer depuis mon test » : tes zones et les watts de toutes tes séances suivent tout seuls.</p>
           <button type="button" onClick={() => setCalculateur(!calculateur)} className="mt-1 w-full py-2 text-left text-sm font-semibold text-accent">
             {calculateur ? '× Fermer le calculateur' : '+ Calculer depuis mon test'}
           </button>

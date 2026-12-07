@@ -152,3 +152,13 @@ describe('blocs montrés dans le contrôle (3/12/2026)', () => {
       .toEqual(['3′ à fond (tenus)', '12′ à fond (tenus)'])
   })
 })
+
+describe('watts du texte recalés sur la CP (7/12/2026)', () => {
+  it('nombres suivis de W, plages comprises ; le reste ne bouge pas', async () => {
+    const { recalerTexte } = await import('./saisonFixe')
+    expect(recalerTexte('3 × 15′ à 175 W, FC 128-134 bpm, 60-90 g de glucides', 1.1)).toBe('3 × 15′ à 195 W, FC 128-134 bpm, 60-90 g de glucides')
+    expect(recalerTexte('Grands cols au tempo, 190-205 W', 1.1)).toBe('Grands cols au tempo, 210-225 W')
+    expect(recalerTexte('3 × 2′ à 235 W / 1′ souple ; 20 % du W′', 1)).toBe('3 × 2′ à 235 W / 1′ souple ; 20 % du W′')
+    expect(recalerTexte('6 sprints de 8″, 4′ de Z2 entre ; 500 kJ', 1.2)).toBe('6 sprints de 8″, 4′ de Z2 entre ; 500 kJ')
+  })
+})
