@@ -18,6 +18,8 @@ import { JOURS_REPRISE, annulerReport, repriseApresMaladie } from '../plan/impre
 import { CP_DEFAUT } from '../plan/envois'
 import { BoutonsEnvoi } from '../plan/BoutonsEnvoi'
 import { Deroule, Profil } from '../plan/Deroule'
+import { chiffreCle, decouperTitre } from '../plan/lignesDeroule'
+import { deplier } from '../../../metrics/programme'
 import { NutritionSeance } from '../plan/NutritionSeance'
 import { useReglagesEntrainement } from '../reglagesEntrainement'
 import { useNutritionEffort } from '../reglages/ProfilSportif'
@@ -200,9 +202,12 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
 >
         <div className="flex items-baseline justify-between gap-2">
           <p className="text-[13px] font-semibold text-texte-2">Séance du jour</p>
-          <span className="flex items-baseline gap-1.5 text-xs text-texte-2">
-            {prevue && <span>{prevue.sport === 'velo' ? 'vélo' : prevue.sport}{prevue.kjPrevu ? ` · ${prevue.kjPrevu} kJ` : ''} ·</span>}
-          </span>
+          {/* Le feu du jour en pastille (7/12/2026, carte épurée) */}
+          {prevue && !reprise && (
+            <span className="flex items-center gap-1.5 text-xs font-bold" style={{ color: COULEUR[signal.couleur] }}>
+              <span className="h-2 w-2 rounded-full" style={{ background: COULEUR[signal.couleur] }} />Feu {signal.couleur}
+            </span>
+          )}
         </div>
         {reprise ? (
           <p className="mt-2 rounded-xl bg-surface-2 p-3 text-sm">
@@ -216,7 +221,26 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
         ) : prevue ? (
           <>
             {muscu && <MuscuDuSoir p={muscu} />}
-            <p className="mt-0.5 text-[22px] font-bold leading-tight">{prevue.titre}{prevue.sport === 'velo' && !/\d+ ?(min|h)/.test(prevue.titre) ? ` · ${prevue.dureeMin} min` : ''}</p>
+            {(() => {
+              // Carte épurée (7/12/2026, piste 1) : titre court, ce qui suit en sous-titre, puis 3 chiffres
+              const t = decouperTitre(prevue.titre)
+              const sec = etapesDuJour ? deplier(etapesDuJour).reduce((x, e) => x + e.dureeSec, 0) : 0
+              const cle = etapesDuJour ? chiffreCle(etapesDuJour, cpW) : null
+              const kj = adaptation?.modifiee && !decision?.force ? undefined : prevue.kjPrevu
+              return (
+                <>
+                  <p className="mt-0.5 text-[22px] font-bold leading-tight">{t.titre}{!etapesDuJour && prevue.sport === 'velo' && !/\d+ ?(min|h)/.test(prevue.titre) ? ` · ${prevue.dureeMin} min` : ''}</p>
+                  {t.sous && <p className="text-[15px] font-semibold leading-snug text-texte-2">{t.sous}</p>}
+                  {etapesDuJour && (
+                    <div className="mt-2 flex shrink-0 gap-1.5 text-center text-[11px] text-texte-3">
+                      {[[duree(Math.round(sec / 60)), 'durée'], ...(cle ? [[cle.valeur, cle.libelle]] : []), ...(kj ? [[`${kj} kJ`, 'travail']] : [])].map(([v, l]) => (
+                        <span key={l} className="flex-1 rounded-[10px] bg-surface-2 px-1 py-1.5"><b className="block whitespace-nowrap text-base text-texte">{v}</b>{l}</span>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )
+            })()}
             {adaptation?.modifiee ? (
               <>
                 <p className="mt-1 text-sm"><b style={{ color: COULEUR[signal.couleur] }}>Pourquoi {signal.couleur === 'orange' ? 'raccourcie' : 'pas d’intensité'} ?</b> {pourquoiCourt}<Aide titre="Règle du feu" texte={`${pourquoi} ${regle} ${AIDES.feu}`} /></p>
@@ -226,15 +250,16 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
                 {decision?.force && <p className="mt-1.5 text-sm font-semibold" style={{ color: COULEUR.vert }}>Séance complète maintenue : arrête-toi si les watts ne tiennent pas.</p>}
                 {!decision?.force && !etapesDuJour && <p className="mt-1 line-clamp-2 text-[13px] leading-snug" style={{ color: COULEUR[signal.couleur] }}>{adaptation.texte.replace(/^Feu \w+ : /, '').replace(/^./, (c) => c.toUpperCase())}</p>}
               </>
-            ) : signal.couleur === 'vert' && !etapesDuJour ? null : (
-              <p className="mt-0.5 truncate text-[13px]" style={{ color: signal.couleur === 'vert' ? COULEUR.vert : COULEUR[signal.couleur] }}>
-                {signal.couleur === 'vert' ? 'Feu vert : séance prévue maintenue.' : adaptation!.texte}
+            ) : signal.couleur === 'vert' ? null : (
+              <p className="mt-0.5 truncate text-[13px]" style={{ color: COULEUR[signal.couleur] }}>
+                {adaptation!.texte}
               </p>
             )}
             {etapesDuJour ? (
               <>
                 <Profil etapes={etapesDuJour} cpW={cpW} extensible />
-                {prevue.detail && !adaptation?.modifiee && <p className="mt-1.5 line-clamp-2 shrink-0 text-[13px] leading-snug text-texte-2">{prevue.detail}</p>}
+                {/* Une phrase de consigne ; tout le texte est dans « Détail » */}
+                {prevue.detail && !adaptation?.modifiee && <p className="mt-1.5 line-clamp-2 shrink-0 text-sm leading-snug">{prevue.detail.split(' · ')[0]}</p>}
                 {prevue.sport === 'velo' && <div className="shrink-0"><BoutonsEnvoi p={prevue} etapes={etapesDuJour} /></div>}
               </>
             ) : (
@@ -267,6 +292,11 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
             {detailOuvert && (
               <div className="shrink-0 space-y-2 pb-1">
                 {etapesDuJour && <Deroule etapes={etapesDuJour} sansProfil />}
+                {etapesDuJour && prevue.detail && prevue.detail.includes(' · ') && (
+                  <ul className="list-disc space-y-0.5 pl-4 text-[13px] leading-snug text-texte-2">
+                    {prevue.detail.split(' · ').slice(1).map((d) => <li key={d}>{d}</li>)}
+                  </ul>
+                )}
                 {nutrition && !(adaptation?.modifiee && !decision?.force && signal.couleur === 'rouge') && <NutritionSeance p={prevue} />}
               </div>
             )}

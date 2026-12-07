@@ -25,6 +25,7 @@ export function BoutonsEnvoi({ p, etapes }: { p: SeancePrevue; etapes: Etape[] }
   const envoyeCompteur = igp.envois?.[p.id]
   const [occupe, setOccupe] = useState(false)
   const [message, setMessage] = useState<string>()
+  const [menu, setMenu] = useState(false)
   if (envoi === undefined) return null
 
   const agir = async (f: () => Promise<void>, ok: string) => {
@@ -42,16 +43,21 @@ export function BoutonsEnvoi({ p, etapes }: { p: SeancePrevue; etapes: Etape[] }
   const bouton = 'flex-1 rounded-xl border border-bordure bg-surface-2 py-2.5 text-sm font-semibold disabled:opacity-40'
 
   return (
-    <div className="mt-3">
+    <div className={envoi ? 'mt-1.5' : 'mt-3'}>
       {envoi ? (
         <>
-          <p className="text-sm text-texte-2">
-            Envoyée à {NOMS[envoi.cible]} le {new Date(envoi.le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })}
-          </p>
-          <div className="mt-2 flex gap-2">
-            <button type="button" disabled={occupe} className={bouton} onClick={() => agir(() => envoyerSeance(p, etapes, envoi.cible), 'Mise à jour envoyée ✓')}>↻ Renvoyer</button>
-            <button type="button" disabled={occupe} className={bouton} onClick={() => agir(() => retirerSeance(p), 'Retirée ✓')}>Retirer</button>
-          </div>
+          {/* Déjà envoyée : une ligne discrète, Renvoyer / Retirer derrière « ⋯ » (7/12/2026, carte épurée) */}
+          <button type="button" onClick={() => setMenu(!menu)} aria-expanded={menu}
+            className="flex min-h-9 w-full items-center justify-between text-[13px] text-texte-2">
+            <span>Envoyée à {NOMS[envoi.cible]} le {new Date(envoi.le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })}</span>
+            <span aria-label="Options d'envoi" className="px-2 text-base font-bold text-accent">⋯</span>
+          </button>
+          {menu && (
+            <div className="mt-1 flex gap-2">
+              <button type="button" disabled={occupe} className={bouton} onClick={() => agir(() => envoyerSeance(p, etapes, envoi.cible), 'Mise à jour envoyée ✓')}>↻ Renvoyer</button>
+              <button type="button" disabled={occupe} className={bouton} onClick={() => agir(() => retirerSeance(p), 'Retirée ✓')}>Retirer</button>
+            </div>
+          )}
         </>
       ) : (
         <div className="flex gap-2">
@@ -67,7 +73,7 @@ export function BoutonsEnvoi({ p, etapes }: { p: SeancePrevue; etapes: Etape[] }
         </button>
       )}
       {occupe && <p className="mt-1 text-xs text-texte-3">Envoi…</p>}
-      <p role="status" aria-live="polite" className="mt-1 text-xs text-texte-3">{message}</p>
+      <p role="status" aria-live="polite" className={`text-xs text-texte-3 ${message ? 'mt-1' : ''}`}>{message}</p>
     </div>
   )
 }

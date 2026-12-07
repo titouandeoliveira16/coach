@@ -5,6 +5,7 @@ import { tempsLimite } from '../../../metrics/col'
 import { deplier, type Etape } from '../../../metrics/programme'
 import { useReglagesEntrainement } from '../reglagesEntrainement'
 import { CP_DEFAUT } from './envois'
+import { ligneRepetition } from './lignesDeroule'
 
 const horloge = (sec: number) => {
   const h = Math.floor(sec / 3600)
@@ -30,7 +31,7 @@ export function Profil({ etapes, cpW, extensible = false }: { etapes: Etape[]; c
       <svg viewBox="0 0 1000 60" preserveAspectRatio="none" className={`monte-svg mt-2 block w-full rounded-lg bg-surface-2 ${extensible ? 'h-auto min-h-8 flex-1' : 'h-14'}`} aria-hidden>
         {blocs.map((e, i) => {
           const h = e.w ? Math.max(0.12, e.w / wMax) * 56 : aFond(e) ? 56 : 20
-          return <rect key={i} x={departs[i]} y={60 - h} width={Math.max(largeurs[i] - 1, 1)} height={h} rx="3" fill={couleur(e, cpW, zones)} style={{ animationDelay: `${Math.min(i * 12, 500)}ms` }} />
+          return <rect key={i} x={departs[i]} y={60 - h} width={Math.max(largeurs[i] - 1, aFond(e) ? 6 : 1)} height={h} rx="3" fill={couleur(e, cpW, zones)} style={{ animationDelay: `${Math.min(i * 12, 500)}ms` }} />
         })}
       </svg>
       {/* Légende des zones présentes (la couleur n'est jamais seule) */}
@@ -77,16 +78,19 @@ export function Deroule({ etapes, sansProfil = false }: { etapes: Etape[]; sansP
       })()}
       <ol className="mt-2 divide-y divide-bordure overflow-hidden rounded-xl bg-surface-2 text-sm">
         {etapes.map((e, i) => {
-          // Série répétée : on affiche la cible de l'effort (la 1re sous-étape), pas celle de la récup
-          const cible = e.repetition?.etapes[0] ?? e
+          // Série répétée dite simplement (7/12/2026) : « 4 sprints de 8″ à fond », la récup dessous ; couleur et watts
+          // de l'effort, jamais de la récup
+          const ligne = e.repetition ? ligneRepetition(e) : undefined
+          const cible = ligne?.effort ?? e
           // Temps limite à ces watts (modèle CP + W′) : à quel point la répétition approche de l'échec
           const tte = cible.w && r.wPrimeKj ? tempsLimite(cible.w, cpW, r.wPrimeKj) : undefined
           return (
             <li key={i} className="flex gap-2 border-l-4 px-2.5 py-2" style={{ borderLeftColor: e.dureeSec > 0 ? couleur(cible, cpW, r.zonesVelo) : 'transparent' }}>
               <span className="w-11 shrink-0 tabular-nums text-texte-3">{horloge(e.debutSec)}</span>
               <span className="min-w-0 flex-1">
-                {e.libelle}
-                {e.dureeSec > 0 && <span className="text-texte-3"> · {duree(e.dureeSec)}</span>}
+                {ligne ? <b className="font-semibold">{ligne.titre}</b> : e.libelle}
+                {e.dureeSec > 0 && !ligne && <span className="text-texte-3"> · {duree(e.dureeSec)}</span>}
+                {ligne?.sous && <span className="block text-xs text-texte-3">{ligne.sous}</span>}
                 {e.libelle.startsWith('Souffle') && <Aide titre="Échauffement" texte={AIDES.echauffement} />}
                 {cible.cadence && <span className="block text-xs text-texte-3">↻ repère {cible.cadence} tr/min</span>}
                 {tte !== undefined && tte > (cible.dureeSec ?? 0) && (
