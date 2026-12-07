@@ -4,6 +4,7 @@
 //   /rappels/cle          → clé publique VAPID (créée au premier appel, rangée dans push_config)
 //   /rappels/abonner      { abonnement, fuseau, heure, peseeJours, peseeDates } → enregistre cet appareil (utilisateur connecté)
 //   /rappels/desabonner   { endpoint } → retire cet appareil (utilisateur connecté)
+//   /rappels/message      { id } → notification du destinataire d'un message que tu viens d'envoyer (onglet Messages)
 //   /rappels/tester       → envoie une notification de test à tes appareils (utilisateur connecté)
 //   /rappels/envoyer      → appelé toutes les 15 min par pg_cron, avec l'en-tête secret « x-coach-cron » (table
 //                           secret_cron, sql/06) : sans lui, refusé. Chaque rappel n'est envoyé qu'une fois par jour.
@@ -269,6 +270,11 @@ async function envoyerRappels() {
   } catch (e) {
     console.error('rappels : alerte erreurs impossible', (e as Error).message)
   }
+  try {
+    envoyes += await messagesEnAttente(c)
+  } catch (e) {
+    console.error('rappels : messages en attente', (e as Error).message)
+  }
   // Un abonnement en erreur (données anciennes invalides…) ne coupe plus les rappels des autres
   const n = await parPaquets(abonnements ?? [], 5, async (a) => {
     try {
@@ -279,6 +285,44 @@ async function envoyerRappels() {
     }
   })
   return envoyes + n.reduce((x, y) => x + y, 0)
+}
+
+/**
+ * Notification d'un message à son destinataire (appli Cycle), avec le nombre de ses messages pas lus pour la pastille
+ * de l'icône ; le message est ensuite marqué « notifié » (une seule notification par message).
+ */
+// deno-lint-ignore no-explicit-any
+async function notifierMessage(m: any, c: ClesVapid) {
+  const { data: pris } = await admin.from('messages').update({ notifie: true }).eq('id', m.id).eq('notifie', false).select('id')
+  if (!pris?.length) return 0
+  const versCoach = m.de === m.athlete_id
+  const pour = versCoach ? m.coach_id : m.athlete_id
+  const { data: lien } = await admin.from('coaching').select('nom_coach, nom_athlete').eq('coach_id', m.coach_id).eq('athlete_id', m.athlete_id).single()
+  const { count } = await admin.from('messages').select('id', { count: 'exact', head: true })
+    .or(`coach_id.eq.${pour},athlete_id.eq.${pour}`).neq('de', pour).is('lu_le', null)
+  const nom = versCoach ? lien?.nom_athlete : lien?.nom_coach
+  const texte = m.question ? `❓ ${m.texte}` : m.texte
+  const { data: abonnements } = await admin.from('push_abonnements').select('*').eq('user_id', pour).neq('appli', 'budget')
+  let n = 0
+  for (const a of abonnements ?? []) {
+    const statut = await envoyerPush(a.abonnement, {
+      titre: `💬 ${nom ?? 'Message'}`, texte: texte.length > 180 ? `${texte.slice(0, 177)}…` : texte,
+      tag: `message-${m.id}`, url: './#/entrainement/messages', badge: count ?? 1,
+    }, c).catch(() => 0)
+    if (statut === 404 || statut === 410) await admin.from('push_abonnements').delete().eq('endpoint', a.endpoint)
+    if (statut >= 200 && statut < 300) n++
+  }
+  return n
+}
+
+/** Filet : messages pas encore notifiés (appli coupée juste après l'envoi, message déposé par le serveur). */
+async function messagesEnAttente(c: ClesVapid) {
+  const avant = new Date(Date.now() - 2 * 60_000).toISOString()
+  const depuis = new Date(Date.now() - 24 * 3600_000).toISOString()
+  const { data } = await admin.from('messages').select('*').eq('notifie', false).lt('cree_le', avant).gt('cree_le', depuis).limit(50)
+  let n = 0
+  for (const m of data ?? []) n += await notifierMessage(m, c).catch(() => 0)
+  return n
 }
 
 /** Nouvelles erreurs de l'appli : une notification aux appareils des coachs, puis elles sont marquées « notifiées ». */
@@ -461,6 +505,12 @@ Deno.serve(async (req) => {
     if (route === 'desabonner') {
       await admin.from('push_abonnements').delete().eq('endpoint', corps.endpoint).eq('user_id', user.id)
       return json({ ok: true })
+    }
+    // Nouveau message (onglet Messages, sql/14) : l'appli de l'expéditeur demande la notification du destinataire
+    if (route === 'message') {
+      const { data: m } = await admin.from('messages').select('*').eq('id', String(corps.id ?? '')).maybeSingle()
+      if (!m || m.de !== user.id) return json({ erreur: 'Message introuvable.' }, 404)
+      return json({ envoyes: m.notifie ? 0 : await notifierMessage(m, await cles()) })
     }
     if (route === 'tester') {
       const c = await cles()

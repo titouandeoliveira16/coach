@@ -7,7 +7,7 @@ import { aujourdhui } from '../../core/dates'
 import { EnTete } from '../../core/ui/EnTete'
 import { Onglets, useOngletActif } from '../../core/ui/Onglets'
 import { BoutonsHaut } from '../../app/BoutonsHaut'
-import { CalendarDays, ChartColumn, Sun, TrendingUp } from 'lucide-react'
+import { CalendarDays, ChartColumn, MessageCircle, Sun, TrendingUp } from 'lucide-react'
 import { Pager } from '../../core/ui/Pager'
 import { Aujourdhui } from './ecrans/Aujourdhui'
 import { Progres } from './ecrans/Progres'
@@ -18,6 +18,9 @@ import { retirerCourseAVenir } from './plan/donnees'
 import { nettoyerDoublons } from './seances/donnees'
 import { FormulaireSeance } from './seances/FormulaireSeance'
 import { SaisonFixeEcran, SemaineFixe, useSaisonFixe } from './fixe/EcransFixes'
+import { CHEMIN_MESSAGES, EcranMessages } from './messages/EcranMessages'
+import { demarrerMessagerie, publierEtat, rafraichir, useMessagerie } from './messages/messagerie'
+import { nonLus } from './messages/calculs'
 
 const ONGLETS = [
   { libelle: 'Aujourd’hui', vers: '/entrainement/aujourdhui', Icone: Sun },
@@ -36,6 +39,13 @@ export function EcranEntrainement() {
       .then(() => import('./import/igpsport')).then((m) => m.verifierRelie()).catch(() => {})
       // Séances déjà envoyées puis recalculées (hors connexion par exemple) : nouvelle version renvoyée
       .then(() => import('./plan/envois')).then((m) => m.mettreAJourTousEnvois()).catch(() => {})
+    // Messages (7/12/2026) : lecture, puis le coaché publie son état pour son entraîneur (à l'ouverture et au retour)
+    demarrerMessagerie()
+    const etat = () => rafraichir().then(() => import('./messages/etat')).then((m) => publierEtat(m.etatDuJour)).catch(() => {})
+    void etat()
+    const retour = () => { if (document.visibilityState === 'visible') void etat() }
+    document.addEventListener('visibilitychange', retour)
+    return () => document.removeEventListener('visibilitychange', retour)
   }, [])
 
   return (
@@ -54,19 +64,23 @@ function AvecOnglets() {
   // Saison écrite à la main (2/12/2026 ; seul mode depuis le 7/12/2026, moteur mis de côté) : Semaine et Saison viennent du fichier
   const fixe = useSaisonFixe()
   // Le titre dit l'onglet ouvert (3/12/2026) ; la date seulement sur Aujourd'hui
-  const onglet = useOngletActif(ONGLETS)
+  // Onglet Messages seulement pour un compte relié à un entraîneur ou à des coachés
+  const { moi, liens, messages } = useMessagerie()
+  const onglets = liens.length ? [...ONGLETS, { libelle: 'Messages', vers: CHEMIN_MESSAGES, Icone: MessageCircle, pastille: moi ? nonLus(messages, moi) : 0 }] : ONGLETS
+  const onglet = useOngletActif(onglets)
   if (fixe === undefined) return null
   const date = new Date(`${aujourdhui()}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
   return (
     <>
       <EnTete titre={onglet?.libelle ?? 'Entraînement'} aDroite={<BoutonsHaut chemin="/entrainement" date={onglet?.vers === '/entrainement/aujourdhui' ? date : undefined} />}>
-        <Onglets onglets={ONGLETS} />
+        <Onglets onglets={onglets} />
       </EnTete>
       <Pager pages={[
         { vers: '/entrainement/aujourdhui', element: <Aujourdhui /> },
         { vers: '/entrainement/semaine', element: fixe ? <SemaineFixe saison={fixe} /> : <SaisonAVenir /> },
         { vers: '/entrainement/saison', element: fixe ? <SaisonFixeEcran saison={fixe} /> : <SaisonAVenir /> },
         { vers: '/entrainement/progres', element: <Progres /> },
+        ...(liens.length ? [{ vers: CHEMIN_MESSAGES, element: <EcranMessages />, plein: true }] : []),
       ]} />
     </>
   )

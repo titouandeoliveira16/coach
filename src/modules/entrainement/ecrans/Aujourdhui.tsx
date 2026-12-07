@@ -19,7 +19,6 @@ import { BandeauAVoir } from '../forme/BandeauAVoir'
 import { AstuceDuJour, VisiteGuidee } from '../forme/VisiteGuidee'
 import { BravoSeance, CarteVictoire } from '../forme/Celebration'
 import { QUESTIONS, mesuresRecentes } from '../forme/donnees'
-import { CarteQuestion } from '../forme/CarteQuestion'
 
 /** Aujourd'hui sur un seul écran : ta forme, la séance (la plus grande), la nutrition, puis pesée et imprévu en bas.
  *  Les cartes se partagent toute la hauteur ; ce qu'on ouvre prend sa place, et la page ne défile qu'ensuite. */
@@ -46,8 +45,6 @@ function AujourdhuiDuJour() {
     <div className="flex min-h-full flex-col gap-2.5">
       {/* Cartes ponctuelles : un seul bandeau qui les ouvre */}
       <BravoSeance />
-      {/* Question de l'entraîneur, déposée sur le compte : en haut, tant qu'elle attend une réponse */}
-      <CarteQuestion />
       {/* Premiers jours : visite guidée (une fois les notes du matin remplies), puis une astuce par jour */}
       {complet && !edition && <VisiteGuidee />}
       <AstuceDuJour />

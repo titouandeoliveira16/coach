@@ -6,14 +6,20 @@ self.addEventListener('push', (e) => {
   } catch {
     d = { texte: e.data ? e.data.text() : '' }
   }
-  e.waitUntil(
+  // Message reçu : pastille sur l'icône (nombre de messages pas lus) et l'appli ouverte se met à jour tout de suite
+  const pastille = typeof d.badge === 'number' && self.navigator && 'setAppBadge' in self.navigator
+    ? self.navigator.setAppBadge(d.badge).catch(() => {}) : Promise.resolve()
+  const prevenir = String(d.tag || '').startsWith('message-')
+    ? self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => l.forEach((f) => f.postMessage({ type: 'cycle-message' })))
+    : Promise.resolve()
+  e.waitUntil(Promise.all([pastille, prevenir,
     self.registration.showNotification(d.titre || 'Cycle', {
       body: d.texte || '',
       icon: 'icon-192.png',
       badge: 'icon-192.png',
       tag: d.tag,
       data: { url: d.url || './' },
-    }),
+    })]),
   )
 })
 

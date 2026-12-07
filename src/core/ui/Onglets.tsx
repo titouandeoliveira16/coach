@@ -6,6 +6,8 @@ export interface Onglet {
   /** Chemin complet de l'onglet */
   vers: string
   Icone?: ComponentType<{ className?: string; strokeWidth?: number }>
+  /** Pastille rouge sur l'icône (messages pas lus) */
+  pastille?: number
 }
 
 /** Onglet affiché (pour le titre de l'en-tête). */
@@ -34,8 +36,9 @@ export function Onglets({ onglets, action }: { onglets: Onglet[]; action?: React
               <NavLink to={o.vers} end aria-current={estActif ? 'page' : undefined}
                 className={`presse flex flex-col items-center gap-1 pt-2 pb-1 text-[11px] font-semibold transition-colors ${estActif ? 'text-accent' : 'text-texte-3'}`}>
                 {o.Icone && (
-                  <span className={`flex h-7 w-14 items-center justify-center rounded-full transition-colors ${estActif ? 'bg-accent/15' : ''}`}>
+                  <span className={`relative flex h-7 w-14 items-center justify-center rounded-full transition-colors ${estActif ? 'bg-accent/15' : ''}`}>
                     <o.Icone className="h-[22px] w-[22px]" strokeWidth={estActif ? 2.3 : 1.9} />
+                    {!!o.pastille && <span aria-label={`${o.pastille} non lu${o.pastille > 1 ? 's' : ''}`} className="absolute -top-1 left-[34px] min-w-[18px] rounded-full bg-mauvais px-1 text-center text-[11px] leading-[18px] font-bold text-white">{o.pastille > 9 ? '9+' : o.pastille}</span>}
                   </span>
                 )}
                 {o.libelle}

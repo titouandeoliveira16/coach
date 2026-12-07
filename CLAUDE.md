@@ -27,8 +27,12 @@ Semaine (Entraînement) : « Envoyer la semaine à Zwift » (`plan/EnvoiSemaine.
   `python3 outils/saison-fixe/verifier.py fichier.json` (doit dire « aucun problème »), puis :
   Titouan → lui envoyer le fichier (SendUserFile) ; son frère → la déposer directement sur son compte par le serveur
   (Supabase, ligne `reglages` de son compte), **avec l'accord de Titouan à chaque nouvelle saison**.
-- Question à un compte (7/12/2026) : réglage `question` déposé par le serveur ({id, de, texte, detail, choix[]}), carte en
-  haut d'Aujourd'hui (`forme/CarteQuestion.tsx`) ; la réponse revient dans `valeur.reponse` {choix, mot, le}.
+- Messages (7/12/2026, maquette C) : onglet Messages de Cycle pour un compte relié (table `coaching`, une ligne par paire
+  entraîneur / coaché, ajoutée par le serveur ; `messages`, sql/14) ; code dans `modules/entrainement/messages/`.
+  Bulles, « Lu », questions à choix (l'entraîneur ; le coaché répond d'un geste), « En parler à … » sous chaque séance
+  (`DetailSeance`), pastilles (onglet, icône). Notification à chaque message (route `rappels/message`, filet dans la
+  tâche des 15 min). Le coaché publie seulement son état (feu du jour, séances de la semaine) dans `coaching.etat`.
+  Pour lui écrire depuis le serveur : une ligne dans `messages` (de = l'entraîneur), notifiée par la tâche des 15 min.
 - L'ancien moteur (saisons calculées, questionnaire d'arrivée, codes d'invitation, audit des 500 saisons, panne,
   report d'intensité) est rangé sur la branche `archive-moteur-2026-12-07`, retiré de l'appli.
 En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé à chaque push sur `main`).
@@ -88,7 +92,7 @@ En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé
 - Fonctions : `supabase/functions/intervals` (clé Intervals chiffrée) et `rappels` (notifications Web Push,
   appelée toutes les 15 min par pg_cron ; envoie aussi le rappel de saisie du Budget, réglé dans `reglages|budget`),
   `agenda` (séances prévues en iCal pour Google Agenda, clé secrète dans `reglages|agenda`). « Verify JWT » désactivé sur les trois.
-- SQL : `supabase/sql/01…13` (déjà exécutés). Toute nouvelle table doit recevoir ses droits explicitement
+- SQL : `supabase/sql/01…14` (déjà exécutés). Toute nouvelle table doit recevoir ses droits explicitement
   (le projet n'expose pas les nouvelles tables).
 - Modifier une fonction ou le SQL ne passe pas par GitHub : déployer via le serveur MCP `supabase` s'il est
   disponible, sinon donner à Titouan les étapes exactes dans le tableau de bord.

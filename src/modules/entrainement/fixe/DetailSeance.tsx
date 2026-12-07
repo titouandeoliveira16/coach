@@ -19,6 +19,8 @@ import { FormulairePrevue } from '../plan/FormulairePrevue'
 import { annulerPrevue, changerDeJour, faireAujourdhui, joursPourDeplacer, supprimerPrevue } from '../plan/donnees'
 import { nouvelId } from '../seances/donnees'
 import { RAISONS, type Raison, type Seance, type SeancePrevue } from '../types'
+import { useMessagerie } from '../messages/messagerie'
+import { CHEMIN_MESSAGES } from '../messages/EcranMessages'
 
 /** Fiche d'une séance prévue (déroulé, envoi, nutrition, faite, changer de jour, annuler) : monte du bas depuis la Semaine. */
 export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
@@ -27,6 +29,9 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
   const navigate = useNavigate()
   const [mode, setMode] = useState<'actions' | 'annuler' | 'confirmer' | 'modifier' | 'jour'>('actions')
   const nutrition = useNutritionEffort()
+  // Relié à un entraîneur : « En parler à … » ouvre Messages avec cette séance jointe (7/12/2026)
+  const { moi, liens } = useMessagerie()
+  const entraineur = liens.find((l) => l.athlete_id === moi)
   const [raison, setRaison] = useState<Raison>()
   const [supprimerOk, setSupprimerOk] = useState(false)
   const possibles = useLiveQuery(() => (mode === 'annuler' ? joursPourDeplacer(p) : Promise.resolve([])), [mode, p.id, p.date])
@@ -98,6 +103,9 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
                 </div>
               </div>
             ))}
+          {entraineur && (
+            <Bouton variante="secondaire" onClick={() => { onFermer(); navigate(CHEMIN_MESSAGES, { state: { seance: { date: p.date, titre: p.titre } } }) }}>💬 En parler à {entraineur.nom_coach}</Bouton>
+          )}
           {p.statut === 'prevue' && p.date >= aujourdhui() && <Bouton variante="secondaire" onClick={() => setMode('jour')}>↔ Changer de jour</Bouton>}
           {p.statut === 'prevue' && <Bouton variante="secondaire" onClick={() => setMode('annuler')}>✗ Je ne peux pas la faire</Bouton>}
           <Bouton variante="secondaire" onClick={() => setMode('modifier')}>Modifier</Bouton>
