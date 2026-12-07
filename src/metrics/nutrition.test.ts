@@ -56,7 +56,7 @@ describe('perte de gras légère', () => {
     expect(b.kcal - b.seances).toBeGreaterThanOrEqual(30 * 60 * 0.85 - 50)
   })
   it('tendance du poids en kg par semaine', () => {
-    const pesees = [{ date: '2026-10-01', poidsKg: 78 }, { date: '2026-10-15', poidsKg: 77.2 }, { date: '2026-10-26', poidsKg: 76.6 }]
+    const pesees = [{ date: '2026-10-01', poidsKg: 65 }, { date: '2026-10-15', poidsKg: 64.2 }, { date: '2026-10-26', poidsKg: 63.6 }]
     expect(tendancePoids(pesees, '2026-10-26')).toBeCloseTo(-0.39, 1)
     expect(tendancePoids(pesees.slice(1), '2026-10-26')).toBeUndefined()
   })

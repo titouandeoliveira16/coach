@@ -32,11 +32,6 @@ export function couleurPctCP(pct: number | undefined) {
   return COULEURS_ZONES[[55.5, SEUIL1_PCT_CP * 100 + 0.5, 90.5, 100.5, 120.5].filter((s) => pct >= s).length]
 }
 
-/** Course à pied, en % de la VMA. */
-export function couleurPctVMA(pct: number) {
-  return COULEURS_ZONES[[0, 72, 85, 92, 110].filter((s) => pct >= s).length]
-}
-
 /**
  * Zones de puissance en % de la CP, ancrées sur les domaines physiologiques (relecture du 2/11) :
  * modéré (Z1-Z2, sous le 1er seuil, estimé à 75 % : voir SEUIL1_PCT_CP),

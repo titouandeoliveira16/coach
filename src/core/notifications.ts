@@ -14,7 +14,6 @@ export const RAPPELS = { heure: '08:30', peseeJours: [1, 2, 3, 6, 0], peseeDates
 /** À changer quand RAPPELS change : l'appareil renvoie alors ses réglages au serveur tout seul. */
 // 3 (3/12/2026) : l'appli (Cycle ou Budget) est envoyée avec l'abonnement
 const VERSION_RAPPELS = '3'
-export const HEURE_PESEE = '07:00'
 
 export const notificationsPossibles = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 

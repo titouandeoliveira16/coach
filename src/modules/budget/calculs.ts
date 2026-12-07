@@ -1,4 +1,4 @@
-import { decalerJour, depuisJour, ecartJours, versJour } from '../../core/dates'
+import { decalerJour, depuisJour, ecartJours } from '../../core/dates'
 import type { Abonnement, Categorie, Compte, EtatAbonnement, Mouvement, Plafond, Releve } from './types'
 
 /**
@@ -370,8 +370,6 @@ export const ageReleve = (compteId: string, releves: Releve[], jour: string) => 
   const r = dernierReleve(compteId, releves)
   return r ? ecartJours(r.date, jour) : undefined
 }
-
-export const aujourdhuiMois = () => moisDe(versJour(new Date()))
 
 /**
  * Contrôle du solde du compte courant, chaque dimanche : à faire si le dernier contrôle

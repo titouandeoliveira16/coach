@@ -27,5 +27,3 @@ export const ecartJours = (a: string, b: string) =>
 export const jourCourt = (jour: string) =>
   depuisJour(jour).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })
 
-/** Noms des jours, dans l'ordre de Date.getDay() (0 = dimanche) */
-export const NOMS_JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']

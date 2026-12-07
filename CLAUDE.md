@@ -53,8 +53,8 @@ En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé
   Réglages → « Importer mes données » (`src/app/importDonnees.ts`) ou Budget → Réglages → « Importer des mouvements ».
 
 ## Comptes
-- Deux comptes : Titouan et son frère (données séparées par RLS), même appli. Plus d'inscription par code dans
-  l'appli (la fonction serveur `inscription` et `supabase/sql/04-codes.sql` restent côté serveur, inutilisées).
+- Deux comptes : Titouan et son frère (données séparées par RLS), même appli. Plus d'inscription par code (tables des
+  codes supprimées le 7/12/2026) ; la fonction serveur `inscription` ne garde que la suppression de compte : à garder.
 
 ## Commandes
 - `npm run dev` · `npm test` (Vitest) · `npx tsc -b` · `npm run lint` (oxlint) · `npm run build`
@@ -88,7 +88,7 @@ En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé
 - Fonctions : `supabase/functions/intervals` (clé Intervals chiffrée) et `rappels` (notifications Web Push,
   appelée toutes les 15 min par pg_cron ; envoie aussi le rappel de saisie du Budget, réglé dans `reglages|budget`),
   `agenda` (séances prévues en iCal pour Google Agenda, clé secrète dans `reglages|agenda`). « Verify JWT » désactivé sur les trois.
-- SQL : `supabase/sql/01…11` (déjà exécutés). Toute nouvelle table doit recevoir ses droits explicitement
+- SQL : `supabase/sql/01…13` (déjà exécutés). Toute nouvelle table doit recevoir ses droits explicitement
   (le projet n'expose pas les nouvelles tables).
 - Modifier une fonction ou le SQL ne passe pas par GitHub : déployer via le serveur MCP `supabase` s'il est
   disponible, sinon donner à Titouan les étapes exactes dans le tableau de bord.

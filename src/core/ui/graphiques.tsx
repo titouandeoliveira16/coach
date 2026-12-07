@@ -240,26 +240,6 @@ export function GraphiqueBarres({
   )
 }
 
-/** Barre horizontale de répartition (ex. basse / moyenne / haute intensité), libellée en %. */
-export function BarreRepartition({ parts }: { parts: { nom: string; couleur: string; valeur: number }[] }) {
-  const total = parts.reduce((a, p) => a + p.valeur, 0)
-  if (!total) return <p className="text-sm text-texte-3">Pas encore de données.</p>
-  return (
-    <div>
-      <div className="flex h-4 gap-0.5 overflow-hidden rounded">
-        {parts.filter((p) => p.valeur > 0).map((p) => (
-          <div key={p.nom} style={{ width: `${(p.valeur / total) * 100}%`, background: p.couleur }} title={p.nom} />
-        ))}
-      </div>
-      <div className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-texte-2">
-        {parts.map((p) => (
-          <span key={p.nom}><span style={{ color: p.couleur }}>■</span> {p.nom} <span className="font-semibold text-texte">{Math.round((p.valeur / total) * 100)} %</span></span>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 /**
  * Camembert en anneau (ex. répartition des dépenses du mois), avec légende toujours visible.
  * Au-delà de `max` parts, les plus petites sont regroupées dans « Autres ». Toucher une part affiche son montant au centre.
