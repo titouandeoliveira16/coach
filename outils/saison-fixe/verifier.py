@@ -12,6 +12,11 @@ CP = F['cpRef']
 R = F.get('reperes', {})
 Z2, SV1, SOUPLE, ECH, A_FOND = R.get('z2W', round(CP * 0.65 / 5) * 5), R.get('sv1W', round(CP * 0.75 / 5) * 5), R.get('soupleW'), R.get('echW'), 600
 DEHORS = R.get('dehorsDes', '9999-12-31')
+# Jours de la personne (0 = lundi) ; par défaut ceux de Titouan. Les règles restent les mêmes pour tout le monde.
+COURTS = R.get('joursCourts', [0, 1, 2, 3, 4])  # jours à 1 h 15 au plus
+REPOS = R.get('jourRepos', 3)
+MUSCU_OU_REPOS = R.get('jourMuscuOuRepos', 5)  # None : pas de règle
+SPRINTS = R.get('jourSprints', 0)
 jour0 = lambda s, k: (dt.date.fromisoformat(s['lundi']) + dt.timedelta(days=k)).isoformat()
 COURSES = {jour0(s, k): j['titre'] for s in S for k, j in enumerate(s['jours']) if j['t'] == 'course'}
 pb = []
@@ -29,7 +34,7 @@ for i, s in enumerate(S):
     t = s['type']; m = s['min']
     # 1. Séances de semaine : 1 h 15 au plus
     for k, j in enumerate(s['jours']):
-        if k in (0, 1, 2, 3, 4) and j['t'] not in ('repos', 'muscu', 'course') and j['min'] > 76: p(i, f"{j['titre']} fait {j['min']} min en semaine (max 1 h 15)")
+        if k in COURTS and j['t'] not in ('repos', 'muscu', 'course') and j['min'] > 76: p(i, f"{j['titre']} fait {j['min']} min en semaine (max 1 h 15)")
     # 2. Z2 : plus de 30 min = blocs 9 + 1 ; jamais sous 40 min en semaine (sauf semaine de course)
     for j in s['jours']:
         if j['t'] == 'z2':
@@ -112,8 +117,9 @@ for i, s in enumerate(S):
                 e = (dt.date.fromisoformat(c) - dt.date.fromisoformat(d)).days
                 if 0 <= e < 10: p(i, f"muscu {e} jours avant {COURSES[c]}")
     # 15. Jours : jeudi repos, samedi muscu ou repos (sauf veille de course)
-    if s['jours'][3]['t'] not in ('repos',) and i > 0: p(i, "jeudi n'est pas un repos")  # la 1re semaine du fichier peut être déjà commencée
-    if s['jours'][5]['t'] not in ('muscu', 'repos') and 'Ouverture' not in s['jours'][5]['titre'] and s['jours'][5]['t'] != 'course': p(i, "samedi : ni muscu ni repos")
+    JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
+    if s['jours'][REPOS]['t'] not in ('repos',) and i > 0: p(i, f"{JOURS[REPOS]} n'est pas un repos")  # la 1re semaine du fichier peut être déjà commencée
+    if MUSCU_OU_REPOS is not None and s['jours'][MUSCU_OU_REPOS]['t'] not in ('muscu', 'repos') and 'Ouverture' not in s['jours'][MUSCU_OU_REPOS]['titre'] and s['jours'][MUSCU_OU_REPOS]['t'] != 'course': p(i, f"{JOURS[MUSCU_OU_REPOS]} : ni muscu ni repos")
 # 16. Tests : 2 à 3 par an (CPA), en semaine allégée, en fin de bloc ; les courses servent aussi de test
 tests = [(i, jour(s, k)) for i, s in enumerate(S) for k, j in enumerate(s['jours']) if j['t'] == 'test']
 if not 1 <= len(tests) + R.get('testsDejaFaits', 0) <= 3: pb.append(f"{len(tests)} test(s) prévus (CPA : 2 à 3 par an, courses en plus)")
@@ -134,7 +140,7 @@ for i, s in enumerate(S):
             if len(durees) > 1 and not any(w in j['titre'] for w in ('30/15', '40/20', 'Test', 'shuttling')): pb.append(f"S{i+1} {j['titre']} : blocs de longueurs différentes {dict(durees)}")
             if not 40 <= j['min'] <= 75: pb.append(f"S{i+1} {j['titre']} : {j['min']} min")
         if j['t'] == 'z2' and j['min'] < 30: pb.append(f"S{i+1} Z2 de {j['min']} min")
-        if j['t'] == 'z2' and ('sprints' in j['titre'] or 'repères' in j['titre']) and k != 0 and i > 0: pb.append(f"S{i+1} sprints hors lundi")
+        if j['t'] == 'z2' and ('sprints' in j['titre'] or 'repères' in j['titre']) and k != SPRINTS and i > 0: pb.append(f"S{i+1} sprints hors du jour prévu")
         if j['t'] == 'long':
             b = [x for x in seg if x[1] >= SV1]
             if b:

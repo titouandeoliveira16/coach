@@ -11,6 +11,9 @@ moteur. Elle vit dans un fichier privé (jamais dans ce dépôt public), import�
 - À relancer après **chaque** modification de la saison, avant de l'envoyer : `python3 outils/saison-fixe/verifier.py fichier.json`.
 
 Format (résumé) : `{ "saisonFixe": { "version": 1, "cpRef": <CP des watts écrits>, "reperes": { "z2W", "sv1W", "soupleW",
-"echW", "dehorsDes", "chargeesAvant", "testsDejaFaits" }, "semaines": [ { "lundi", "bloc", "type", "note", "jours": [7 ×
+"echW", "dehorsDes", "chargeesAvant", "testsDejaFaits", "joursCourts", "jourRepos", "jourMuscuOuRepos", "jourSprints" }, "semaines": [ { "lundi", "bloc", "type", "note", "jours": [7 ×
 { "t", "titre", "min", "kj", "det", "seg": [[minutes, watts], …] }] } ] } }`. Types de jour : `z2`, `long`, `dur`, `sv1`,
 `test`, `course`, `ouv`, `muscu`, `repos`, `fait`. Watts de 600 ou plus = à fond.
+
+Jours de la personne (7/12/2026) : `joursCourts` (jours à 1 h 15 au plus), `jourRepos`, `jourMuscuOuRepos` (`null` : pas de
+règle) et `jourSprints`, avec 0 = lundi ; sans eux, ceux de Titouan. Les règles sont les mêmes pour tous les comptes.
