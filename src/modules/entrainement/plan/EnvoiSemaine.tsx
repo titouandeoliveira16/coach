@@ -9,7 +9,7 @@ import type { ProfilSportif } from '../reglages/ProfilSportif'
 import type { SeancePrevue } from '../types'
 
 /** Séances qu'on peut envoyer à Zwift : vélo avec un déroulé, à venir (après aujourd'hui), pas sur le terrain. */
-export const pourZwift = (p: SeancePrevue, jour: string) =>
+const pourZwift = (p: SeancePrevue, jour: string) =>
   p.sport === 'velo' && p.statut === 'prevue' && !!p.velo?.etapes?.length && p.date > jour && !['vtt-terrain', 'vtt-speciales'].includes(p.velo?.famille ?? '')
 
 /**

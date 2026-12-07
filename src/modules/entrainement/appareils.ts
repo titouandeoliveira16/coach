@@ -4,7 +4,7 @@
  * à Garmin, COROS, Suunto, Wahoo et Zwift (pas à Polar) ; iGPSPORT passe par le lien de Cycle.
  */
 export const APPAREILS = ['Garmin', 'COROS', 'Wahoo', 'Suunto', 'Polar', 'iGPSPORT', 'Bryton', 'Zwift'] as const
-export type Appareil = (typeof APPAREILS)[number]
+type Appareil = (typeof APPAREILS)[number]
 
 const ENVOI_MONTRE: Partial<Record<Appareil, string>> = { Garmin: 'Envoyer à Garmin', COROS: 'Envoyer à ma COROS', Wahoo: 'Envoyer à mon Wahoo', Suunto: 'Envoyer à ma Suunto' }
 

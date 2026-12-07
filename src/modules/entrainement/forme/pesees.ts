@@ -9,7 +9,7 @@ import { enregistrer, supprimer } from '../../../core/stockage'
 export const CLE_PESEES_EFFACEES = 'pesees-effacees'
 
 /** Jours marqués « pas de pesée aujourd'hui » (oubli) : pas de rappel, et aucun poids de ce jour-là n'est compté. */
-export const CLE_SANS_PESEE = 'pesees-sans'
+const CLE_SANS_PESEE = 'pesees-sans'
 
 const lireEffacees = async () => ((await db.reglages.get(CLE_PESEES_EFFACEES))?.valeur as string[] | undefined) ?? []
 export const lireSansPesee = async () => ((await db.reglages.get(CLE_SANS_PESEE))?.valeur as string[] | undefined) ?? []

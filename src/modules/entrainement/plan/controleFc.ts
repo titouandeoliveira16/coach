@@ -9,11 +9,11 @@ import type { Intensite, Seance, SeancePrevue } from '../types'
  *  - intervalles courts (30/15…), over-unders, tests : pas de verdict (la FC suit avec retard).
  */
 /** Découplage (Friel, TrainingPeaks) : < 5 % bonne endurance, 5-10 % limite ou fatigue, > 10 % trop dur. */
-export const DERIVE_FACILE = { ok: 5, moyen: 10 }
+const DERIVE_FACILE = { ok: 5, moyen: 10 }
 /** Montée de FC dans un bloc sous la CP : elle monte toujours un peu (domaine lourd, Jones 2019). */
-export const DERIVE_BLOC = { ok: 5, moyen: 8 }
+const DERIVE_BLOC = { ok: 5, moyen: 8 }
 /** « Au-dessus de la CP » seulement si la FC monte de plus de 8 % ET finit à 95 % de la FC max ou plus. */
-export const FC_FIN_HAUTE = 0.95
+const FC_FIN_HAUTE = 0.95
 
 /**
  * Dérive retenue pour une séance facile (23/11/2026, choix de Titouan, découplage de Friel mesuré sur un effort régulier) :
@@ -93,27 +93,6 @@ export function controleFc(s: Seance, categorie: Categorie, fcMax: number): Verd
 }
 
 /**
- * Question « en réserve » selon le type de séance (proximité de l'échec ; test de la parole pour le facile).
- * Seuil, sweet spot : 1 à 3 en réserve (0 = trop dur) ; VO2 et intervalles : 0 à 1.
- */
-type Reponse = 'ok' | 'moyen' | 'non'
-/** Question « en réserve » ; `ordre` : les réponses dans l'ordre logique (de la moins à la plus en réserve). */
-export function questionReserve(categorie: Categorie): { question: string; choix: Record<Reponse, string>; ordre: Reponse[] } {
-  if (categorie === 'facile') return { question: 'Tu pouvais parler en phrases complètes tout du long ?', choix: { ok: 'Oui', moyen: 'Par moments', non: 'Non' }, ordre: ['ok', 'moyen', 'non'] }
-  if (categorie === 'plateau') return { question: 'Combien de minutes en réserve à la fin des blocs ?', choix: { ok: '1 à 3', moyen: '0, à bloc', non: '4 et +' }, ordre: ['moyen', 'ok', 'non'] }
-  return { question: 'Combien de répétitions en réserve à la fin ?', choix: { ok: '0 à 1', moyen: '2', non: '3 et +' }, ordre: ['ok', 'moyen', 'non'] }
-}
-
-/** Ce que veut dire la réponse « en réserve ». */
-export function texteReserve(categorie: Categorie, r: 'ok' | 'moyen' | 'non') {
-  if (categorie === 'facile')
-    return { ok: 'Parfait : vraie séance facile.', moyen: 'Un peu juste pour une séance facile : surveille ta fatigue.', non: 'Trop dur pour une séance facile : ralentis la prochaine fois, ou fatigue.' }[r]
-  if (categorie === 'plateau')
-    return { ok: 'Parfait : effort de seuil bien dosé.', moyen: 'À bloc : un peu trop dur pour du seuil.', non: 'Beaucoup de marge : watts peut-être trop bas.' }[r]
-  return { ok: 'Parfait : proche de l’échec, comme voulu.', moyen: 'Bien, encore un peu de marge.', non: 'Il restait beaucoup de marge : watts peut-être trop bas.' }[r]
-}
-
-/**
  * Alerte « 1er seuil peut-être un peu haut » (7/12/2026, relecture scientifique ; choix de Titouan) : la dérive d'une
  * seule sortie ne veut rien dire (chaleur, boisson, glucides : Hamilton & Coyle 1991, Montain & Coyle 1992). Elle compte
  * sur les sorties longues avec blocs au 1er seuil « valides » : ceinture portée, au moins 90 % de la durée prévue, blocs
@@ -121,7 +100,7 @@ export function texteReserve(categorie: Categorie, r: 'ok' | 'moyen' | 'non') {
  * 2 dernières sorties valides, ou 10 % sur la dernière (seuils de Friel, repères d'entraîneur ; lien dérive / perte de
  * watts au 1er seuil : Charoensap et al. 2025). L'appli ne change rien : on analyse les séances et on décide ensemble.
  */
-export const ALERTE_DERIVE = { deuxDeSuite: 5, uneSeule: 10 }
+const ALERTE_DERIVE = { deuxDeSuite: 5, uneSeule: 10 }
 
 /** La dérive de cette sortie compte-t-elle pour l'alerte ? */
 export function sortieValide(s: Seance, prevue: SeancePrevue | undefined): boolean {

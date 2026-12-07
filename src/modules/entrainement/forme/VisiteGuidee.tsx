@@ -7,7 +7,7 @@ import { db } from '../../../core/db'
 import { useReglage } from '../../../core/reglages'
 
 /** Réglage « visite » : visite guidée faite (ou passée) et date de début des astuces des premiers jours. */
-export interface ReglageVisite {
+interface ReglageVisite {
   faite?: boolean
   debut?: string
   /** Jours où l'astuce a été fermée */
@@ -18,9 +18,8 @@ export const useVisite = () => useReglage<ReglageVisite>('visite', {})
 const ETAPES: { cible: string; titre: string; texte: string }[] = [
   { cible: 'forme', titre: 'Ta forme du jour', texte: 'Chaque matin, 5 notes en 30 secondes (et ta montre pour la récupération et la nuit) : l’appli allume un feu vert, orange ou rouge. Touche « Détail » pour voir pourquoi.' },
   { cible: 'seance', titre: 'Ta séance', texte: 'Elle s’adapte à ton feu : complète au vert, raccourcie à l’orange, très facile au rouge. Envoie-la à Zwift ou à ta montre, et ouvre « Détail » pour le déroulé minute par minute.' },
-  { cible: 'imprevu', titre: 'Un imprévu ?', texte: 'Vélo en panne, malade : dis-le ici, l’appli réorganise ta semaine sans que tu aies à tout recalculer.' },
   { cible: 'onglets', titre: 'Les 4 onglets', texte: 'Semaine : tes séances des 7 jours. Saison : tes phases jusqu’à ta course. Progrès : tes tests et records. Touche un onglet, ou glisse ton doigt vers la gauche ou la droite.' },
-  { cible: 'barre-reglages', titre: 'Tes réglages', texte: 'Ta semaine type (jours de vélo), tes courses, ta CP. Change-les quand ta vie change : la suite de ta saison se recalcule toute seule.' },
+  { cible: 'barre-reglages', titre: 'Tes réglages', texte: 'Ta CP, ton matériel, tes rappels. Change ta CP après un test : les watts de toutes tes séances suivent.' },
 ]
 
 /** Astuce de chaque jour de la première semaine (carte en haut d'Aujourd'hui). */
@@ -28,10 +27,10 @@ const ASTUCES = [
   'Demain matin, remplis tes 5 notes dès le réveil (avant le café) : c’est ce qui allume ton feu du jour.',
   'Touche « Détail » sous ta séance : tu verras chaque bloc, ses watts et ce qu’il faut manger.',
   'Envoie ta séance à Zwift ou à ta montre avec le bouton orange : plus besoin de la recopier.',
-  'Après une séance d’intensité, réponds à « Tenue ? » : c’est ce qui fait progresser la suivante.',
+  'Après une séance, note ton ressenti et tes glucides dans « Faite » : ton entraîneur s’en sert pour la suite.',
   'Glisse ton doigt vers la gauche : l’onglet Semaine montre tes 7 jours et tes kJ faits sur prévus.',
   'Les petits « ? » expliquent chaque chiffre, avec les études qui l’appuient.',
-  'Le dimanche, ouvre Semaine : le bilan te dit si tout s’est bien passé, et la semaine suivante est prête.',
+  'Le dimanche, ouvre Semaine et envoie la semaine suivante à Zwift en un geste.',
 ]
 
 /** Carte « Astuce du jour » pendant les 7 premiers jours (après la visite), fermable. */

@@ -1,3 +1,4 @@
+import { Carte } from '../../core/ui/Carte'
 import { useEffect } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { MaMuscu } from './muscu/MaMuscu'
@@ -10,8 +11,6 @@ import { CalendarDays, ChartColumn, Sun, TrendingUp } from 'lucide-react'
 import { Pager } from '../../core/ui/Pager'
 import { Aujourdhui } from './ecrans/Aujourdhui'
 import { Progres } from './ecrans/Progres'
-import { Saison } from './ecrans/Saison'
-import { Semaine } from './ecrans/Semaine'
 import { AideFit } from './import/AideFit'
 import { importerIntervalsSiBesoin } from './import/intervals'
 import { nettoyerPeseesEffacees } from './forme/pesees'
@@ -36,7 +35,7 @@ export function EcranEntrainement() {
       // Compteur iGPSPORT relié ? (bouton « Envoyer à mon compteur »), demandé une fois par appareil
       .then(() => import('./import/igpsport')).then((m) => m.verifierRelie()).catch(() => {})
       // Séances déjà envoyées puis recalculées (hors connexion par exemple) : nouvelle version renvoyée
-      .then(() => import('./plan/programme')).then((m) => m.mettreAJourTousEnvois()).catch(() => {})
+      .then(() => import('./plan/envois')).then((m) => m.mettreAJourTousEnvois()).catch(() => {})
   }, [])
 
   return (
@@ -52,7 +51,7 @@ export function EcranEntrainement() {
 }
 
 function AvecOnglets() {
-  // Saison fixe (2/12/2026) : Semaine et Saison viennent du fichier écrit à la main ; Aujourd'hui et Progrès restent
+  // Saison écrite à la main (2/12/2026 ; seul mode depuis le 7/12/2026, moteur mis de côté) : Semaine et Saison viennent du fichier
   const fixe = useSaisonFixe()
   // Le titre dit l'onglet ouvert (3/12/2026) ; la date seulement sur Aujourd'hui
   const onglet = useOngletActif(ONGLETS)
@@ -65,10 +64,20 @@ function AvecOnglets() {
       </EnTete>
       <Pager pages={[
         { vers: '/entrainement/aujourdhui', element: <Aujourdhui /> },
-        { vers: '/entrainement/semaine', element: fixe ? <SemaineFixe saison={fixe} /> : <Semaine /> },
-        { vers: '/entrainement/saison', element: fixe ? <SaisonFixeEcran saison={fixe} /> : <Saison /> },
+        { vers: '/entrainement/semaine', element: fixe ? <SemaineFixe saison={fixe} /> : <SaisonAVenir /> },
+        { vers: '/entrainement/saison', element: fixe ? <SaisonFixeEcran saison={fixe} /> : <SaisonAVenir /> },
         { vers: '/entrainement/progres', element: <Progres /> },
       ]} />
     </>
+  )
+}
+
+/** Pas encore de saison sur ce compte : elle est écrite à la main par l'entraîneur, puis déposée sur le compte. */
+function SaisonAVenir() {
+  return (
+    <Carte>
+      <p className="font-semibold">Ta saison arrive</p>
+      <p className="mt-1 text-sm text-texte-2">Elle est préparée à la main par ton entraîneur, puis ajoutée à ton compte. Tes séances apparaîtront ici.</p>
+    </Carte>
   )
 }

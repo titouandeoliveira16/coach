@@ -15,7 +15,7 @@
 export const srpe = (rpe: number, dureeMin: number) => rpe * dureeMin
 
 /** Part de la réserve de FC utilisée, bornée entre 0 et 1. */
-export function reserveFc(fc: number, fcRepos: number, fcMax: number) {
+function reserveFc(fc: number, fcRepos: number, fcMax: number) {
   const x = (fc - fcRepos) / (fcMax - fcRepos)
   return Math.min(1, Math.max(0, x))
 }
@@ -64,7 +64,7 @@ export interface PointForme {
  * qui double en 4 semaines (+91 % pour une charge stable). On part de la charge moyenne des 4 premières semaines, comme si
  * elle durait depuis longtemps.
  */
-export const departForme = (charges: { charge: number }[]) => {
+const departForme = (charges: { charge: number }[]) => {
   const debut = charges.slice(0, 28)
   return debut.length ? debut.reduce((a, c) => a + c.charge, 0) / debut.length : 0
 }

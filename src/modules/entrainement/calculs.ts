@@ -1,7 +1,7 @@
 /** Calculs du module Entraînement (fonctions pures, sans affichage). */
 
 /** Un effort maximal du test CP : sa durée et la puissance moyenne tenue. */
-export interface EffortTest {
+interface EffortTest {
   dureeSec: number
   puissanceW: number
 }

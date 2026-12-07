@@ -16,7 +16,7 @@ const FILTRES = ['Tous', 'Vélo', 'Course', 'Autres'] as const
 type Filtre = (typeof FILTRES)[number]
 
 /** Durée en "1 h 05" ou "45 min". */
-export function formatDuree(sec: number) {
+function formatDuree(sec: number) {
   // Arrondi à la minute d'abord (sinon 1 h 59 min 30 s s'affichait « 1 h 60 »)
   const total = Math.round(sec / 60)
   const h = Math.floor(total / 60)

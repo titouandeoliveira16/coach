@@ -15,7 +15,7 @@ export const seancesNotees = async () =>
     .sort((a, b) => a.date.localeCompare(b.date) || (a.debut ?? '').localeCompare(b.debut ?? ''))
 
 /** Palier de ventre avant une date (ou avant une séance faite : les séances notées avant elle). */
-export function palierAvant(notees: Seance[], date: string, seanceId?: string) {
+function palierAvant(notees: Seance[], date: string, seanceId?: string) {
   const i = seanceId ? notees.findIndex((s) => s.id === seanceId) : -1
   const avant = i >= 0 ? notees.slice(0, i) : notees.filter((s) => s.date < date)
   return palierVentre(avant.map((s) => s.glucidesEffort as PriseEffort))

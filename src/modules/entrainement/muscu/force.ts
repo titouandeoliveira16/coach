@@ -1,4 +1,4 @@
-import type { Role, TypePhase } from '../../../metrics/programme'
+
 
 /**
  * Musculation du cycliste reliée à l'Entraînement (validée le 13/11/2026, relue par la science) :
@@ -16,7 +16,7 @@ import type { Role, TypePhase } from '../../../metrics/programme'
  *  - placée un jour sans vélo, sinon le soir d'une séance dure à 3 h au moins (Schumann 2022), jamais la veille d'une
  *    séance clé. Durées, progression et repos : choix d'entraîneur.
  */
-export type Lieu = 'salle' | 'maison'
+type Lieu = 'salle' | 'maison'
 export type Picto = 'squat' | 'fente' | 'souleve' | 'curl' | 'mollet' | 'stepup' | 'planche'
 
 export interface ExoForce {
@@ -112,7 +112,7 @@ export const EXOS: Record<Lieu, ExoForce[]> = {
 }
 
 /** Prévention en fin de séance (sans suivi de charge) : léger, pour les genoux et le tronc. */
-export const PREVENTION: Record<Lieu, { nom: string; dose: string }[]> = {
+const PREVENTION: Record<Lieu, { nom: string; dose: string }[]> = {
   salle: [{ nom: 'Leg extension', dose: '2 × 15, léger' }, { nom: 'Gainage (planche)', dose: '3 × 40 s' }],
   maison: [{ nom: 'Extension de jambe assis sur une chaise, lente', dose: '2 × 15 par jambe' }, { nom: 'Gainage (planche)', dose: '3 × 40 s' }],
 }
@@ -139,7 +139,7 @@ export function exosDe(s: Pick<SeanceForce, 'lieu' | 'variante' | 'reduite' | 'l
  * Exercices suivis seulement dans une saison écrite à la main (5/12/2026) : le gainage, tenu en secondes. Pas dans les
  * séances du moteur (sa prévention reste sans suivi).
  */
-export const EXOS_SUIVIS: ExoForce[] = [
+const EXOS_SUIVIS: ExoForce[] = [
   {
     id: 'planche', nom: 'Gainage (planche)', materiel: 'au sol, sur les avant-bras', picto: 'planche', sansCharge: true, secondes: true, pas: 0,
     etapes: ['Sur les avant-bras et la pointe des pieds, coudes sous les épaules.', 'Corps bien aligné des épaules aux talons, fessiers et ventre serrés.', 'Tiens le temps prévu en respirant calmement.'],
@@ -149,7 +149,7 @@ export const EXOS_SUIVIS: ExoForce[] = [
 ]
 export const TOUS_EXOS = [...EXOS.salle, ...EXOS.maison, ...EXOS_SUIVIS]
 /** Exercice aux haltères (pas la barre) : son pas suit le réglage « haltères de … kg en … kg ». */
-export const estHalteres = (e: ExoForce) => !e.sansCharge && e.materiel.includes('haltère') && !e.materiel.includes('barre')
+const estHalteres = (e: ExoForce) => !e.sansCharge && e.materiel.includes('haltère') && !e.materiel.includes('barre')
 /** Séries et répétitions d'un exercice : les siennes (saison écrite à la main), sinon celles de la séance. */
 export const seriesDe = (s: Pick<SeanceForce, 'series' | 'liste'>, id: string) => s.liste?.find((x) => x.id === id)?.series ?? s.series
 export const repsDe = (s: Pick<SeanceForce, 'reps' | 'liste'>, id: string) => s.liste?.find((x) => x.id === id)?.reps ?? s.reps
@@ -174,97 +174,9 @@ export type PeriodeForce = 'apprentissage' | 'lourd' | 'entretien' | 'saison' | 
 export const NOMS_PERIODES: Record<PeriodeForce, string> = {
   apprentissage: 'apprentissage', lourd: 'force lourde', entretien: 'entretien', saison: 'force en saison', affutage: 'avant ta course', repos: 'repos', reprise: 'reprise',
 }
-export const SEMAINES_APPRENTISSAGE = 2
-export const SEMAINES_LOURD = 12
-
-export interface PlanForce {
-  periode: PeriodeForce
-  /** Semaine dans la période (1 = première) */
-  semaine: number
-  series: number
-  reps: number
-  /** Séances au plus cette semaine */
-  seances: number
-  /** Charge légère, on apprend le geste */
-  legere?: boolean
-  /** Après un arrêt : part de la charge habituelle (0,9 ou 0,8) */
-  facteur?: number
-  /** 1re semaine d'une reprise après plus de 8 semaines (la suivante est aussi légère) */
-  longue?: boolean
-}
-
-/**
- * Ce que prévoit la muscu la semaine de ce lundi (13/11/2026). Le programme avance avec les semaines vraiment faites
- * (`semainesFaites`), pas avec le calendrier : une semaine manquée ne fait pas sauter de palier. Arrêt (relu :
- * McMaster 2013, Mujika & Padilla 2001, Blocquiaux 2020) : jusqu'à 3 semaines sans séance, même charge ; 4 à 8 semaines,
- * −10 % et une semaine de reprise à 2 séries ; au-delà, −20 % et 2 semaines légères.
- */
-export function planForce(o: { semainesFaites: number; semainesSans?: number; repriseEnCours?: boolean; phase: TypePhase; allegee: boolean; seancesVoulues: 1 | 2; apprentissage?: number }): PlanForce {
-  const n = o.semainesFaites
-  const sans = o.semainesSans ?? 0
-  const appr = o.apprentissage ?? SEMAINES_APPRENTISSAGE
-  let p: PlanForce
-  // Semaine d'après la course A : une séance d'entretien, 3 jours après la course au plus tôt (joursMuscu)
-  if (o.phase === 'recuperation') return n < appr ? { periode: 'repos', semaine: 1, series: 0, reps: 0, seances: 0 } : { periode: 'entretien', semaine: 1, series: 2, reps: 5, seances: 1 }
-  if (o.phase === 'affutage') p = { periode: 'affutage', semaine: 1, series: 2, reps: 5, seances: 1 }
-  else if (n < appr) p = { periode: 'apprentissage', semaine: n + 1, series: n === 0 ? 2 : 3, reps: 12, seances: o.seancesVoulues, legere: true }
-  else if (sans > 8 || o.repriseEnCours) p = { periode: 'reprise', semaine: o.repriseEnCours ? 2 : 1, series: o.repriseEnCours ? 3 : 2, reps: 12, seances: o.seancesVoulues, legere: true, facteur: sans > 8 ? 0.8 : undefined, longue: !o.repriseEnCours }
-  else if (o.phase === 'fin-prepa' || o.phase === 'specifique' || o.phase === 'entretien' || n >= appr + SEMAINES_LOURD)
-    // Entretien : 2 séries à la même charge (on baisse le volume, on garde la charge ; relu le 15/11/2026)
-    p = { periode: 'entretien', semaine: Math.max(1, n - appr - SEMAINES_LOURD + 1), series: 2, reps: 5, seances: 1 }
-  else {
-    const k = n - appr
-    p = { periode: 'lourd', semaine: k + 1, series: 3, reps: k < 4 ? 10 : k < 8 ? 6 : 5, seances: o.seancesVoulues }
-  }
-  // 4 à 8 semaines sans séance : −10 % et 2 séries cette semaine
-  if (sans >= 4 && sans <= 8 && p.periode !== 'apprentissage' && p.periode !== 'reprise') p = { ...p, series: 2, facteur: 0.9 }
-  // Proche de la course (VO2, spécifique) et en entretien : une séance par semaine au plus, même en (ré)apprentissage
-  if (o.phase === 'fin-prepa' || o.phase === 'specifique' || o.phase === 'entretien') p = { ...p, seances: Math.min(1, p.seances) }
-  // Semaine allégée du vélo : mêmes charges, 2 séries (on n'arrête pas)
-  if (o.allegee && p.series > 2) p = { ...p, series: 2 }
-  return p
-}
-
-/**
- * Jours de muscu dans la semaine (`roles` du lundi au dimanche, `dates` correspondantes) : d'abord les jours « renfo »,
- * puis les jours sans vélo, jamais la veille d'une séance clé (`cles` : intensité, sortie longue, test, course) ni dans
- * les 4 jours avant une course (`courses`) ; deux séances à 2 jours d'écart au moins. Sans jour possible : le soir de la
- * séance dure (3 h après le vélo au moins) ; sinon, hors semaine de course, un jour sans vélo même la veille d'une
- * séance clé (mieux qu'aucune séance).
- */
-export function joursMuscu(o: { roles: Role[]; dates: string[]; n: number; cles: string[]; durs: string[]; courses: string[]; indispos?: string[]; velo?: string[]; avant?: string; deja?: string[] }) {
-  if (o.n <= 0) return []
-  const ecart = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00`) - Date.parse(`${a}T12:00:00`)) / 86_400_000)
-  const veille = (d: string) => o.cles.some((c) => ecart(d, c) === 1)
-  // Rien dans les 4 jours avant une course, ni dans les 2 jours après (reprise 3 jours après au plus tôt)
-  const avantCourse = (d: string) => o.courses.some((c) => (ecart(d, c) >= 0 && ecart(d, c) <= 4) || (ecart(c, d) >= 0 && ecart(c, d) <= 2))
-  // Jours sans vélo : rôle sans vélo (les anciens jours « course » comptent comme libres) et aucune séance de vélo prévue
-  // Audit du 18/11/2026 : jamais un jour déjà passé (`avant`), ni un jour qui a déjà sa muscu (faite ou déplacée, `deja`)
-  const possible = (d: string) => (!o.avant || d >= o.avant) && !(o.deja ?? []).includes(d)
-  const sansVelo = (d: string, i: number) => possible(d) && !o.roles[i].startsWith('velo') && !(o.velo ?? []).includes(d) && !o.indispos?.includes(d) && !o.cles.includes(d) && !avantCourse(d)
-  const rang = (d: string) => (o.roles[o.dates.indexOf(d)] === 'renfo' ? 0 : 1)
-  const choisis: { date: string; soir: boolean; reduite?: boolean }[] = []
-  // Les séances déjà là comptent pour l'écart de 2 jours entre deux muscus
-  const autour = [...(o.deja ?? [])]
-  const ajouter = (l: string[], soir: boolean, reduite = false) => {
-    for (const d of l) {
-      if (choisis.length >= o.n) return
-      if (possible(d) && [...autour, ...choisis.map((c) => c.date)].every((c) => Math.abs(ecart(c, d)) >= 2)) choisis.push({ date: d, soir, ...(reduite ? { reduite } : {}) })
-    }
-  }
-  const libres = o.dates.filter((d, i) => sansVelo(d, i)).sort((a, b) => rang(a) - rang(b) || a.localeCompare(b))
-  // 1. Un jour sans vélo qui n'est pas la veille d'une séance clé
-  ajouter(libres.filter((d) => !veille(d)), false)
-  // 2. Le soir d'une séance dure (pas la veille d'une autre séance clé)
-  ajouter(o.durs.filter((d) => !veille(d) && !avantCourse(d)), true)
-  // 3. En dernier recours : un jour sans vélo, même la veille d'une séance clé, en version réduite (2 séries, sans le
-  // soulevé : l'endurance baisse surtout 24 à 72 h après une muscu à fort excentrique, Doma 2017 et 2019)
-  if (!choisis.length && !o.courses.some((c) => c >= o.dates[0] && c <= o.dates[6])) ajouter(libres, false, true)
-  return choisis.sort((a, b) => a.date.localeCompare(b.date))
-}
 
 /** Où tu en es sur un exercice : charge (ou répétitions en plus au poids du corps), échecs d'affilée, répétitions de référence. */
-export interface EtatExo {
+interface EtatExo {
   charge?: number
   repsEnPlus?: number
   echecs?: number
@@ -362,7 +274,6 @@ export function progression(exo: ExoForce, avant: EtatExo | undefined, faite: Fa
   }
   return { etat: { ...base, echecs }, texte: `${texteKg(charge)} (on retente)` }
 }
-export const apresSeance = (exo: ExoForce, avant: EtatExo | undefined, faite: FaiteExo) => progression(exo, avant, faite).etat
 
 /**
  * Jambes lourdes après la muscu (5/12/2026, choix d'entraîneur relu : les courbatures disent mal les progrès, on ne

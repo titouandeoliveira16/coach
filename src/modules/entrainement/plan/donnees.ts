@@ -2,13 +2,13 @@ import { db } from '../../../core/db'
 import { aujourdhui, decalerJour } from '../../../core/dates'
 import { enregistrer, supprimer } from '../../../core/stockage'
 import { srpe } from '../../../metrics/charge'
-import { replanifier, trimpPrevu, type Deplacement } from '../../../metrics/planif'
+import { trimpPrevu, type Deplacement } from '../../../metrics/planif'
 import { chargeDe, chargerContexte, lundiDe, TRIMP_VERS_TSS } from '../seances/donnees'
-import { TYPES_COURSE, type Indispo, type Raison, type Seance, type SeancePrevue } from '../types'
+import { type Raison, type Seance, type SeancePrevue } from '../types'
 import { joursPanneVelo } from './imprevus'
 
 /** Les 7 dates (lundi → dimanche) de la semaine qui commence `lundi`. */
-export const joursDe = (lundi: string) => Array.from({ length: 7 }, (_, i) => decalerJour(lundi, i))
+const joursDe = (lundi: string) => Array.from({ length: 7 }, (_, i) => decalerJour(lundi, i))
 
 /** RPE typique d'une séance selon son intensité (pour estimer une charge sRPE prévue). */
 const RPE_TYPIQUE = { basse: 2.5, moyenne: 5.5, haute: 7.5 } as const
@@ -31,40 +31,6 @@ export async function appliquer(deplacements: Deplacement[], raison?: Raison) {
     }
   }
   return phrases
-}
-
-/** Replace des séances de la semaine (à partir d'aujourd'hui). */
-async function replacer(ids: string[], lundi: string, raison?: Raison) {
-  const semaine = joursDe(lundi)
-  const prevues = (await db.prevues.where('date').between(semaine[0], semaine[6], true, true).toArray()).filter(actives)
-  const indispos = new Set((await db.indispos.where('date').between(semaine[0], semaine[6], true, true).toArray()).map((i) => i.date))
-  const plan = prevues.filter((p) => p.statut === 'prevue' || ids.includes(p.id))
-  const debut = aujourdhui() > semaine[0] ? aujourdhui() : semaine[0]
-  return appliquer(replanifier(semaine, plan, indispos, ids, debut), raison)
-}
-
-/** Marque un jour indisponible et replace automatiquement ses séances prévues. */
-export async function declarerIndispo(i: Indispo) {
-  await enregistrer(db.indispos, i)
-  const aDeplacer = (await db.prevues.where('date').equals(i.date).toArray()).filter((p) => p.statut === 'prevue').map((p) => p.id)
-  return aDeplacer.length ? replacer(aDeplacer, lundiDe(i.date), i.raison) : []
-}
-
-export const leverIndispo = (date: string) => supprimer(db.indispos, date)
-
-/** Séance prévue non faite : on la replace (ou on l'abandonne / la reporte selon sa priorité). */
-export async function declarerNonFaite(p: SeancePrevue, raison: Raison) {
-  await enregistrer(db.prevues, { ...p, statut: 'non-faite', raison })
-  const lundi = lundiDe(p.date)
-  const demain = decalerJour(aujourdhui(), 1)
-  // On ne replace que vers le futur (à partir de demain)
-  const semaine = joursDe(lundi)
-  if (demain > semaine[6]) return [`${p.titre} non faite (${raison}) : la semaine est terminée.`]
-  const prevues = (await db.prevues.where('date').between(semaine[0], semaine[6], true, true).toArray()).filter((x) => x.statut === 'prevue')
-  const indispos = new Set((await db.indispos.where('date').between(semaine[0], semaine[6], true, true).toArray()).map((i) => i.date))
-  // Vélo en panne : pas de vélo ces jours-là
-  if (p.sport === 'velo') for (const d of await joursPanneVelo()) indispos.add(d)
-  return appliquer(replanifier(semaine, [...prevues, p], indispos, [p.id], demain), raison)
 }
 
 /**
@@ -106,8 +72,6 @@ export async function faireAujourdhui(p: SeancePrevue, mode: 'seule' | 'ensemble
   const autreSemaine = lundiDe(p.date) !== lundiDe(jour)
   await enregistrer(db.prevues, { ...p, date: jour, statut: 'prevue', deplacee: true, ...(autreSemaine ? { rattrapageDe: p.rattrapageDe ?? p.date } : {}) })
   if (mode === 'a-la-place') for (const x of la) await enregistrer(db.prevues, { ...x, statut: 'non-faite', raison: 'Perso' })
-  // La semaine en cours (et la saison) repartent du bilan corrigé de la semaine d'origine
-  if (autreSemaine) await import('./programme').then((m) => m.recalculerSemainesAVenir()).catch(() => {})
   return mode === 'a-la-place' && la.length
     ? [`${p.titre} se fait aujourd'hui, à la place de ${la.map((x) => x.titre).join(' et ')} (pas rattrapée).`]
     : mode === 'ensemble' && la.length ? [`${p.titre} se fait aujourd'hui, en plus de ${la.map((x) => x.titre).join(' et ')}.`] : [`${p.titre} se fait aujourd'hui.`]
@@ -157,19 +121,11 @@ export const supprimerPrevue = (id: string) => supprimer(db.prevues, id)
  * Charge estimée d'une séance prévue. Course Campus : le temps à l'allure clé compte à son intensité,
  * le reste (échauffement, récup, retour au calme) en endurance.
  */
-export function chargePrevue(p: SeancePrevue, ref: 'trimp' | 'srpe') {
+function chargePrevue(p: SeancePrevue, ref: 'trimp' | 'srpe') {
   const charge = (i: SeancePrevue['intensite'], min: number) => (ref === 'trimp' ? trimpPrevu(i, min) * TRIMP_VERS_TSS : srpe(RPE_TYPIQUE[i], min))
   const cle = p.minutesCle ? Math.min(p.minutesCle, p.dureeMin) : undefined
   return cle !== undefined && p.intensite !== 'basse' ? charge(p.intensite, cle) + charge('basse', p.dureeMin - cle) : charge(p.intensite, p.dureeMin)
 }
-
-/** Intensité, type et priorité d'une séance de course selon son type Campus. */
-export const champsCourse = (t: keyof typeof TYPES_COURSE): Pick<SeancePrevue, 'intensite' | 'type' | 'priorite' | 'longue'> => ({
-  intensite: TYPES_COURSE[t].intensite,
-  type: TYPES_COURSE[t].type,
-  priorite: TYPES_COURSE[t].intensite === 'haute' || t === 'Sortie longue' ? 'cle' : 'normale',
-  longue: t === 'Sortie longue' || undefined,
-})
 
 /** Charges de la semaine : prévue, réalisée, semaine précédente, moyenne des 4 précédentes (même unité que le tableau de bord). */
 /**
@@ -177,7 +133,7 @@ export const champsCourse = (t: keyof typeof TYPES_COURSE): Pick<SeancePrevue, '
  * séance manquée faite la semaine suivante (« La faire aujourd'hui ») compte pour sa semaine d'origine, pas pour celle
  * où elle est faite. Sinon la semaine d'origine paraît ratée et la suivante gonflée, et le budget d'après part de faux chiffres.
  */
-export async function semaineComptee(lundi: string, prevuesDates: SeancePrevue[], seancesDates: Seance[]) {
+async function semaineComptee(lundi: string, prevuesDates: SeancePrevue[], seancesDates: Seance[]) {
   const fin = decalerJour(lundi, 6)
   const dedans = (d?: string) => !!d && d >= lundi && d <= fin
   const rattrapees = (await db.prevues.filter((p) => !!p.rattrapageDe).toArray())

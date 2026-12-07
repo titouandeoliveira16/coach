@@ -4,7 +4,7 @@ import type { Seance } from '../types'
 import { chargerContexte, completerMetriques, domaineDe, estRealiseDifferent } from './donnees'
 
 /** Écart maximal entre deux activités pour les regrouper (ex. échauffement, test, retour au calme). */
-export const ECART_MAX_MIN = 30
+const ECART_MAX_MIN = 30
 
 const debutMs = (s: Seance) => new Date(s.debut!).getTime()
 const finMs = (s: Seance) => debutMs(s) + s.dureeSec * 1000
@@ -93,15 +93,4 @@ export async function fusionnerPaire(a: Seance, b: Seance) {
   await enregistrer(db.seances, fusion)
   await supprimer(db.seances, retiree.id)
   return fusion
-}
-
-/** Regroupe toutes les activités enchaînées (sans demander). Renvoie le nombre de regroupements. */
-export async function regrouperEnchainements() {
-  let n = 0
-  for (;;) {
-    const paire = await paireAConfirmer('0000-00-00')
-    if (!paire) return n
-    await fusionnerPaire(...paire)
-    n++
-  }
 }

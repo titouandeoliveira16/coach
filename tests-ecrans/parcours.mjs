@@ -43,8 +43,8 @@ page.on('pageerror', (e) => erreurs.push(`${ecran} : ${e.message}`))
 // Cycle n'a que l'Entraînement ; le Budget est sa propre appli (budget/, 3/12/2026)
 const PARCOURS = [
   ['#/', /Aujourd/],
-  ['#/entrainement/aujourdhui', /Imprévu/],
-  ['#/entrainement/aujourdhui', /Je ne peux pas rouler/, async () => page.getByRole('button', { name: /Imprévu/ }).first().click()],
+  // Sans saison écrite à la main : la carte d'attente (7/12/2026)
+  ['#/entrainement/aujourdhui', /Ta saison arrive/],
   ['#/entrainement/semaine', /Sem/],
   ['#/entrainement/saison', /./],
   ['#/entrainement/progres', /./],

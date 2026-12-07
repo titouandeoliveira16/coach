@@ -7,7 +7,7 @@ import type { Seance, SeancePrevue } from '../types'
 const FAMILLES_STABLES = new Set(['seuil', 'sweet-spot', 'tempo', 'vo2-longs', 'seuil-plus'])
 
 /** Bloc tenu, pour les séances d'avant les plages : au moins 97 % de la cible (marge de mesure du home trainer et du capteur). */
-export const SEUIL_TENU = 0.97
+const SEUIL_TENU = 0.97
 
 /** Watts de chaque bloc de travail d'une séance faite, comparés à la séance prévue (et montée de la FC dans chaque bloc). */
 export function blocsDeLaSeance(w1Hz: number[], p: SeancePrevue, fc1Hz?: number[]): Seance['blocs'] {

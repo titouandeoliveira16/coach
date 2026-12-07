@@ -14,8 +14,8 @@ import { analyser, type Analyse } from '../analyse/donnees'
 import { CourbesRecuperation } from './CourbesRecuperation'
 import { adapterDuJour } from '../plan/adaptation'
 import { MuscuDuJour, MuscuDuSoir } from '../muscu/MuscuDuJour'
-import { JOURS_REPRISE, annulerReport, repriseApresMaladie, reporterIntensite } from '../plan/imprevus'
-import { CP_DEFAUT, estIntensite } from '../plan/programme'
+import { JOURS_REPRISE, annulerReport, repriseApresMaladie } from '../plan/imprevus'
+import { CP_DEFAUT } from '../plan/envois'
 import { BoutonsEnvoi } from '../plan/BoutonsEnvoi'
 import { Deroule, Profil } from '../plan/Deroule'
 import { NutritionSeance } from '../plan/NutritionSeance'
@@ -23,34 +23,10 @@ import { useReglagesEntrainement } from '../reglagesEntrainement'
 import { useNutritionEffort } from '../reglages/ProfilSportif'
 import { basculerSansMontre, QUESTIONS, scoreRessenti } from './donnees'
 import { SeancesFaites } from './SeancesFaites'
-import { CartePanne } from './CartePanne'
 import type { Seance } from '../types'
-import { plagesForme, positionPct, type Plage } from '../../../metrics/plages'
-import { analyserSommeil, enHeures } from '../../../metrics/signal'
 import { nouvelId } from '../seances/donnees'
-import { useSaisonFixe } from '../fixe/EcransFixes'
 
 const COULEUR = { vert: 'var(--color-bon)', orange: 'var(--color-attention)', rouge: 'var(--color-mauvais)' }
-
-/** Une plage : ta normale (zone grise), ta valeur (le point, de la couleur de son état). */
-function LignePlage({ p, etat, couleur }: { p: Plage; etat?: 'ok' | 'alerte' | 'info'; couleur: (e?: 'ok' | 'alerte' | 'info') => string }) {
-  const texte = p.texte ?? (p.valeur === undefined ? '—'
-    : p.cle === 'recuperation' ? `${Math.round(p.valeur)} ms` : p.cle === 'pouls' ? `${Math.round(p.valeur)} bpm` : enHeures(p.valeur))
-  const c = p.valeur === undefined ? 'var(--color-texte-3)' : couleur(etat)
-  return (
-    <span className="mt-2.5 block">
-      <span className="flex justify-between text-xs"><span className="text-texte-2">{p.libelle}</span><b style={{ color: c }}>{p.bas === undefined && p.valeur !== undefined ? `${texte} · calibrage` : texte}</b></span>
-      <span className="relative mt-1.5 block h-2 rounded-full bg-surface-2">
-        {p.bas !== undefined && p.haut !== undefined && (
-          <span className="absolute inset-y-0 rounded-full bg-piste" style={{ left: `${positionPct(p, p.bas)}%`, width: `${positionPct(p, p.haut) - positionPct(p, p.bas)}%` }} />
-        )}
-        {p.valeur !== undefined && p.bas !== undefined && (
-          <span className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface" style={{ left: `${positionPct(p, p.valeur)}%`, background: c }} />
-        )}
-      </span>
-    </span>
-  )
-}
 
 /** Choix bien visible entre la version conseillée par le feu et la séance prévue. */
 function ChoixSeance({ maintenue, conseil, prevu, couleur, onChoisir }: {
@@ -116,21 +92,11 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
   const maladie = a?.signal.alertes.some((x) => x.code === 'malade')
   // Reprise après au moins 3 jours malade : pas d'intensité pendant 3 jours
   const reprise = useLiveQuery(() => repriseApresMaladie(jour), [jour])
-  // Feu rouge de fatigue (01/12/2026, choix de Titouan) : l'intensité n'est plus reportée, on ne la rattrape pas ;
-  // seule la reprise après au moins 3 jours malade décale encore la séance dure
-  const rougeFatigue = !!reprise && !decision?.force
-  const aReporter = prevues?.find((p) => p.statut === 'prevue' && p.sport === 'velo' && (estIntensite(p) || p.velo?.famille === 'test'))
-  // Jour orange et test CP prévu (26/11/2026) : le test est reporté aussi (il faut être frais pour qu'il soit juste) ;
-  // avant, le texte disait « reporte le test » mais rien ne le déplaçait
-  const testOrange = a?.signal.couleur === 'orange' && aReporter?.velo?.famille === 'test' && !decision?.force
-  // Saison fixe : rien n'est reporté ni rattrapé, le feu adapte seulement la séance du jour
-  const fixe = !!useSaisonFixe()
-  const aDeplacer = !fixe && (rougeFatigue || testOrange)
+  // Saison écrite à la main : rien n'est reporté ni rattrapé, le feu adapte seulement la séance du jour ; un ancien
+  // report encore enregistré est annulé
   useEffect(() => {
-    if (!a || !prevues || decision === undefined || reportee === undefined || reprise === undefined) return
-    if (aDeplacer && aReporter) reporterIntensite(aReporter)
-    else if (!aDeplacer && reportee) annulerReport(jour)
-  }, [a, prevues, decision, reportee, aDeplacer, aReporter, jour, reprise])
+    if (reportee) annulerReport(jour)
+  }, [reportee, jour])
 
   if (!a || !prevues) return null
   const { signal } = a
@@ -160,7 +126,6 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
   const minutesAdaptees = adaptation?.etapes ? Math.round(adaptation.etapes.reduce((t, e) => t + e.dureeSec, 0) / 60) : undefined
   const autresSignaux = signal.details.filter((x) => !x.cle)
   const ressenti = mesure ? scoreRessenti(mesure) : undefined
-  const plages = plagesForme(a.vfc, analyserSommeil(a.mesures.map((m) => ({ date: m.date, h: m.sommeilH })), jour))
   const couleurEtat = (e?: 'ok' | 'alerte' | 'info') => (e === 'alerte' ? COULEUR[signal.couleur === 'vert' ? 'orange' : signal.couleur] : e === 'ok' ? COULEUR.vert : 'var(--color-texte-2)')
   const petitBouton = (actif: boolean) => `min-h-11 flex-1 rounded-xl border px-1 text-[13px] font-semibold ${actif ? 'border-mauvais bg-mauvais text-encre' : 'border-bordure text-texte-2'}`
 
@@ -180,12 +145,6 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
           </span>
           <span className={`shrink-0 self-start text-[13px] ${formeOuverte ? 'font-semibold text-accent' : 'text-texte-3'}`}>{formeOuverte ? 'Réduire ▴' : 'Détail ▾'}</span>
         </button>
-        {/* Saison fixe : le feu tient en une ligne, les signaux sont dans les 4 tuiles dessous */}
-        {!fixe && (
-          <button type="button" onClick={basculerForme} className="mt-1 text-left">
-            {plages.map((p) => <LignePlage key={p.cle} p={p} etat={signal.details.find((x) => x.cle === p.cle)?.etat} couleur={couleurEtat} />)}
-          </button>
-        )}
         {formeOuverte && (
           <div className="mt-3.5 space-y-3 border-t border-bordure pt-3">
             {enAlerte.length === 0 && <p className="text-xs text-texte-3">Le feu suit ton corps : VFC, pouls au repos, ressenti et nuit.<Aide titre="Règle du feu" texte={AIDES.feu} /></p>}
@@ -243,7 +202,6 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
           <p className="text-[13px] font-semibold text-texte-2">Séance du jour</p>
           <span className="flex items-baseline gap-1.5 text-xs text-texte-2">
             {prevue && <span>{prevue.sport === 'velo' ? 'vélo' : prevue.sport}{prevue.kjPrevu ? ` · ${prevue.kjPrevu} kJ` : ''} ·</span>}
-            {!fixe && <CartePanne lien />}
           </span>
         </div>
         {reprise ? (

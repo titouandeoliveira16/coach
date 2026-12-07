@@ -8,7 +8,7 @@ import { peseesValides, poidsAu } from './pesees'
 import type { Intensite } from '../types'
 
 /** Réglage « nutrition » : ajustements validés par Titouan. */
-export interface ReglagesNutrition {
+interface ReglagesNutrition {
   /** Écart maintien mesuré − formule (kcal/j), et jour où il a été validé */
   correction?: number
   correctionLe?: string

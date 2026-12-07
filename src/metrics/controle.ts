@@ -35,8 +35,8 @@ export interface Controle {
 }
 
 /** Durée minimale d'un bloc pour le chercher dans les tours ; pause tolérée dans un tour (il dure alors plus longtemps). */
-export const BLOC_TOUR_MIN_SEC = 180
-export const PAUSE_TOUR_MAX_SEC = 300
+const BLOC_TOUR_MIN_SEC = 180
+const PAUSE_TOUR_MAX_SEC = 300
 
 /**
  * Tours qui correspondent aux grands blocs d'effort (au moins 3 min), dans l'ordre : même durée à 3 s près,
@@ -49,7 +49,7 @@ export const PAUSE_TOUR_MAX_SEC = 300
  * près de l'endroit attendu et si sa puissance ressemble à celle du fichier (à 15 % près) ; avant, un tour de récupération
  * d'environ 3 min pouvait être pris pour un bloc d'effort (blocs 2 à 4 d'un 4 × 3′ lus à 110-126 W au lieu de 268-273 W).
  */
-export function toursDesBlocs(etapes: Etape[], tours: Tour[], off?: number, arretRetire = 0, wFichier?: (debut: number, duree: number) => number | undefined): Map<number, Tour> {
+function toursDesBlocs(etapes: Etape[], tours: Tour[], off?: number, arretRetire = 0, wFichier?: (debut: number, duree: number) => number | undefined): Map<number, Tour> {
   const plat = deplier(etapes).filter((e) => e.dureeSec > 0)
   const blocs: number[] = []
   let idx = 0
@@ -92,8 +92,8 @@ export function toursDesBlocs(etapes: Etape[], tours: Tour[], off?: number, arre
 }
 
 /** Arrêt : au moins 10 s de suite sous 10 W (pause pour parler, roue libre prolongée). Exclu des moyennes des blocs. */
-export const ARRET_MIN_SEC = 10
-export function secondesArret(w: number[]): boolean[] {
+const ARRET_MIN_SEC = 10
+function secondesArret(w: number[]): boolean[] {
   const arret = w.map(() => false)
   let debut = -1
   for (let i = 0; i <= w.length; i++) {
@@ -114,16 +114,11 @@ export const MAX_AU_DESSUS_SEUIL1 = 300
 
 const moyenne = (x: number[]) => (x.length ? x.reduce((a, b) => a + b, 0) / x.length : 0)
 
-/** Décalage (s) entre le début de la séance prévue et le fichier : celui qui fait le mieux coïncider les deux profils. */
-export function aligner(plan: number[], reel: number[]) {
-  return alignerAvecScore(plan, reel).off
-}
-
 /**
  * Même chose, avec la qualité de la coïncidence (corrélation, −1 à 1) pour comparer deux lectures du fichier.
  * `ignore` : secondes du fichier laissées de côté (arrêts).
  */
-export function alignerAvecScore(plan: number[], reel: number[], ignore?: boolean[]) {
+function alignerAvecScore(plan: number[], reel: number[], ignore?: boolean[]) {
   const mp = moyenne(plan)
   const utiles = ignore ? reel.filter((_, j) => !ignore[j]) : reel
   const mr = moyenne(utiles)
@@ -160,7 +155,7 @@ export interface Tour {
  * Un tour allongé par un arrêt compte aussi (sa durée moins l'arrêt). Undefined si les tours ne suivent pas la séance.
  * `arretDans(debut, duree)` : secondes d'arrêt dans ce morceau du fichier (les tours se suivent depuis le début).
  */
-export function trouverTours(plat: { dureeSec: number }[], tours: Tour[], arretDans?: (debut: number, duree: number) => number) {
+function trouverTours(plat: { dureeSec: number }[], tours: Tour[], arretDans?: (debut: number, duree: number) => number) {
   const n = plat.length
   const debuts = tours.map((_, i) => tours.slice(0, i).reduce((a, t) => a + t.dureeSec, 0))
   for (let k = 0; k + n <= tours.length + 1 && k <= 3; k++) {

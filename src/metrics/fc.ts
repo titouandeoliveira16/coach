@@ -11,7 +11,7 @@
 export type BornesZones = [number, number, number, number]
 
 /** Numéro de zone (0 à 4) pour une FC donnée. */
-export function zoneDe(fc: number, bornes: BornesZones) {
+function zoneDe(fc: number, bornes: BornesZones) {
   for (let i = 0; i < 4; i++) if (fc < bornes[i]) return i
   return 4
 }

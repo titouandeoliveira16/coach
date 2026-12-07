@@ -68,7 +68,7 @@ export interface ReglagesEntrainement {
 }
 
 /** Une semaine type qui s'applique à partir d'une date (le plafond de kJ suit les jours et les durées). */
-export interface SemaineTypeFuture {
+interface SemaineTypeFuture {
   /** Lundi à partir duquel elle s'applique */
   debut: string
   semaineType: Role[]
@@ -135,7 +135,7 @@ export interface ReglagesProgramme {
 }
 
 /** Objectif de travail cumulé (kJ) entre deux dates. */
-export interface ObjectifKj {
+interface ObjectifKj {
   debut: string
   fin: string
   kj: number
@@ -152,7 +152,7 @@ export type TypeSeance = (typeof TYPES_SEANCE)[number]
  * Séances de course Campus Coach (intensités en temps de maintien).
  * `fi` = facteur d'intensité (vitesse / vitesse au seuil 60) : sert à estimer la charge prévue.
  */
-export const TYPES_COURSE = {
+const TYPES_COURSE = {
   'Endurance fondamentale': { intensite: 'basse', fi: 0.75, type: 'Endurance' },
   'Sortie longue': { intensite: 'basse', fi: 0.75, type: 'Sortie longue' },
   'Endurance active': { intensite: 'basse', fi: 0.82, type: 'Endurance' },
@@ -300,7 +300,7 @@ export interface Decision {
 }
 
 /** Historique des tests (VMA, CP). */
-export interface TestPhysio {
+interface TestPhysio {
   date: string
   type: 'vma' | 'cp'
   valeur: number

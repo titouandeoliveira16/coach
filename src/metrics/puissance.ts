@@ -92,7 +92,7 @@ export const FTP_SUR_CP = 0.97
 
 export const DUREES_COURBE = [1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200] as const
 /** Meilleurs efforts gardés pour chaque séance : courbe de puissance + estimation de la CP. */
-export const DUREES_MEILLEURS = [...new Set([...DUREES_COURBE, ...DUREES_CP])].sort((a, b) => a - b)
+const DUREES_MEILLEURS = [...new Set([...DUREES_COURBE, ...DUREES_CP])].sort((a, b) => a - b)
 
 /** Meilleurs efforts d'une séance (watts arrondis), d'après la puissance à 1 Hz. */
 export function meilleursEfforts(w1Hz: number[]) {
@@ -102,14 +102,6 @@ export function meilleursEfforts(w1Hz: number[]) {
     if (m) meilleurs[d] = Math.round(m)
   }
   return meilleurs
-}
-
-/**
- * Watts moyens de chaque bloc de travail : on cherche dans la séance les `n` meilleurs passages de `dureeSec`
- * qui ne se chevauchent pas, puis on les remet dans l'ordre. Sert à comparer les blocs à la cible (seuil, sweet spot…).
- */
-export function blocsDeTravail(w1Hz: number[], dureeSec: number, n: number): number[] | undefined {
-  return reperesBlocs(w1Hz, dureeSec, n)?.map((b) => b.w)
 }
 
 /** Comme blocsDeTravail, avec le début (s) de chaque bloc. */

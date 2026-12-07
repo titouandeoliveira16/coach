@@ -69,4 +69,3 @@ export function MuscuDuSoir({ p }: { p: SeancePrevue }) {
     </button>
   )
 }
-export const estMuscu = (p: SeancePrevue) => !!p.muscu

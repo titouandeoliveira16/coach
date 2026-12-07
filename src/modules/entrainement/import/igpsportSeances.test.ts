@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { construireIntervalles, construireZ2, formatDe } from '../../../metrics/programme'
+import { construireIntervalles, formatDe } from '../../../metrics/programme'
+import { z2Fixe as construireZ2 } from '../fixe/exemplesTests'
 import { dureeIgpsport, versIgpsport } from './igpsportSeances'
 
 describe('séance Cycle → iGPSPORT (16/11/2026)', () => {
@@ -12,8 +13,8 @@ describe('séance Cycle → iGPSPORT (16/11/2026)', () => {
     expect(dureeIgpsport(st)).toBe(60 * 60)
   })
   it('des intervalles : une répétition, les mêmes durées que la séance', () => {
-    const f = formatDe('seuil-4x8') ?? formatDe('4x8')
-    const s = f ? construireIntervalles(f, 0, 250, 0) : construireZ2(90, 180, { n: 4, sec: 10 })
+    const f = formatDe('30-15')
+    const s = construireIntervalles(f!, 0, 250, 0)
     const st = versIgpsport(s.velo.etapes!)
     const total = s.velo.etapes!.reduce((t, e) => t + (e.repetition ? e.repetition.fois * e.repetition.etapes.reduce((a, x) => a + x.dureeSec, 0) - e.repetition.etapes.slice(e.repetition.derniere ?? e.repetition.etapes.length).reduce((a, x) => a + x.dureeSec, 0) : e.dureeSec), 0)
     expect(dureeIgpsport(st)).toBe(total)

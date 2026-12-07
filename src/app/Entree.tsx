@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { creerCompteAvecCode } from '../core/inscription'
 import { CLE_SESSION_FERMEE, seConnecter } from '../core/synchro'
 import { RoueCycle } from './RoueCycle'
 import { LogoBudget } from './LogoBudget'
@@ -7,16 +6,13 @@ import { APPLI_BUDGET, NOM_APPLI } from './appli'
 
 const champ = 'w-full rounded-xl border border-bordure bg-surface-2 px-4 py-3 text-lg outline-none focus:border-accent'
 
-/** Connexion, ou création du compte avec le code donné par Titouan (les inscriptions libres sont fermées). */
+/** Connexion (7/12/2026 : plus de création de compte ; les comptes sont créés par Titouan). */
 export function FormulaireCompte() {
-  const [mode, setMode] = useState<'connexion' | 'code'>('connexion')
-  const [code, setCode] = useState('')
   const [email, setEmail] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
   const [occupe, setOccupe] = useState(false)
   const [message, setMessage] = useState<string>()
   const [oubli, setOubli] = useState(false)
-  const [accord, setAccord] = useState(false)
   // Session fermée sur le serveur
   const [fermee] = useState(() => {
     try { return !!sessionStorage.getItem(CLE_SESSION_FERMEE) } catch { return false }
@@ -24,15 +20,13 @@ export function FormulaireCompte() {
   useEffect(() => {
     try { sessionStorage.removeItem(CLE_SESSION_FERMEE) } catch { /* stockage indisponible */ }
   }, [])
-  const avecCode = mode === 'code'
-  const pret = email.includes('@') && motDePasse.length >= (avecCode ? 8 : 6) && (!avecCode || (accord && code.replace(/[^a-z0-9]/gi, '').length === 6)) && !occupe
+  const pret = email.includes('@') && motDePasse.length >= 6 && !occupe
 
   const valider = async () => {
     setOccupe(true)
     setMessage(undefined)
     try {
-      if (avecCode) await creerCompteAvecCode(code, email.trim(), motDePasse)
-      else await seConnecter(email.trim(), motDePasse)
+      await seConnecter(email.trim(), motDePasse)
     } catch (e) {
       setMessage((e as Error).message)
     } finally {
@@ -42,34 +36,15 @@ export function FormulaireCompte() {
 
   return (
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (pret) valider() }}>
-      {avecCode && (
-        <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Code reçu (ex. K7Q-2MX)" autoCapitalize="characters"
-          autoComplete="off" className={`${champ} tracking-widest`} />
-      )}
       <input type="email" inputMode="email" autoComplete="username" placeholder="ton@email.fr" value={email}
         onChange={(e) => setEmail(e.target.value)} className={champ} />
-      <input type="password" autoComplete={avecCode ? 'new-password' : 'current-password'} placeholder={avecCode ? 'Mot de passe (8 caractères min.)' : 'Mot de passe'} value={motDePasse}
+      <input type="password" autoComplete="current-password" placeholder="Mot de passe" value={motDePasse}
         onChange={(e) => setMotDePasse(e.target.value)} className={champ} />
-      {/* Consentement explicite aux données de santé (RGPD, art. 9), enregistré avec le compte (audit du 14/11/2026) */}
-      {avecCode && (
-        <label className="flex items-start gap-2.5 px-1 text-[13px] leading-snug text-texte-2">
-          <input type="checkbox" checked={accord} onChange={(e) => setAccord(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-white" />
-          <span>J’accepte que Cycle utilise mes données de santé (sommeil, VFC, poids, FC) pour calculer mon plan. Moins de 15 ans : avec l’accord d’un parent.</span>
-        </label>
-      )}
-      <button type="submit" disabled={!pret} className="presse w-full rounded-xl bg-texte py-3.5 text-[17px] font-bold text-fond disabled:opacity-40">{occupe ? 'Un instant…' : avecCode ? 'Créer mon compte' : 'Me connecter'}</button>
+      <button type="submit" disabled={!pret} className="presse w-full rounded-xl bg-texte py-3.5 text-[17px] font-bold text-fond disabled:opacity-40">{occupe ? 'Un instant…' : 'Me connecter'}</button>
       {message && <p className="text-sm text-mauvais">{message}</p>}
       {fermee && <p className="text-sm text-attention">Tu t’es connecté à cette appli sur un autre appareil : cette session a été fermée (une seule à la fois par appli).</p>}
-      {!avecCode && (
-        <button type="button" className="w-full py-1 text-sm text-texte-2 underline" onClick={() => setOubli(!oubli)}>Mot de passe oublié ?</button>
-      )}
-      {oubli && !avecCode && (
-        <p className="rounded-xl bg-surface-2 px-3 py-2.5 text-sm text-texte-2">Contacte le créateur de l’appli (la personne qui t’a donné ton code) : il te remet un nouveau mot de passe.</p>
-      )}
-      {avecCode && <p className="text-xs text-texte-3">Sans code, pas de compte : c'est ton entraîneur qui te le donne. Un code ne sert qu'une fois.</p>}
-      <button type="button" className="w-full py-1.5 text-sm text-texte-2" onClick={() => { setMode(avecCode ? 'connexion' : 'code'); setMessage(undefined) }}>
-        {avecCode ? <>J’ai déjà un compte · <b className="text-texte">Me connecter</b></> : <>J’ai reçu un code · <b className="text-texte">Créer mon compte</b></>}
-      </button>
+      <button type="button" className="w-full py-1 text-sm text-texte-2 underline" onClick={() => setOubli(!oubli)}>Mot de passe oublié ?</button>
+      {oubli && <p className="rounded-xl bg-surface-2 px-3 py-2.5 text-sm text-texte-2">Contacte le créateur de l’appli : il te remet un nouveau mot de passe.</p>}
     </form>
   )
 }

@@ -18,7 +18,7 @@ const somme = (x: number[]) => x.reduce((a, b) => a + b, 0)
  * Estimation de la CP entre deux tests : meilleurs efforts de 3, 7 et 12 min des 6 dernières semaines (Karsten 2015 :
  * CP de terrain fiable à ~2-4 % près). Undefined si les efforts ne s'alignent pas assez bien (r² ≤ 0,95).
  */
-export function estimerCp(seances: { sport: string; date: string; meilleurs?: Record<number, number> }[], jour: string) {
+function estimerCp(seances: { sport: string; date: string; meilleurs?: Record<number, number> }[], jour: string) {
   const recents = seances.filter((s) => s.sport === 'velo' && s.meilleurs && s.date > decalerJour(jour, -42))
   const efforts = DUREES_CP.flatMap((d) => {
     const w = Math.max(0, ...recents.map((s) => s.meilleurs?.[d] ?? 0))

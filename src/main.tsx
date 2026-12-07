@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './app/App.tsx'
 import { demanderStockagePersistant } from './core/db'
-import { calculEnCours } from './core/calcul'
 import { registerSW } from 'virtual:pwa-register'
 import { apresPremiereSynchro, demarrerSynchro } from './core/synchro'
 import { synchroniserRappels } from './core/notifications'
@@ -34,21 +33,8 @@ setTimeout(() => { try { sessionStorage.removeItem('coach-recharge-version') } c
 // une erreur n'empêche plus les suivantes.
 apresPremiereSynchro().then(async () => {
   const etapes: [string, () => Promise<unknown>][] = [
-    // Calcul de semaine coupé en plein milieu : semaine d'avant remise, puis recalculée (16/11/2026)
-    ['calcul interrompu', () => import('./modules/entrainement/plan/programme').then((m) => m.reprendreCalculInterrompu())],
-    // Séances à venir remises au format avec répétitions (v0.62)
-    ['format des séances', () => import('./modules/entrainement/plan/programme').then((m) => m.mettreAJourFormatSeances())],
-    // Saison recalculée une fois par changement de règles (v10.5 → v13.9)
-    ['saison V2', () => import('./modules/entrainement/arrivee/donnees').then((m) => m.migrerSaisonV2())],
-    ['saison V3', () => import('./modules/entrainement/arrivee/donnees').then((m) => m.migrerSaisonV3())],
-    ['saison V4', () => import('./modules/entrainement/arrivee/donnees').then((m) => m.migrerSaisonV4())],
-    ['saison V5', () => import('./modules/entrainement/arrivee/donnees').then((m) => m.migrerSaisonV5())],
-    ['saison V6', () => import('./modules/entrainement/arrivee/donnees').then((m) => m.migrerSaisonV6())],
-    ['saison V7', () => import('./modules/entrainement/arrivee/donnees').then((m) => m.migrerSaisonV7())],
-    ['tests V8', () => import('./modules/entrainement/arrivee/donnees').then((m) => m.migrerTestsV8())],
-    ['muscu', () => import('./modules/entrainement/arrivee/donnees').then((m) => m.migrerMuscu())],
-    ['historique', () => import('./modules/entrainement/arrivee/donnees').then((m) => m.completerHistorique())],
-    ['semaine en cours', () => import('./modules/entrainement/plan/programme').then((m) => m.actualiserSemaineEnCours())],
+    // Saison écrite à la main (7/12/2026, moteur mis de côté) : ses séances posées à partir d'aujourd'hui, watts recalés sur ta CP
+    ['saison', () => import('./modules/entrainement/fixe/saisonFixe').then((m) => m.appliquerSaisonFixe())],
     // Budget : ses mises à jour au démarrage, pas seulement à l'ouverture de l'écran (sinon l'Accueil affiche un autre reste à vivre)
     ['budget', () => import('./modules/budget/donnees').then(async (m) => { const { db } = await import('./core/db'); if (await db.comptes.count()) await m.mettreAJour() })],
     // Contrôle des séances récentes recalculé avec les règles du moment (ex. arrêts exclus des moyennes, v0.71)
@@ -59,10 +45,9 @@ apresPremiereSynchro().then(async () => {
   // Appli Budget (3/12/2026) : seulement les tâches du Budget (l'Entraînement se met à jour dans Cycle)
   for (const [nom, etape] of etapes.filter(([n]) => !APPLI_BUDGET || n === 'budget')) await etape().catch((e) => signalerErreur(e, `Démarrage (${nom})`))
 })
-// Au retour dans l'appli : l'historique de 6 mois est relu (au plus une fois par heure) tant qu'il est incomplet
+// Au retour dans l'appli
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || APPLI_BUDGET) return
-  import('./modules/entrainement/arrivee/donnees').then((m) => m.completerHistorique()).catch(() => {})
   // Watts par bloc des séances importées avant que le fichier de la montre soit prêt (au plus une fois par heure)
   import('./modules/entrainement/import/intervals').then((m) => m.completerControles()).catch(() => {})
 })
@@ -77,7 +62,7 @@ const appliquer = registerSW({
     miseAJourPrete = true
     // Juste après l'ouverture (moins de 20 s), la nouvelle version s'installe tout de suite (3/12/2026) : avant, il
     // fallait ouvrir, quitter puis rouvrir l'appli, et l'ancienne version pouvait servir encore longtemps
-    if (performance.now() < 20_000 && !calculEnCours()) appliquer(true)
+    if (performance.now() < 20_000) appliquer(true)
   },
   onRegisteredSW(_url, enregistrement) {
     if (!enregistrement) return
@@ -85,7 +70,7 @@ const appliquer = registerSW({
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') verifier()
       // Jamais en plein calcul de semaine : la mise à jour attend le prochain passage en arrière-plan
-      else if (miseAJourPrete && !calculEnCours()) appliquer(true)
+      else if (miseAJourPrete) appliquer(true)
     })
     setInterval(verifier, 60 * 60 * 1000)
   },

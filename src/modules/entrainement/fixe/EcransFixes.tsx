@@ -10,13 +10,13 @@ import { Carte } from '../../../core/ui/Carte'
 import { AIDES } from '../aides'
 import { useReglagesEntrainement } from '../reglagesEntrainement'
 import { CLE_SAISON_FIXE, etapesDe, type JourFixe, type SaisonFixe, type SemaineFixe } from './saisonFixe'
-import { DetailSeance } from '../ecrans/Semaine'
+import { DetailSeance } from './DetailSeance'
 import { deplier } from '../../../metrics/programme'
 import { COULEUR_A_FOND, couleurW } from '../../../core/zones'
 import type { SeancePrevue } from '../types'
 import { EnvoiSemaine } from '../plan/EnvoiSemaine'
 
-export const BLOCS_FIXES: Record<string, string> = {
+const BLOCS_FIXES: Record<string, string> = {
   base: '1er seuil (SV1)', tire: '2e seuil tiré (SV2)', pousse: '2e seuil poussé (SV2)', vo2: 'VO2max', spe: 'Spécifique course', spe2: 'Spécifique course',
   aff: 'Affûtage', recup: 'Récupération',
 }
@@ -149,7 +149,7 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
 /** « COURSE A · FLÈCHE BISONTINE » → « Flèche Bisontine » */
 const nomCourse = (titre: string) => titre.replace(/^COURSE( A)? · /i, '').toLowerCase().split(' ').map((m) => m.charAt(0).toUpperCase() + m.slice(1)).join(' ')
 
-export function nomBloc(saison: SaisonFixe, i: number) {
+function nomBloc(saison: SaisonFixe, i: number) {
   const s = saison.semaines[i]
   const base = (BLOCS_FIXES[s.bloc] ?? s.bloc).replace(' course', '')
   if (!['spe', 'spe2', 'aff'].includes(s.bloc)) return base
@@ -168,7 +168,7 @@ const CATS = [['int', 'Intensité', 'var(--color-z2)'], ['z2', 'Endurance Z2', '
 const COULEURS_BLOCS: Record<string, string> = { base: 'var(--color-z2)', tire: '#f47230', pousse: '#00b894', vo2: '#f2a600', spe: '#ee7fac', spe2: '#ee7fac', aff: '#6a4ce2', recup: 'var(--color-z1)' }
 const COURT_BLOCS: Record<string, string> = { base: '1er seuil', tire: 'Tiré', pousse: 'Poussé', vo2: 'VO2', spe: 'Spé', spe2: 'Spé', aff: 'Aff', recup: '' }
 /** Ouvre la Semaine sur un lundi donné (depuis la Saison) */
-export const EVT_SEMAINE = 'cycle-aller-semaine'
+const EVT_SEMAINE = 'cycle-aller-semaine'
 
 /** Saison : prochaine course et blocs jusqu'à elle (C4·2, 4/12/2026), histogramme, détail de la semaine touchée. */
 export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {

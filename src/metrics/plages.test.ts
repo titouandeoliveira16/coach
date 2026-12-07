@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { plagesForme, positionPct } from './plages'
+import { plagesForme } from './plages'
 
 describe('plagesForme', () => {
   const vfc = { nBase: 40, ln7: Math.log(62), zoneBasse: Math.log(55), zoneHaute: Math.log(70), fcRepos7: 48, fcReposBase: 47 }
@@ -15,7 +15,6 @@ describe('plagesForme', () => {
   })
   it('la valeur reste dans l’échelle, même très loin', () => {
     const [, , som] = plagesForme(vfc, { moyenne7: 4 })
-    expect(positionPct(som, som.valeur!)).toBeGreaterThanOrEqual(0)
     expect(som.min).toBeLessThan(4)
   })
   it('sans base : pas de normale', () => {

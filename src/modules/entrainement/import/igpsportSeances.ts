@@ -6,7 +6,7 @@ import { seriesCompletes } from './envoi'
  * (accès non officiel, repéré par l'outil libre intervalssync) : des pas (durée, watts min-max, cadence) et des
  * répétitions. Une étape sans watts (sprint à fond) n'a pas de cible.
  */
-export interface PasIgp {
+interface PasIgp {
   type: 'Step' | 'Repetition'
   name: string
   uuid: string

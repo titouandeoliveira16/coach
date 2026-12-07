@@ -8,7 +8,7 @@ import { chargeDe, chargerContexte, domaineDe, type Contexte } from '../seances/
 import type { MesureMatin, Seance } from '../types'
 
 /** Jours d'historique de charge nécessaires avant d'afficher CTL / TSB (amorçage). */
-export const JOURS_AMORCAGE = 28
+const JOURS_AMORCAGE = 28
 
 /**
  * « entrainement » (12/11/2026, relu le même jour) : tout sauf les footings faciles et courts. Le vélo est le sport de
@@ -18,10 +18,10 @@ export const JOURS_AMORCAGE = 28
  * les courbatures jusqu'à ~6 semaines : Byrnes 1985), et une course sans FC ni ressenti (intensité inconnue).
  * Seuils = choix d'entraîneur. « course-entrainement » : la course seule, avec le même filtre.
  */
-export type FiltreSport = 'velo' | 'course' | 'total' | 'entrainement' | 'course-entrainement'
+type FiltreSport = 'velo' | 'course' | 'total' | 'entrainement' | 'course-entrainement'
 
 /** Footing facile qui ne compte pas dans la fatigue vélo (voir « entrainement » ci-dessus). */
-export function footingIgnore(s: Seance, c: Contexte, toutes: Seance[]) {
+function footingIgnore(s: Seance, c: Contexte, toutes: Seance[]) {
   if (s.sport !== 'course' || s.dureeSec > 3600) return false
   if (!s.fcMoy && s.rpe === undefined) return false
   if (domaineDe(s, c.bornes) !== 'basse') return false
@@ -44,7 +44,7 @@ export function chargesParJour(seances: Seance[], c: Contexte, du: string, au: s
 }
 
 /** Somme des charges par semaine (lundi → charge), des n dernières semaines terminées avant `lundi`. */
-export function chargesHebdo(seances: Seance[], c: Contexte, lundi: string, n: number, sport: FiltreSport = 'total') {
+function chargesHebdo(seances: Seance[], c: Contexte, lundi: string, n: number, sport: FiltreSport = 'total') {
   return Array.from({ length: n }, (_, i) => {
     const debut = decalerJour(lundi, -7 * (n - i))
     return chargesParJour(seances, c, debut, decalerJour(debut, 6), sport).reduce((a, x) => a + x.charge, 0)

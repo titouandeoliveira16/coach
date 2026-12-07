@@ -15,7 +15,7 @@
  *  - après une séance dure ou longue : ≈ 0,3 g de protéines par kg (Thomas 2016) ; si une séance dure suit dans
  *    moins de 8 h, recharge rapide ≈ 1 g de glucides par kg et par heure pendant 4 h (Burke 2011).
  */
-export interface SeanceNutrition {
+interface SeanceNutrition {
   sport: 'velo' | 'course' | 'natation' | 'renfo' | 'autre'
   dureeMin: number
   intensite: 'basse' | 'moyenne' | 'haute'
@@ -31,7 +31,7 @@ export interface SeanceNutrition {
   rechargeRapide?: boolean
 }
 
-export interface ConseilsNutrition {
+interface ConseilsNutrition {
   avant?: string
   /** Consigne courte sous les chiffres (quand, sous quelle forme) */
   pendant: string

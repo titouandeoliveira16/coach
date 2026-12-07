@@ -58,6 +58,3 @@ export function plagesForme(vfc: AnalyseVfc, sommeil: { moyenne7?: number; moyen
   res.push({ cle: 'sommeil', libelle: 'Sommeil · 7 nuits', valeur: sommeil.moyenne7, bas, haut, ...echelle(bas, haut, sommeil.moyenne7) })
   return res
 }
-
-/** Position (0-100 %) d'une valeur sur l'échelle d'une plage, bornée. */
-export const positionPct = (p: Plage, v: number) => Math.min(100, Math.max(0, ((v - p.min) / (p.max - p.min)) * 100))

@@ -3,7 +3,7 @@ import { construireIntervalles, formatDe, palierRaccourci, type Etape } from '..
 import type { Couleur } from '../../../metrics/signal'
 import type { SeancePrevue } from '../types'
 
-export interface Adaptation {
+interface Adaptation {
   /** Ce qu'il faut faire, en une phrase */
   texte: string
   /** Déroulé à suivre (version adaptée le cas échéant) */

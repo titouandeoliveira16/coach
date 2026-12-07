@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../../core/db'
 import { enregistrer } from '../../../core/stockage'
-import { deplier, type Etape } from '../../../metrics/programme'
+import { type Etape } from '../../../metrics/programme'
 import type { SeancePrevue } from '../types'
 import { appeler } from './intervals'
 
@@ -80,8 +80,6 @@ export function texteIntervals(etapes: Etape[]) {
 }
 /** Durée de ce qui part vraiment (séries complètes comprises). */
 const dureeEnvoyee = (etapes: Etape[]) => seriesCompletes(etapes).reduce((t, e) => t + e.dureeSec, 0)
-/** Étapes déroulées (une par effort) : pour qui en a besoin. */
-export const etapesDeroulees = (etapes: Etape[]) => deplier(etapes)
 
 export const signatureSeance = (p: Pick<SeancePrevue, 'date' | 'titre'>, etapes: Etape[]) => JSON.stringify([p.date, p.titre, texteIntervals(etapes)])
 

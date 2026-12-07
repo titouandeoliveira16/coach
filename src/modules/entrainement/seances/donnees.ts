@@ -26,7 +26,7 @@ export interface Contexte {
 const FC_REPOS_DEFAUT = 50
 
 /** Bornes hautes des zones FC 1 à 4, lues dans les zones (Frive) des réglages. */
-export function bornesDepuisReglages(r: ReglagesEntrainement): BornesZones {
+function bornesDepuisReglages(r: ReglagesEntrainement): BornesZones {
   const z = r.zonesVelo
   const b = [0, 1, 2, 3].map((i) => z[i]?.fcMax)
   return b.every((x) => x !== undefined) ? (b as BornesZones) : [130, 150, 165, 177]
@@ -259,12 +259,6 @@ export async function enregistrerSeance(s: Seance) {
     const p = await db.prevues.get(complete.prevueId)
     if (p && (p.statut !== 'faite' || differente)) {
       await enregistrer(db.prevues, { ...p, statut: 'faite', ...(differente ? { realiseDifferent: true, titreRealise: complete.titre ?? complete.type } : {}) })
-      // Plus dur que prévu : le reste de la semaine se recalcule (48 h sans autre séance dure, pas de 2e intensité)
-      if (differente && p.intensite !== 'haute' && domaineDe(complete, c.bornes) === 'haute') {
-        const { genererSemaineVelo, lireMeta } = await import('../plan/programme')
-        const lundi = lundiDe(complete.date)
-        if (await lireMeta(lundi)) await genererSemaineVelo(lundi).catch(() => {})
-      }
     }
   }
   return complete

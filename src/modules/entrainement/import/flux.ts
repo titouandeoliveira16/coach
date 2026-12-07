@@ -19,7 +19,7 @@ export interface Flux {
 }
 
 /** Résumé fourni par la source (plus fiable que le recalcul pour certaines valeurs). */
-export interface Resume {
+interface Resume {
   sport: Sport
   debut: Date
   /** Temps en mouvement (s) */

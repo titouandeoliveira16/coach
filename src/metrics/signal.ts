@@ -10,7 +10,7 @@
 import { decaler, type AnalyseVfc } from './vfc'
 
 export type Couleur = 'vert' | 'orange' | 'rouge'
-export type Recommandation = 'maintenir' | 'alleger' | 'remplacer' | 'repos'
+type Recommandation = 'maintenir' | 'alleger' | 'remplacer' | 'repos'
 
 export interface Seuils {
   /** FC de repos 7 j au-dessus de la base de plus de… (bpm) */
@@ -43,7 +43,7 @@ export const SEUILS_DEFAUT: Seuils = {
 }
 
 /** Conseil affiché après une nuit courte ou une dette de sommeil. */
-export const CONSEIL_SIESTE = 'Si tu peux : une sieste courte (une demi-heure) en début d’après-midi, au moins une heure avant ta séance'
+const CONSEIL_SIESTE = 'Si tu peux : une sieste courte (une demi-heure) en début d’après-midi, au moins une heure avant ta séance'
 
 /** Durée de sommeil : nuit, moyenne 7 jours (au moins 3 nuits) et ta normale = moyenne des 30 jours d'avant (au moins 14 nuits, comme la VFC). */
 export function analyserSommeil(nuits: { date: string; h?: number }[], date: string) {
@@ -57,7 +57,7 @@ export function analyserSommeil(nuits: { date: string; h?: number }[], date: str
 }
 
 /** Nuit courte et dette de sommeil, comparées à ta normale (planchers absolus de 6 h). */
-export function etatSommeil(h: { nuit?: number; moyenne7?: number; moyenne30?: number } | undefined, s: Seuils = SEUILS_DEFAUT) {
+function etatSommeil(h: { nuit?: number; moyenne7?: number; moyenne30?: number } | undefined, s: Seuils = SEUILS_DEFAUT) {
   // « 6 h ou moins » : définition du manque de sommeil de la méta-analyse de Craven 2022
   const nuitCourte = h?.nuit !== undefined && (h.nuit <= s.nuitMinH || (h.moyenne30 !== undefined && h.nuit < h.moyenne30 - s.nuitEcartPersoH))
   const dette = h?.moyenne7 !== undefined && (h.moyenne7 < s.moyenne7MinH || (h.moyenne30 !== undefined && h.moyenne7 < h.moyenne30 - s.ecartPersoH))
@@ -71,7 +71,7 @@ export function enHeures(h: number) {
   return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`
 }
 
-export interface EntreeSignal {
+interface EntreeSignal {
   vfc: AnalyseVfc
   /** Moyenne des 5 notes de ressenti du matin */
   ressenti?: number
@@ -96,7 +96,7 @@ export interface Alerte {
 }
 
 /** Une ligne d'explication sous le feu, en mots simples. */
-export interface Detail {
+interface Detail {
   icone: string
   texte: string
   etat: 'ok' | 'alerte' | 'info'

@@ -12,9 +12,7 @@ import { Repliable } from '../../../core/ui/Repliable'
 import { AIDES } from '../aides'
 import { FTP_SUR_CP } from '../../../metrics/puissance'
 import { donneesProgres, HAUSSE_CP } from '../analyse/progres'
-import { progressionFamilles } from '../plan/programme'
-import { programmeDe, useReglagesEntrainement } from '../reglagesEntrainement'
-import { construireTest, NOMS_FAMILLES } from '../../../metrics/programme'
+import { construireTest } from '../../../metrics/programme'
 import { useSaisonFixe } from '../fixe/EcransFixes'
 import { aujourdhui, decalerJour } from '../../../core/dates'
 
@@ -32,21 +30,18 @@ const jj = (d: string) => depuisJour(d).toLocaleDateString('fr-FR', { day: 'nume
 /** Progrès : est-ce que je progresse, sans me cramer ? Évolutions, tests, graphiques puis l'historique. */
 export function Progres() {
   const t = useLiveQuery(donneesProgres)
-  const familles = useLiveQuery(progressionFamilles)
-  const [r, modifier] = useReglagesEntrainement()
-  const [dateTest, setDateTest] = useState('')
   const [testsOuverts, setTestsOuverts] = useState(false)
   const nVictoires = useLiveQuery(async () => (await victoiresRecentes(30)).length)
   const fixe = useSaisonFixe()
   if (!t || fixe === undefined) return null
   // Saison fixe : les tests viennent de la saison écrite à la main (on ne les ajoute plus ici)
-  const testsPrevus = fixe ? fixe.semaines.flatMap((s) => s.jours.map((j, k) => (j.t === 'test' ? decalerJour(s.lundi, k) : ''))).filter((d) => d && d >= aujourdhui()) : t.testsPrevus
+  const semaines = fixe?.semaines ?? []
+  const testsPrevus = semaines.flatMap((s) => s.jours.map((j, k) => (j.t === 'test' ? decalerJour(s.lundi, k) : ''))).filter((d) => d && d >= aujourdhui())
   // Petits tests (4/12/2026, demande de Titouan) : les repères à fond 10″, 30″, 1′ de la saison fixe, dans la même liste
-  const reperes = fixe ? fixe.semaines.flatMap((s) => s.jours.map((j, k) => (/repères à fond/.test(j.titre) ? decalerJour(s.lundi, k) : ''))).filter((d) => d && d >= aujourdhui()) : []
+  const reperes = semaines.flatMap((s) => s.jours.map((j, k) => (/repères à fond/.test(j.titre) ? decalerJour(s.lundi, k) : ''))).filter((d) => d && d >= aujourdhui())
   const listeTests = [...testsPrevus.map((d) => ({ d, quoi: '3′ + 12′', cp: true })), ...reperes.map((d) => ({ d, quoi: '10″ · 30″ · 1′ à fond', cp: false }))]
     .sort((a, b) => a.d.localeCompare(b.d))
   const pct = (a?: number, b?: number) => (a !== undefined && b ? ((a - b) / b) * 100 : undefined)
-  const prog = programmeDe(r.programme)
   const premierTest = t.tests[0]
   const dernierTest = t.tests[t.tests.length - 1]
   const avantDernier = t.tests[t.tests.length - 2]
@@ -57,15 +52,15 @@ export function Progres() {
     <div className="space-y-3">
       {/* Progrès allégé (maquette validée le 18/11/2026) : CP et prochain test, puis ce qui dit « je progresse » */}
       <div className="grid grid-cols-2 gap-2">
-        <Tuile libelle="CP" aide={AIDES.wkg} valeur={fixe ? `${Math.round(t.cpW ?? fixe.cpRef)} W` : dernierTest?.wkg ? formatNombre(dernierTest.wkg, 2) : dernierTest ? `${dernierTest.w}` : t.cpW ? `${Math.round(t.cpW)}` : '–'}
-          sous={fixe ? (t.cpW ? `${dernierTest?.wkg ? `${formatNombre(dernierTest.wkg, 2)} W/kg · ` : ''}FTP ≈ ${Math.round(t.cpW * FTP_SUR_CP)} W` : 'celle de ta saison, à confirmer au test') : `${dernierTest ? (dernierTest.wkg ? `W/kg · ${dernierTest.w} W` : 'W') : t.cpW ? 'W · déclarée' : 'après ton 1er test'}${(t.cpW ?? t.cpEstimee) ? ` · FTP ≈ ${Math.round((t.cpW ?? t.cpEstimee)! * FTP_SUR_CP)} W` : ''}`}
+        <Tuile libelle="CP" aide={AIDES.wkg} valeur={t.cpW ?? fixe?.cpRef ? `${Math.round((t.cpW ?? fixe?.cpRef)!)} W` : '–'}
+          sous={t.cpW ? `${dernierTest?.wkg ? `${formatNombre(dernierTest.wkg, 2)} W/kg · ` : ''}FTP ≈ ${Math.round(t.cpW * FTP_SUR_CP)} W` : 'celle de ta saison, à confirmer au test'}
           evolution={dernierTest?.wkg && avantDernier?.wkg ? `${dernierTest.wkg >= avantDernier.wkg ? '+' : ''}${formatNombre(dernierTest.wkg - avantDernier.wkg, 2)}` : undefined}
           hausse={dernierTest?.wkg && avantDernier?.wkg ? dernierTest.wkg >= avantDernier.wkg : undefined} />
         <button type="button" onClick={() => setTestsOuverts(!testsOuverts)} className={`entree rounded-[14px] border-[1.5px] bg-surface p-3 text-left ${testsOuverts ? 'border-accent' : 'border-transparent'}`}>
           <p className="text-[13px] font-semibold text-texte-2">Prochain test</p>
           <p className="chiffre mt-0.5 text-2xl">{prochain ? depuisJour(prochain).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '–'}</p>
           <p className="text-xs text-texte-3">{prochain ? "3′ + 12′" : 'aucun prévu'}</p>
-          <p className="text-xs font-semibold text-accent">{listeTests.length ? `${listeTests.length} test${listeTests.length > 1 ? 's' : ''} prévu${listeTests.length > 1 ? 's' : ''} ${testsOuverts ? '▴' : '›'}` : fixe ? 'les courses servent de test' : 'Ajouter un test ›'}</p>
+          <p className="text-xs font-semibold text-accent">{listeTests.length ? `${listeTests.length} test${listeTests.length > 1 ? 's' : ''} prévu${listeTests.length > 1 ? 's' : ''} ${testsOuverts ? '▴' : '›'}` : 'les courses servent de test'}</p>
         </button>
       </div>
       {testsOuverts && (
@@ -77,21 +72,10 @@ export function Progres() {
                 <span className={`inline-block first-letter:uppercase ${cp ? '' : 'text-texte-2'}`}>{depuisJour(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
                 <span className="text-texte-3"> · {quoi}</span>
               </span>
-              {!fixe && <button type="button" className="min-h-11 px-2 text-texte-3" aria-label="Retirer ce test"
-                onClick={() => modifier({ programme: { ...prog, testsCp: prog.testsCp.filter((x) => x !== d), testsCourts: (prog.testsCourts ?? []).filter((x) => x !== d) } })}>×</button>}
             </div>
           ))}
-          {!fixe && <div className="mt-2 flex items-center gap-2">
-            <input type="date" value={dateTest} onChange={(e) => setDateTest(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-bordure bg-surface-2 px-2 py-2 text-sm" />
-            <button type="button" disabled={!dateTest} className="px-2 text-sm font-semibold text-accent disabled:opacity-40"
-              onClick={() => {
-                modifier({ programme: { ...prog, testsCp: [...new Set([...prog.testsCp, dateTest])].sort(),
-                  testsCourts: [...new Set([...(prog.testsCourts ?? []), dateTest])] } })
-                setDateTest('')
-              }}>OK</button>
-          </div>}
           {reperes.length > 0 && <p className="mt-1 text-xs text-texte-3">Petits tests (10″, 30″, 1′ à fond) : au milieu d'une Z2, sans préparation spéciale. Leurs watts s'affichent dans la séance et dans ta courbe de puissance.</p>}
-          <p className="mt-2 text-xs text-texte-3">Deux tests par prépa (début, puis avant la phase proche de ta course), frais, après une semaine allégée. En saison, tes courses servent de test. Durée : {dureeTest()} (3′ à fond, 30′ très facile, 12′ à fond). Résultat à saisir dans <Link to="/entrainement/reglages" className="text-accent">Réglages → Vélo</Link>.</p>
+          <p className="mt-2 text-xs text-texte-3">Tes tests sont placés dans ta saison par ton entraîneur ; en saison, tes courses servent de test. Durée : {dureeTest()} (3′ à fond, 30′ très facile, 12′ à fond). Résultat à saisir dans <Link to="/entrainement/reglages" className="text-accent">Réglages → Vélo</Link>.</p>
         </Carte>
       )}
 
@@ -102,7 +86,7 @@ export function Progres() {
         </p>
       ) : undefined} />
 
-      {(!fixe || t.tests.length >= 2 || !!t.cpEstimee) && (
+      {(t.tests.length >= 2 || !!t.cpEstimee) && (
       <Carte titre="Évolution de mes tests">
         {t.tests.length === 0 ? (
           <p className="text-sm text-texte-3">Ton premier test donnera ton point de départ.</p>
@@ -126,27 +110,12 @@ export function Progres() {
           <p className="mt-2 text-sm text-texte-2">
             D'après tes meilleurs efforts des 6 dernières semaines : <b className="text-texte">~{t.cpEstimee} W</b>
             <Aide titre="Estimation entre deux tests" texte={AIDES.cpEstimee} />
-            {t.cpW && t.cpEstimee >= t.cpW * HAUSSE_CP && <span className="block font-semibold text-nutrition">Tu sembles avoir progressé : avance ton prochain test.</span>}
+            {t.cpW && t.cpEstimee >= t.cpW * HAUSSE_CP && <span className="block font-semibold text-nutrition">Tu sembles avoir progressé : parles-en à ton entraîneur.</span>}
           </p>
         )}
       </Carte>
       )}
 
-      {!fixe && familles && familles.length > 0 && (
-        <Carte titre="Mes séances d'intensité">
-          <ul className="space-y-2 text-sm">
-            {familles.map((f) => (
-              <li key={f.famille} className="flex items-center justify-between gap-2">
-                <span>{NOMS_FAMILLES[f.famille]}{f.bonus !== 0 && <span className={`text-xs ${f.bonus > 0 ? 'text-nutrition' : 'text-mauvais'}`}> · {f.bonus > 0 ? '+' : ''}{formatNombre(f.bonus * 100, 1)} % W</span>}</span>
-                <span className="flex gap-1" aria-label={`palier ${f.palier} sur 4`}>
-                  {[1, 2, 3, 4].map((n) => <span key={n} className={`h-2 w-6 rounded-full ${n <= f.palier ? 'bg-accent' : 'bg-bordure'}`} />)}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-xs text-texte-3">Un palier de plus à chaque séance tenue.<Aide titre="Progression" texte={AIDES.progression} /></p>
-        </Carte>
-      )}
 
       <CarteSuiviMuscu />
       <CarteVentre />

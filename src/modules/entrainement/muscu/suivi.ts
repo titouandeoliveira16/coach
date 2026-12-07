@@ -20,7 +20,7 @@ export function recordAvant(fois: FoisExo[], exo: Pick<ExoForce, 'sansCharge'>, 
   return v.length ? Math.max(...v) : undefined
 }
 
-export const SEMAINES_BILAN = 6
+const SEMAINES_BILAN = 6
 
 export interface BilanMuscu {
   /** 1 = les 6 premières semaines */

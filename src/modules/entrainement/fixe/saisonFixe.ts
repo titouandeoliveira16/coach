@@ -11,7 +11,7 @@ import type { ReglagesEntrainement, SeancePrevue, TypeSeance } from '../types'
  * ne recalcule plus rien pour ce compte : l'appli écrit les séances prévues depuis le fichier, et seul le feu du jour
  * adapte la séance du jour. Les watts sont donnés pour `cpRef` et recalés sur ta CP actuelle après un test.
  */
-export type TypeJourFixe = 'z2' | 'long' | 'dur' | 'sv1' | 'test' | 'course' | 'ouv' | 'muscu' | 'repos' | 'fait'
+type TypeJourFixe = 'z2' | 'long' | 'dur' | 'sv1' | 'test' | 'course' | 'ouv' | 'muscu' | 'repos' | 'fait'
 export interface JourFixe {
   t: TypeJourFixe
   titre: string
@@ -42,14 +42,12 @@ export interface SaisonFixe {
 }
 
 export const CLE_SAISON_FIXE = 'saison-fixe'
-export const A_FOND_W = 600
+const A_FOND_W = 600
 
-export async function lireSaisonFixe() {
+async function lireSaisonFixe() {
   const v = (await db.reglages.get(CLE_SAISON_FIXE))?.valeur as SaisonFixe | undefined
   return v?.semaines?.length ? v : undefined
 }
-/** Vrai pour un compte dont la saison est fixe : le moteur ne génère plus ses semaines. */
-export const modeFixe = async () => !!(await lireSaisonFixe())
 
 /** Contrôle d'un fichier importé : lève une erreur lisible si quelque chose manque. */
 export function verifierSaisonFixe(s: unknown): SaisonFixe {
@@ -109,7 +107,7 @@ const pareil = (a: Etape, b: Etape) => a.dureeSec === b.dureeSec && a.w === b.w 
  * (« 3 × (15′ à 175 W + 3′ à 155 W) »), dans le déroulé comme dans l'envoi à Zwift, Garmin et iGPSPORT. La dernière
  * répétition peut s'arrêter avant la fin du bloc (pas de récupération après le dernier effort).
  */
-export function grouper(entree: Etape[]): Etape[] {
+function grouper(entree: Etape[]): Etape[] {
   const plats = entree.map((e) => ({ ...e }))
   const out: Etape[] = []
   let i = 0
@@ -179,7 +177,7 @@ export function grouper(entree: Etape[]): Etape[] {
  * +5 W), seuil −2/+3 %, sweet spot et rythme des cols ± 3 %, au-dessus de la CP −3/+5 %. Échauffement, souple, retour au
  * calme et sprints à fond : pas de plage.
  */
-export function plageFixe(e: Pick<SousEtape, 'libelle' | 'w'>): { wMin?: number; wMax?: number } {
+function plageFixe(e: Pick<SousEtape, 'libelle' | 'w'>): { wMin?: number; wMax?: number } {
   if (!e.w) return {}
   if (e.libelle === 'Z2') return plage(e.w, 'z2')
   if (e.libelle === '1er seuil') { const p = plage(e.w, 'tempo'); return { wMin: p.wMin, wMax: Math.min(p.wMax, e.w + 5) } }
@@ -191,7 +189,7 @@ export function plageFixe(e: Pick<SousEtape, 'libelle' | 'w'>): { wMin?: number;
 }
 
 /** Plages ajoutées aux étapes d'une séance déjà écrite (séances faites avant le 3/12/2026), sans rien changer d'autre. */
-export function avecPlages(etapes: Etape[]): Etape[] {
+function avecPlages(etapes: Etape[]): Etape[] {
   return etapes.map((e) => ({
     ...e, ...(e.wMin ? {} : plageFixe(e)),
     ...(e.repetition ? { repetition: { ...e.repetition, etapes: e.repetition.etapes.map((x) => ({ ...x, ...(x.wMin ? {} : plageFixe(x)) })) } } : {}),
@@ -212,7 +210,7 @@ const EFFORTS = new Set(['1er seuil', 'Rythme des cols', 'Sweet spot', 'Seuil', 
  * une ligne « Z2 » · seuil, sweet spot, montées, rappel : une ligne par bloc · VO2max : une par effort · 30/15 : une par
  * série · lactate shuttling : le 2′ et le 8′ de chaque série · sprints, repères et test : les watts tenus à fond.
  */
-export function nommerBlocs(etapes: Etape[], t: TypeJourFixe, titre: string): Etape[] {
+function nommerBlocs(etapes: Etape[], t: TypeJourFixe, titre: string): Etape[] {
   const nom = (x: SousEtape, dansBoucle: boolean, effortsBoucle: number): string | undefined => {
     const effort = EFFORTS.has(x.libelle)
     const sprint = x.libelle === 'Sprint à fond'
@@ -250,7 +248,7 @@ export function nommerBlocs(etapes: Etape[], t: TypeJourFixe, titre: string): Et
 }
 
 /** Type de journée d'une séance déjà écrite (pour nommer les blocs des séances faites avant le 3/12/2026). */
-export function typeDeLaPrevue(p: SeancePrevue): TypeJourFixe {
+function typeDeLaPrevue(p: SeancePrevue): TypeJourFixe {
   const v = p.velo
   if (v?.famille === 'test') return 'test'
   if (v?.formatId === 'sv1-dedie') return 'sv1'
@@ -410,6 +408,6 @@ export async function appliquerSaisonFixe() {
   }
   // Nouvelle version de la saison (ou CP changée) : les séances déjà envoyées à Zwift / la montre / le compteur sont
   // remplacées par la nouvelle version, et retirées si elles ont disparu ou changé de jour (6/12/2026, demande de Titouan)
-  if (change) void import('../plan/programme').then((m) => m.mettreAJourTousEnvois()).catch(() => {})
+  if (change) void import('../plan/envois').then((m) => m.mettreAJourTousEnvois()).catch(() => {})
   return true
 }

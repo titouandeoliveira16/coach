@@ -1,8 +1,8 @@
 import { aujourdhui, decalerJour } from '../../../core/dates'
 import { db } from '../../../core/db'
 import { enregistrer } from '../../../core/stockage'
-import { NOMS_FAMILLES, type Famille } from '../../../metrics/programme'
-import { partsRealisees, progressionFamilles } from '../plan/programme'
+import { controleTenu } from '../../../metrics/controle'
+import { chargesSemaine } from '../plan/donnees'
 import { lundiDe } from '../seances/donnees'
 import type { ReglagesEntrainement } from '../types'
 
@@ -10,7 +10,7 @@ import type { ReglagesEntrainement } from '../types'
  * Petits moments de victoire (validés le 7/11/2026) : séance tenue, nouveau record de puissance, test CP en hausse,
  * série de semaines au budget. Jamais pour une séance ratée ; au plus une célébration par jour.
  */
-export interface Victoire {
+interface Victoire {
   id: string
   type: 'seance' | 'record' | 'test' | 'serie'
   date: string
@@ -29,17 +29,17 @@ export async function victoiresRecentes(jours = 30, jour = aujourdhui()): Promis
   const depuis = decalerJour(jour, -jours)
   const v: Victoire[] = []
 
-  // Séances d'intensité tenues
-  const familles = await progressionFamilles()
-  for (const p of await db.prevues.where('date').between(depuis, jour, true, true).toArray()) {
-    // Séance « réalisée différente » : ce n'est pas la séance prévue qui a été tenue
-    if (p.resultat !== 'reussie' || p.sport !== 'velo' || p.realiseDifferent) continue
-    const f = p.velo?.famille as Famille | undefined
-    const palier = familles.find((x) => x.famille === f)?.palier
-    v.push({
-      id: `seance-${p.id}`, type: 'seance', date: p.date, icone: '✅', titre: 'Séance tenue !', texte: p.titre,
-      palier, famille: f && NOMS_FAMILLES[f] ? NOMS_FAMILLES[f] : undefined,
-    })
+  // Séances d'intensité tenues (7/12/2026) : tous les blocs dans leur plage, d'après le contrôle de la séance
+  const intensites = (await db.prevues.where('date').between(depuis, jour, true, true).toArray())
+    .filter((p) => p.sport === 'velo' && !p.realiseDifferent && p.intensite === 'haute')
+  if (intensites.length) {
+    const faites = await db.seances.where('date').between(depuis, jour, true, true).toArray()
+    for (const p of intensites) {
+      const s = faites.find((x) => x.prevueId === p.id)
+      const lignes = s?.controle?.lignes.filter((l) => !l.aFond) ?? []
+      if (!s?.controle || !lignes.length || !controleTenu(s.controle)) continue
+      v.push({ id: `seance-${p.id}`, type: 'seance', date: p.date, icone: '✅', titre: 'Séance tenue !', texte: p.titre })
+    }
   }
 
   // Records de puissance : un effort récent au-dessus de tout ce qui précède (séances + records importés)
@@ -68,15 +68,15 @@ export async function victoiresRecentes(jours = 30, jour = aujourdhui()): Promis
     })
   })
 
-  // Série : semaines complètes de suite avec le budget vélo tenu à 90 % ou plus (4 au moins)
+  // Série : semaines complètes de suite avec les kJ vélo prévus faits à 90 % ou plus (4 au moins)
   const lundi = lundiDe(jour)
-  const parts = await partsRealisees(lundi)
   let n = 0
-  for (const x of parts) {
-    if (x === undefined || x < 0.9) break
+  for (let i = 1; i <= 6; i++) {
+    const c = await chargesSemaine(decalerJour(lundi, -7 * i))
+    if (!c.kjPrevus || c.kjRealises / c.kjPrevus < 0.9) break
     n++
   }
-  if (n >= 4) v.push({ id: `serie-${lundi}-${n}`, type: 'serie', date: lundi, icone: '🔥', titre: `${n} semaines de suite`, texte: 'budget vélo tenu à 90 % ou plus' })
+  if (n >= 4) v.push({ id: `serie-${lundi}-${n}`, type: 'serie', date: lundi, icone: '🔥', titre: `${n} semaines de suite`, texte: 'kJ vélo prévus faits à 90 % ou plus' })
 
   return v.sort((a, b) => b.date.localeCompare(a.date))
 }

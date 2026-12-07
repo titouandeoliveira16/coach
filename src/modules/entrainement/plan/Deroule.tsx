@@ -4,7 +4,7 @@ import { AIDES } from '../aides'
 import { tempsLimite } from '../../../metrics/col'
 import { deplier, type Etape } from '../../../metrics/programme'
 import { useReglagesEntrainement } from '../reglagesEntrainement'
-import { CP_DEFAUT } from './programme'
+import { CP_DEFAUT } from './envois'
 
 const horloge = (sec: number) => {
   const h = Math.floor(sec / 3600)

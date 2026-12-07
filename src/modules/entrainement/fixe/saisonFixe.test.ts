@@ -6,7 +6,6 @@ import { enregistrer } from '../../../core/stockage'
 import { adapterDuJour, raccourcirFixe } from '../plan/adaptation'
 import { controlerSeance } from '../../../metrics/controle'
 import { deplier, type Etape } from '../../../metrics/programme'
-import { genererSemaineVelo } from '../plan/programme'
 import { CLE_SAISON_FIXE, appliquerSaisonFixe, etapesDe, muscuDe, prevuesDeLaSaison, verifierSaisonFixe, type JourFixe, type SaisonFixe } from './saisonFixe'
 
 // Saison d'exemple (valeurs fictives, CP de référence 200 W)
@@ -97,10 +96,7 @@ describe('saison fixe', () => {
     expect(apres.find((p) => p.id === 'auto-2026-12-08-velo')?.titre).toBe('Faite')
     expect(apres.find((p) => p.id === 'auto-2026-12-09-velo')?.titre).toBe('Déplacée')
     expect(apres.find((p) => p.id === 'auto-2026-12-13-velo')?.titre).toBe('Endurance Z2')
-    // Le moteur ne génère plus rien pour ce compte
     const avant = JSON.stringify(await db.prevues.toArray())
-    expect(await genererSemaineVelo('2026-12-07')).toEqual([])
-    expect(JSON.stringify(await db.prevues.toArray())).toBe(avant)
     // Rien ne change si on réapplique
     await appliquerSaisonFixe()
     expect(JSON.stringify(await db.prevues.toArray())).toBe(avant)

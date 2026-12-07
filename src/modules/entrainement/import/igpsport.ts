@@ -39,7 +39,7 @@ export async function verifierRelie() {
  * avait gardé la version de la montre) : on lit le .fit du compteur et on complète la séance (watts, kJ, et le reste
  * s'il manque). Rien n'est touché si le fichier du compteur n'a pas de watts non plus.
  */
-export async function completerWattsIgpsport() {
+async function completerWattsIgpsport() {
   if ((await db.reglages.get('igpsport-watts'))?.valeur) return 0
   const { faits } = await appeler<{ faits: { rideId: number; intervalsId: string | null }[] }>('faits')
   const { chargerContexte, fusionner } = await import('../seances/donnees')

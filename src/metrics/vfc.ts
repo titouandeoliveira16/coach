@@ -11,16 +11,16 @@
  */
 import { moyenneEcartType } from './charge'
 
-export interface JourVfc {
+interface JourVfc {
   date: string
   rmssd?: number
   fcRepos?: number
 }
 
 /** Jours de mesures nécessaires avant un premier signal. */
-export const JOURS_MIN_BASE = 14
+const JOURS_MIN_BASE = 14
 /** Fenêtre de la base (jours). */
-export const JOURS_BASE = 60
+const JOURS_BASE = 60
 
 export interface AnalyseVfc {
   /** Nombre de jours avec VFC dans la base */

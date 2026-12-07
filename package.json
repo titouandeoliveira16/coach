@@ -1,7 +1,7 @@
 {
   "name": "coach",
   "private": true,
-  "version": "16.11.0",
+  "version": "16.12.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,6 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "audit": "AUDIT_COMPLET=1 vitest run src/modules/entrainement/plan/audit",
     "test:ecrans": "node tests-ecrans/parcours.mjs"
   },
   "dependencies": {

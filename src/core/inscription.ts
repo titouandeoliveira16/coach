@@ -1,7 +1,5 @@
 import { db } from './db'
-import { enregistrer } from './stockage'
 import { CLE_PUBLIQUE, URL_SUPABASE, supabase } from './supabase'
-import { seConnecter } from './synchro'
 
 /** Réglage « compte » : un compte créé avec un code n'a que l'Entraînement à l'accueil (Budget et CAPEPS sont à Titouan). */
 export interface ReglageCompte {
@@ -22,18 +20,6 @@ async function appeler<T>(route: string, corps: unknown, avecSession = false): P
   if (!r.ok) throw new Error(json.erreur ?? json.message ?? `Erreur ${r.status}`)
   return json as T
 }
-
-/** Crée le compte avec le code reçu, connecte, puis note que c'est un compte invité. */
-export async function creerCompteAvecCode(code: string, email: string, motDePasse: string) {
-  await appeler('creer', { code, email, motDePasse, consentement: true })
-  await seConnecter(email, motDePasse)
-  await enregistrer(db.reglages, { id: 'compte', valeur: { invite: true } satisfies ReglageCompte })
-}
-
-export interface CodeInvitation { code: string; pour: string | null; cree_le: string; utilise_le: string | null; email?: string | null }
-export const nouveauCode = (pour?: string) => appeler<{ code: string }>('nouveau-code', { pour }, true)
-export const mesCodes = () => appeler<{ codes: CodeInvitation[] }>('mes-codes', {}, true)
-export const supprimerCode = (code: string) => appeler<{ ok: boolean }>('supprimer-code', { code }, true)
 
 /**
  * Supprime le compte et toutes ses données sur le serveur (RGPD : droit à l'effacement), puis cet appareil.

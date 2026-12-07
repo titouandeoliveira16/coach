@@ -33,10 +33,12 @@ de conversation quand il faut s'en servir. Ici ne restent que les chantiers tech
 - Appareils (questionnaire + Mon profil sportif) : conseils de connexion Intervals et boutons d'envoi selon le matériel.
   Bryton : pas encore de lien automatique (l'outil libre intervalssync sait le faire : à ajouter si un élève en a un).
 
+## Moteur rangé (7/12/2026)
+- Toutes les saisons sont écrites à la main ; le moteur, le questionnaire d'arrivée, les codes d'invitation et l'audit
+  des 500 saisons sont retirés de l'appli et gardés sur la branche `archive-moteur-2026-12-07`.
+- Côté serveur, la fonction `inscription` et la table des codes restent mais ne servent plus : à supprimer un jour.
+
 ## Chantiers techniques en attente
-- Mode sans capteur de puissance (FC / RPE, charge en sRPE) pour les comptes invités.
-- Prise en main guidée des premiers jours pour les comptes invités.
-- Questionnaire santé (PAR-Q+) et accord parental avant d'ouvrir à plus de monde.
 - Envoi des séances vers un compteur (iGPSPORT…) ; Intervals → TrainingPeaks ou fichier .FIT.
 - 1er seuil mesuré (DFA-α1 avec une ceinture qui enregistre les intervalles RR) plutôt qu'estimé.
 - Durabilité : efforts en fin de sortie longue, test 5′ frais vs après 2 h 30.

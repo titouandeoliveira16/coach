@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bilanControle, controlerSeance, controleTenu } from './controle'
-import { construireIntervalles, construireZ2, deplier, formatDe, type Etape } from './programme'
+import { construireIntervalles, deplier, formatDe, type Etape } from './programme'
 
 /** Fichier simulé : la séance prévue jouée telle quelle, avec un départ décalé et un facteur sur les efforts. */
 function simuler(etapes: Parameters<typeof deplier>[0], decalage: number, facteurEffort = 1) {
@@ -32,17 +32,6 @@ it('over-unders : passages sous et au-dessus contrôlés séparément', () => {
   expect(c.lignes.map((l) => l.libelle)).toEqual(['Bloc 1 · sous la cp', 'Bloc 1 · au-dessus', 'Bloc 2 · sous la cp', 'Bloc 2 · au-dessus'])
 })
 
-it('Z2 avec sprints : la Z2 est contrôlée, les sprints ignorés ; ressenti en hausse signalé', () => {
-  const z = construireZ2(90, 150, { n: 6, sec: 10 })
-  const c = controlerSeance({ etapes: z.velo.etapes!, famille: 'z2-long', w1Hz: simuler(z.velo.etapes!, 0), cpW: 235 })!
-  expect(c.lignes.map((l) => l.libelle)).toEqual(['Z2', 'Z2 entre les sprints', 'Z2'])
-  expect(c.lignes.every((l) => l.verdict === 'ok')).toBe(true)
-  expect(c.auDessusSeuil1).toBeLessThan(60)
-  expect(controleTenu(c)).toBe(true)
-  const s = construireIntervalles(formatDe('seuil-8-10')!, 0, 235, 0)
-  const k = controlerSeance({ etapes: s.velo.etapes!, famille: 'seuil', w1Hz: simuler(s.velo.etapes!, 0), cpW: 235 })!
-  expect(bilanControle(k, 'seuil')).toMatch(/dans la plage/)
-})
 
 it('avec les tours de Zwift : moyennes et FC prises tour par tour', () => {
   const s = construireIntervalles(formatDe('seuil-8-10')!, 0, 235, 0)
@@ -161,18 +150,3 @@ describe('tours de la montre (24/11/2026)', () => {
   })
 })
 
-describe('séance dédiée au 1er seuil (26/11/2026)', () => {
-  it('chaque bloc au 1er seuil a ses watts moyens', async () => {
-    const { construireSv1Dediee } = await import('./programme')
-    const { controlerSeance } = await import('./controle')
-    const s = construireSv1Dediee(2, 75, 170, 145, [150, 160])
-    const etapes = s.velo.etapes!
-    const w: number[] = []
-    type Pas = { dureeSec: number; w?: number; repetition?: { fois: number; etapes: Pas[] } }
-    const plat = (e: Pas): Pas[] => (e.repetition ? Array.from({ length: e.repetition.fois }, () => e.repetition!.etapes.flatMap(plat)).flat() : [e])
-    for (const e of (etapes as Pas[]).flatMap(plat)) for (let t = 0; t < e.dureeSec; t++) w.push(e.w ?? 130)
-    const c = controlerSeance({ etapes, famille: s.velo.famille, w1Hz: w, cpW: 235, sv1W: 170 })
-    const blocs = c?.lignes.filter((l) => l.libelle.startsWith('1er seuil')) ?? []
-    expect(blocs.map((l) => l.w)).toEqual([170, 170, 170])
-  })
-})

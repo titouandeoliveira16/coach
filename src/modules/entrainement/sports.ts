@@ -5,10 +5,6 @@ export const SPORTS: Sport[] = ['velo', 'course', 'natation', 'renfo']
 
 export const NOMS_SPORTS: Record<Sport, string> = { velo: 'Vélo', course: 'Course', natation: 'Natation', renfo: 'Renfo', autre: 'Autre' }
 
-const ICONES: Record<Sport, string> = { velo: '🚴', course: '🏃', natation: '🏊', renfo: '🏋️', autre: '🤸' }
-
-export const iconeSport = (sport: Sport, homeTrainer?: boolean) => (sport === 'velo' && homeTrainer ? '🏠' : ICONES[sport] ?? '🤸')
-
 /** Type d'activité Intervals.icu (ou Strava) → sport de l'appli. */
 export function sportDepuisType(type: string): Sport {
   if (/Ride/.test(type)) return 'velo'

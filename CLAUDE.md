@@ -18,15 +18,17 @@ aux notifications (colonne `appli` de `push_abonnements`, `supabase/sql/11-appli
 rappels d'argent vers Budget. Dans Budget, le « + » de saisie est au milieu de la barre d'onglets (`action` de `Onglets`).
 Semaine (Entraînement) : « Envoyer la semaine à Zwift » (`plan/EnvoiSemaine.tsx`) via le calendrier Intervals.icu.
 
-## Saison fixe (depuis le 2/12/2026, compte de Titouan)
-- Sa saison est **écrite et vérifiée à la main**, plus calculée par le moteur : fichier privé importé (clé `saisonFixe`,
-  réglage `saison-fixe`), code dans `src/modules/entrainement/fixe/`. Le moteur ne touche plus à ses semaines
-  (`modeFixe()` dans `genererSemaineVelo`, `construireSaison`, `actualiserSemaineEnCours`) ; seul le feu adapte le jour
-  (orange : 2/3 des efforts, mêmes watts ; rouge : endurance basse ; rien n'est reporté). Watts recalés sur la CP actuelle.
-- Toute modification de sa saison : la refaire dans le fichier privé (scratchpad), relancer
-  `python3 outils/saison-fixe/verifier.py fichier.json` (doit dire « aucun problème »), puis lui envoyer le fichier.
-- Son frère (et les comptes invités) gardent le moteur : l'audit `npm run audit` reste nécessaire après toute
-  modification du moteur.
+## Saisons écrites à la main (depuis le 7/12/2026, tous les comptes)
+- Plus de moteur : chaque saison est **écrite et vérifiée à la main** (fichier privé, clé `saisonFixe`, réglage
+  `saison-fixe`), code dans `src/modules/entrainement/fixe/` (`appliquerSaisonFixe` au démarrage et à chaque
+  changement de CP). Seul le feu adapte le jour (orange : 2/3 des efforts, mêmes watts ; rouge : endurance basse ;
+  rien n'est reporté). Watts recalés sur la CP actuelle. Sans saison : carte « Ta saison arrive ».
+- Toute saison (nouvelle ou modifiée) : l'écrire dans le fichier privé (scratchpad), relancer
+  `python3 outils/saison-fixe/verifier.py fichier.json` (doit dire « aucun problème »), puis :
+  Titouan → lui envoyer le fichier (SendUserFile) ; son frère → la déposer directement sur son compte par le serveur
+  (Supabase, ligne `reglages` de son compte), **avec l'accord de Titouan à chaque nouvelle saison**.
+- L'ancien moteur (saisons calculées, questionnaire d'arrivée, codes d'invitation, audit des 500 saisons, panne,
+  report d'intensité) est rangé sur la branche `archive-moteur-2026-12-07`, retiré de l'appli.
 En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé à chaque push sur `main`).
 
 ## Façon de travailler avec Titouan
@@ -36,7 +38,7 @@ En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé
 - Les règles d'entraînement doivent être **appuyées sur la littérature scientifique** (sous-agent
   `relecteur-scientifique`) et expliquées dans les « ? » de l'appli (`src/modules/entrainement/aides.ts`).
 - Référence des connaissances d'entraînement (études, Methodic Cycling, Cyclisme Performance Academy, Antonin) :
-  **`docs/arbre-entrainement.md`**, à relire avant de modifier le moteur et à compléter à chaque nouvel apport de Titouan.
+  **`docs/arbre-entrainement.md`**, à relire avant d'écrire une saison et à compléter à chaque nouvel apport de Titouan.
 - Il veut une appli **simple** : peu d'écrans, peu de chiffres, autonome (pas de service d'IA en ligne).
 - Les points mis de côté : chantiers techniques dans **`docs/a-revoir.md`** (public, sans donnée personnelle) ; son
   suivi personnel (santé, budget, saison, emploi du temps) dans son fichier privé `notes-privees-coach.md`, hors dépôt
@@ -49,17 +51,11 @@ En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé
   Réglages → « Importer mes données » (`src/app/importDonnees.ts`) ou Budget → Réglages → « Importer des mouvements ».
 
 ## Comptes
-- Une seule appli pour Titouan, son frère et ses élèves : chacun son compte (données séparées par RLS), même moteur.
-  Inscription seulement avec un code (`supabase/functions/inscription`, `supabase/sql/04-codes.sql`) ; un compte créé
-  avec un code a le réglage `compte.invite` : accueil = Entraînement seul, questionnaire d'arrivée
-  (`modules/entrainement/arrivee/`), saison calculée depuis sa course (`metrics/saison.ts`). Depuis 11/2026, le compte
-  de Titouan passe aussi par le questionnaire (prérempli, ses tests CP et données gardées) : sa saison écrite à la main
-  est abandonnée, `PROGRAMME_DEFAUT` n'est plus qu'un repli vélo seul.
+- Deux comptes : Titouan et son frère (données séparées par RLS), même appli. Plus d'inscription par code dans
+  l'appli (la fonction serveur `inscription` et `supabase/sql/04-codes.sql` restent côté serveur, inutilisées).
 
 ## Commandes
 - `npm run dev` · `npm test` (Vitest) · `npx tsc -b` · `npm run lint` (oxlint) · `npm run build`
-- `npm run audit` : audit complet du moteur, 500 saisons tirées au hasard (~1 min 30 ; `AUDIT_DECALAGE=500` pour 500 autres),
-  `plan/audit/simulation.ts` ; à lancer après toute modification du moteur (pas dans `npm test`, trop long)
 - Publier une version : skill **`publier`** (version, vérifications, commit, push, déploiement, contrôle).
 - Contrôle visuel : sous-agent **`testeur-mobile`**.
 - Un hook bloque `git push` si les types ou les tests échouent.
@@ -72,10 +68,9 @@ En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé
   Couleurs : jetons de `src/index.css` (graphiques compris : `var(--color-z1…z6)`, `--color-argent`) ; texte sur bouton coloré = `text-encre`.
 - `src/core/` : base locale Dexie (IndexedDB), écritures via `stockage.ts` (horodatage + suppressions),
   synchro « local d'abord » avec Supabase (`synchro.ts`), notifications (`notifications.ts`), composants `ui/`.
-- `src/metrics/` : formules pures et testées (charge, VFC, signal du jour, programme vélo, planification).
-- `src/modules/entrainement/` : écrans Aujourd'hui · Semaine · Saison · Progrès, programme vélo
-  (`plan/programme.ts`, discipline visée route ou VTT : `familleVtt`, `formatsPour`), imprévus (panne, report d'intensité),
-  import Intervals.icu / .FIT.
+- `src/metrics/` : formules pures et testées (charge, VFC, signal du jour, formats de séances).
+- `src/modules/entrainement/` : écrans Aujourd'hui · Semaine · Saison · Progrès, saison écrite à la main
+  (`fixe/`), séance du jour et feu, import Intervals.icu / .FIT, envois Zwift / iGPSPORT (`plan/envois.ts`).
 - `src/modules/budget/` : écrans Mois · Liste · Patrimoine · Analyses, saisie rapide (`Saisie.tsx`), calculs purs et
   testés (`calculs.ts`, montants en centimes), plafonds par mois (`plafonds`, repris les mois suivants), relevés d'investissement.
 - `catalogue/` : séances appuyées sur la littérature (`seances.json` généré par `generer.py`, voir son README).

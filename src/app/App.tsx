@@ -13,9 +13,6 @@ import { doitInstaller } from './installation'
 import { useSynchro } from '../core/synchro'
 import { useReglage } from '../core/reglages'
 import type { ReglageCompte } from '../core/inscription'
-import { QuestionnaireArrivee } from '../modules/entrainement/arrivee/QuestionnaireArrivee'
-import { EtapeNotifications } from '../modules/entrainement/arrivee/EtapeNotifications'
-import type { EtatArrivee } from '../modules/entrainement/arrivee/donnees'
 
 const LUEURS = { vert: 'rgba(48,209,88,.14)', orange: 'rgba(255,159,10,.14)', rouge: 'rgba(255,69,58,.14)' }
 
@@ -25,9 +22,8 @@ const LUEURS = { vert: 'rgba(48,209,88,.14)', orange: 'rgba(255,159,10,.14)', ro
  */
 function Coquille() {
   const { pathname } = useLocation()
-  const { session, pret, derniereSynchro, local } = useSynchro()
+  const { session, pret, local } = useSynchro()
   const [compte] = useReglage<ReglageCompte>('compte', {})
-  const [arrivee] = useReglage<EtatArrivee>('arrivee', {})
   const moduleActif = MODULES.find((m) => pathname.startsWith(m.chemin))
   // Deux applis (3/12/2026) : Budget n'a que le Budget, Cycle que l'Entraînement (plus d'accueil ni de Budget dans Cycle)
   const modules = MODULES.filter((m) => m.id === (APPLI_BUDGET ? 'budget' : 'entrainement'))
@@ -47,14 +43,6 @@ function Coquille() {
   if (!pret) return null
   // Hors ligne avec une session enregistrée (jeton pas encore renouvelé) : on ouvre l'appli sur les données de l'appareil
   if (!session && !local) return <Entree />
-  // Compte créé avec un code : les notifications tout de suite après la connexion
-  if (compte.invite && derniereSynchro && !arrivee.notifs) return <EtapeNotifications />
-  // Questionnaire d'arrivée (après la 1re synchro, pour ne pas le reposer sur un 2e appareil) : tout compte qui ne l'a
-  // pas fait, y compris celui de Titouan (sa saison est calculée depuis 11/2026), puis la montre pour les comptes créés
-  // avec un code
-  if (derniereSynchro && !arrivee.fait) return <QuestionnaireArrivee />
-  if (compte.invite && arrivee.fait && !arrivee.montre) return <QuestionnaireArrivee montreSeulement />
-
   // Dans un module, la page est toujours un peu plus haute que l'écran : sur iPhone (appli installée),
   // la barre du bas ne reste collée en bas que si la page peut défiler
   return (

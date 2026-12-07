@@ -18,7 +18,7 @@ export const exoParId = (id: string): ExoForce | undefined => TOUS_EXOS.find((e)
 export const texteReps = (reps: number[], secondes?: boolean) => `${reps.join('-')}${secondes ? ' s' : ' rép.'}`
 
 /** Historique des charges par exercice (3/12/2026), du plus ancien au plus récent, à partir des séances faites. */
-export function historiqueMuscu(prevues: SeancePrevue[]): Map<string, FoisExo[]> {
+function historiqueMuscu(prevues: SeancePrevue[]): Map<string, FoisExo[]> {
   const res = new Map<string, FoisExo[]>()
   for (const p of [...prevues].sort((a, b) => a.date.localeCompare(b.date))) {
     if (p.statut !== 'faite' || !p.muscuFaite) continue
@@ -35,26 +35,8 @@ export const useHistoriqueMuscu = () => useLiveQuery(async () => historiqueMuscu
 export const jourCourt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 export const kg = (x?: number) => (x === undefined ? '–' : `${formatNombre(x, x % 1 ? 1 : 0)} kg`)
 
-/** Les dernières fois d'un exercice, dans la page de la séance : « 26 nov. 60 kg · 5-5-5-5 ». */
-export function DernieresFois({ fois, sansCharge, secondes }: { fois: FoisExo[] | undefined; sansCharge?: boolean; secondes?: boolean }) {
-  if (!fois?.length) return null
-  return (
-    <div className="mt-2 rounded-xl bg-surface-2 px-3 py-2 text-[13px]">
-      <p className="font-semibold text-texte-2">Les dernières fois</p>
-      <ul className="mt-1 space-y-0.5">
-        {fois.slice(-4).reverse().map((f) => (
-          <li key={f.date} className="flex justify-between gap-2 text-texte-2">
-            <span>{jourCourt(f.date)}</span>
-            <span>{!sansCharge && <b className="text-texte">{kg(f.charge)}</b>}{!sansCharge && ' · '}{texteReps(f.reps, secondes)}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
 /** Petite courbe (une valeur par séance). */
-export function MiniCourbe({ valeurs }: { valeurs: number[] }) {
+function MiniCourbe({ valeurs }: { valeurs: number[] }) {
   if (valeurs.length < 2) return null
   const min = Math.min(...valeurs)
   const max = Math.max(...valeurs)
@@ -76,7 +58,7 @@ export const texteValeur = (v: number, exo: ExoForce) => (exo.sansCharge ? `${fo
  * Ta force au squat par rapport à ton poids (5/12/2026) : force estimée du squat ÷ poids du jour, et la même chose il y
  * a 6 semaines (si tu avais déjà fait du squat).
  */
-export function useRatioSquat(h: Map<string, FoisExo[]> | undefined) {
+function useRatioSquat(h: Map<string, FoisExo[]> | undefined) {
   return useLiveQuery(async () => {
     const fois = (h?.get('squat') ?? []).filter((f) => valeurFois(f, {}) !== undefined)
     const der = fois.at(-1)

@@ -1,6 +1,5 @@
 import { APPLI_BUDGET } from './appli'
 import { Carte } from '../core/ui/Carte'
-import { SectionCodes } from './SectionCodes'
 import { SectionCompte } from './SectionCompte'
 import { SectionImport } from './SectionImport'
 import { SectionRappels } from './SectionRappels'
@@ -35,7 +34,6 @@ export function SectionsAppli() {
     <>
       <div className="space-y-3">
         <SectionCompte />
-        <SectionCodes />
         {!compte.invite && !APPLI_BUDGET && <SectionErreurs />}
         <SectionRappels />
         {/* Import de fichiers préparés : propre au compte de Titouan */}

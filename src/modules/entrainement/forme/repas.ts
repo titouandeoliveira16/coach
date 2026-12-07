@@ -6,7 +6,7 @@ import { besoinsDe, lireReglagesNutrition, modifierReglagesNutrition } from './b
 import { peseesValides } from './pesees'
 
 /** Premier jour possible du journal des repas */
-export const DEBUT_JOURNAL = '2026-10-26'
+const DEBUT_JOURNAL = '2026-10-26'
 
 /** Premier jour du journal de CE compte : son premier repas noté (sinon aujourd'hui), pas une date écrite en dur (17/11/2026). */
 async function debutJournal() {

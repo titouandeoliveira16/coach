@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { construireZ2 } from '../../../metrics/programme'
+import { z2Fixe as construireZ2 } from '../fixe/exemplesTests'
 import type { SeancePrevue } from '../types'
 
 // Séances déjà envoyées à Zwift / la montre (16/11/2026) : changées → renvoyées ; changées de jour ou supprimées → retirées

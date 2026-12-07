@@ -23,7 +23,7 @@ interface Effort {
  * Les records viennent des séances de l'appli, et des records importés une fois (ex. Garmin), gardés dans tes données.
  */
 /** Records importés (durée en s → watts et date), réglage synchronisé « recordsPuissance ». */
-export type RecordsImportes = Record<string, { w: number; date: string }>
+type RecordsImportes = Record<string, { w: number; date: string }>
 /** `pied` : une ligne de plus sous la courbe (Progrès : l'efficacité aérobie, 18/11/2026). */
 export function CourbePuissance({ pied }: { pied?: ReactNode } = {}) {
   const seances = useLiveQuery(() => db.seances.filter((s) => s.sport === 'velo' && !!s.meilleurs).toArray())

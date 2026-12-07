@@ -289,7 +289,7 @@ export async function recontrolerRecentes() {
  * (pas ajoutés à tes séances). Sortie sans capteur : kJ estimés avec ta FC. Les sorties venues de Strava manquent
  * (Intervals ne les transmet pas). Rien sans Intervals relié.
  */
-export async function importerHistoriqueKj(relire = false) {
+async function importerHistoriqueKj(relire = false) {
   const avant = (await db.reglages.get('historique-kj'))?.valeur as HistoriqueKj | undefined
   if (!(await lireEtat()).relie || (avant && !relire)) return
   const { activites, viaStrava } = await appeler<{ activites: Activite[]; viaStrava: number }>('activites', { oldest: decalerJour(aujourdhui(), -182) })
@@ -332,15 +332,6 @@ async function importerIntervalsBrut(surProgression?: (n: number) => void) {
   await nettoyerPeseesEffacees()
   await ecrireEtat({ ...(await lireEtat()), relie: true, depuis: decalerJour(aujourdhui(), -MARGE_JOURS), dernierImport: new Date().toISOString(), cleRefusee: false })
   await completerCourbe().catch(() => {})
-  // Nouvelle séance remontée : la fin de la semaine se recalcule (ce qui est fait reste, le reste suit ton budget)
-  if (n > 0) {
-    const { genererSemaineVelo, lireMeta } = await import('../plan/programme')
-    const lundi = lundiDe(aujourdhui())
-    if (await lireMeta(lundi)) await genererSemaineVelo(lundi).catch(() => {})
-    // Semaine suivante déjà construite (13/11/2026) : son budget dépend de ce que tu fais cette semaine, il suit
-    const suivante = decalerJour(lundi, 7)
-    if (await lireMeta(suivante)) await genererSemaineVelo(suivante).catch(() => {})
-  }
   return { seances: n, mesures, viaStrava }
 }
 

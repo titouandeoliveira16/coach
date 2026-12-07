@@ -5,7 +5,6 @@ import { calageFc, decouplage, domaineDepuisFc, domaines, tempsParZone, type Bor
 import { kjDepuisEchantillons, kjDepuisMoyenne, meilleurePuissance, puissanceNormalisee, tss } from './puissance'
 import { analyserVfc, decaler } from './vfc'
 import { analyserSommeil, calculerSignal } from './signal'
-import { hausseCharge, replanifier, trimpPrevu, type SeancePlan } from './planif'
 
 const secondes = (n: number) => Array.from({ length: n + 1 }, (_, i) => i)
 const BORNES: BornesZones = [143, 163, 184, 194]
@@ -208,45 +207,6 @@ describe('signal', () => {
   })
 })
 
-describe('planification', () => {
-  const semaine = Array.from({ length: 7 }, (_, i) => decaler('2026-10-26', i)) // lundi → dimanche
-
-  it('replace une séance intense sans la coller à une autre séance intense', () => {
-    const seances: SeancePlan[] = [
-      { id: 'a', date: semaine[1], intensite: 'haute', dureeMin: 60, priorite: 'cle' }, // mardi
-      { id: 'b', date: semaine[3], intensite: 'haute', dureeMin: 60, priorite: 'cle' }, // jeudi
-    ]
-    const d = replanifier(semaine, seances, new Set([semaine[1]]), ['a'], semaine[0])
-    expect(d[0].statut).toBe('deplacee')
-    expect([semaine[2], semaine[4]]).not.toContain(d[0].vers) // pas mercredi ni vendredi (à côté de jeudi)
-    expect(d[0].vers).not.toBe(semaine[3])
-  })
-
-  it('sortie longue replacée de préférence le week-end', () => {
-    const seances: SeancePlan[] = [{ id: 'l', date: semaine[6], intensite: 'basse', dureeMin: 150, priorite: 'cle', longue: true }]
-    const d = replanifier(semaine, seances, new Set([semaine[6]]), ['l'], semaine[0])
-    expect(d[0].vers).toBe(semaine[5])
-  })
-
-  it('séance normale sans place → abandonnée ; clé → reportée', () => {
-    const toutPris = new Set(semaine)
-    const seances: SeancePlan[] = [
-      { id: 'n', date: semaine[0], intensite: 'basse', dureeMin: 45, priorite: 'normale' },
-      { id: 'c', date: semaine[0], intensite: 'haute', dureeMin: 45, priorite: 'cle' },
-    ]
-    const d = replanifier(semaine, seances, toutPris, ['n', 'c'], semaine[0])
-    expect(d.find((x) => x.id === 'c')!.statut).toBe('reportee')
-    expect(d.find((x) => x.id === 'n')!.statut).toBe('abandonnee')
-  })
-
-  it('charge prévue et hausse', () => {
-    expect(trimpPrevu('haute', 60)).toBeGreaterThan(trimpPrevu('basse', 60))
-    expect(hausseCharge(575, [500, 500, 500, 500])).toBeCloseTo(15, 5)
-    // Reprise : moins de 3 semaines de course sur les 4 → pas de comparaison ; les semaines vides ne comptent pas
-    expect(hausseCharge(400, [0, 0, 0, 45])).toBeUndefined()
-    expect(hausseCharge(400, [0, 200, 200, 200])).toBeCloseTo(100, 5)
-  })
-})
 
 describe('meilleurs efforts', () => {
   it('meilleure moyenne glissante', () => {
@@ -265,12 +225,6 @@ it('meilleurs efforts : de 5 s à 1 h selon la durée disponible', async () => {
   expect(m['1200']).toBeUndefined()
 })
 
-it('blocs de travail : retrouve les blocs dans l’ordre', async () => {
-  const { blocsDeTravail } = await import('./puissance')
-  const w = [...Array(300).fill(150), ...Array(120).fill(250), ...Array(60).fill(150), ...Array(120).fill(240), ...Array(200).fill(140)]
-  expect(blocsDeTravail(w, 120, 2)).toEqual([250, 240])
-  expect(blocsDeTravail(w, 600, 2)).toBeUndefined()
-})
 
 describe('pouls au repos haut 2 matins de suite (19/11/2026)', () => {
   const jours = (fin: number[]) => {

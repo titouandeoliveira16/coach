@@ -23,11 +23,11 @@
 export type Objectif = 'maintien' | 'perte'
 
 /** Masse maigre estimée faute de mesure de masse grasse (~15 % de gras). */
-export const PART_MASSE_MAIGRE = 0.85
+const PART_MASSE_MAIGRE = 0.85
 /** Disponibilité énergétique minimale (kcal par kg de masse maigre et par jour). */
-export const DISPONIBILITE_MIN = 30
+const DISPONIBILITE_MIN = 30
 /** Plancher habituel du déficit (marge au-dessus de la limite absolue) */
-export const DISPONIBILITE_HABITUELLE = 35
+const DISPONIBILITE_HABITUELLE = 35
 export type Intensite = 'basse' | 'moyenne' | 'haute'
 
 export interface ActiviteJour {
@@ -56,7 +56,7 @@ export function partGlucides(tempsZones: number[]) {
 }
 
 /** kcal de glucides brûlées par une séance. */
-export const kcalGlucidesSeance = (a: ActiviteJour, kg: number) => kcalActivite(a, kg) * (a.partGlucides ?? GLUCIDES_PREVUE[a.intensite])
+const kcalGlucidesSeance = (a: ActiviteJour, kg: number) => kcalActivite(a, kg) * (a.partGlucides ?? GLUCIDES_PREVUE[a.intensite])
 
 /** MET nets (au-dessus du repos) quand on n'a ni kJ ni distance. */
 const MET_NETS: Record<ActiviteJour['sport'], Record<Intensite, number>> = {
@@ -108,11 +108,11 @@ export interface Besoins {
 
 /** Déficit de base en perte de gras (kcal), et ses bornes une fois ajusté par le bilan du dimanche */
 export const DEFICIT_BASE = 350
-export const DEFICIT_MIN = 200
-export const DEFICIT_MAX = 600
+const DEFICIT_MIN = 200
+const DEFICIT_MAX = 600
 
 /** Vie quotidienne (marche comprise) : métabolisme × 1,4. */
-export const FACTEUR_QUOTIDIEN = 1.4
+const FACTEUR_QUOTIDIEN = 1.4
 
 export function besoinsDuJour(o: {
   kg: number; cm: number; age: number; activites: ActiviteJour[]; objectif?: Objectif
@@ -233,11 +233,11 @@ export interface BilanNutrition {
 }
 
 /** Écart de tour de taille qui compte (erreur de mesure ~1-2 cm, Barrios 2016) */
-export const SEUIL_TAILLE_CM = 1.5
+const SEUIL_TAILLE_CM = 1.5
 /** Pause au maintien quand les signaux d'alerte s'allument (jours) */
 export const DUREE_PAUSE = 7
 /** Délai minimal entre deux ajustements du déficit (jours) */
-export const DELAI_AJUSTEMENT = 14
+const DELAI_AJUSTEMENT = 14
 
 export type Proposition =
   | { type: 'garder'; raison: string }
