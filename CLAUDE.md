@@ -27,6 +27,8 @@ Semaine (Entraînement) : « Envoyer la semaine à Zwift » (`plan/EnvoiSemaine.
   `python3 outils/saison-fixe/verifier.py fichier.json` (doit dire « aucun problème »), puis :
   Titouan → lui envoyer le fichier (SendUserFile) ; son frère → la déposer directement sur son compte par le serveur
   (Supabase, ligne `reglages` de son compte), **avec l'accord de Titouan à chaque nouvelle saison**.
+- Question à un compte (7/12/2026) : réglage `question` déposé par le serveur ({id, de, texte, detail, choix[]}), carte en
+  haut d'Aujourd'hui (`forme/CarteQuestion.tsx`) ; la réponse revient dans `valeur.reponse` {choix, mot, le}.
 - L'ancien moteur (saisons calculées, questionnaire d'arrivée, codes d'invitation, audit des 500 saisons, panne,
   report d'intensité) est rangé sur la branche `archive-moteur-2026-12-07`, retiré de l'appli.
 En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé à chaque push sur `main`).
