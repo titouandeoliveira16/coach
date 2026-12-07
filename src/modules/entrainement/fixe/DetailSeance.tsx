@@ -104,7 +104,7 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
               </div>
             ))}
           {entraineur && (
-            <Bouton variante="secondaire" onClick={() => { onFermer(); navigate(CHEMIN_MESSAGES, { state: { seance: { date: p.date, titre: p.titre } } }) }}>💬 En parler à {entraineur.nom_coach}</Bouton>
+            <Bouton variante="secondaire" onClick={() => { onFermer(); navigate(CHEMIN_MESSAGES, { state: { seance: { date: p.date, titre: p.titre } } }) }}>💬 En parler à mon entraîneur</Bouton>
           )}
           {p.statut === 'prevue' && p.date >= aujourdhui() && <Bouton variante="secondaire" onClick={() => setMode('jour')}>↔ Changer de jour</Bouton>}
           {p.statut === 'prevue' && <Bouton variante="secondaire" onClick={() => setMode('annuler')}>✗ Je ne peux pas la faire</Bouton>}

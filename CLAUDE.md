@@ -29,7 +29,7 @@ Semaine (Entraînement) : « Envoyer la semaine à Zwift » (`plan/EnvoiSemaine.
   (Supabase, ligne `reglages` de son compte), **avec l'accord de Titouan à chaque nouvelle saison**.
 - Messages (7/12/2026, maquette C) : onglet Messages de Cycle pour un compte relié (table `coaching`, une ligne par paire
   entraîneur / coaché, ajoutée par le serveur ; `messages`, sql/14) ; code dans `modules/entrainement/messages/`.
-  Bulles, « Lu », questions à choix (l'entraîneur ; le coaché répond d'un geste), « En parler à … » sous chaque séance
+  Bulles, « Lu », questions à choix (l'entraîneur ; le coaché répond d'un geste), « En parler à mon entraîneur » sous chaque séance
   (`DetailSeance`), pastilles (onglet, icône). Notification à chaque message (route `rappels/message`, filet dans la
   tâche des 15 min). Le coaché publie seulement son état (feu du jour, séances de la semaine) dans `coaching.etat`.
   Pour lui écrire depuis le serveur : une ligne dans `messages` (de = l'entraîneur), notifiée par la tâche des 15 min.
