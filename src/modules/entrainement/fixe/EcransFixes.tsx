@@ -18,7 +18,7 @@ import { EnvoiSemaine } from '../plan/EnvoiSemaine'
 
 const BLOCS_FIXES: Record<string, string> = {
   base: '1er seuil (SV1)', tire: '2e seuil tiré (SV2)', pousse: '2e seuil poussé (SV2)', vo2: 'VO2max', spe: 'Spécifique course', spe2: 'Spécifique course',
-  aff: 'Affûtage', recup: 'Récupération',
+  aff: 'Affûtage', recup: 'Récupération', test: 'Test CP', xco: 'XCO',
 }
 const TYPES: Record<string, string> = { allegee: 'Allégée', affutage: 'Affûtage', course: 'Course', recuperation: 'Récup' }
 const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
@@ -165,8 +165,8 @@ function nomBloc(saison: SaisonFixe, i: number) {
 const CATS = [['int', 'Intensité', 'var(--color-z2)'], ['z2', 'Endurance Z2', 'var(--color-z3)'], ['long', 'Sortie longue', 'var(--color-z4)'], ['course', 'Course', 'var(--color-sommeil)']] as const
 
 /** Couleurs des blocs (frise) : validées pour le daltonisme (palette de la page saison, 2/12/2026). */
-const COULEURS_BLOCS: Record<string, string> = { base: 'var(--color-z2)', tire: '#f47230', pousse: '#00b894', vo2: '#f2a600', spe: '#ee7fac', spe2: '#ee7fac', aff: '#6a4ce2', recup: 'var(--color-z1)' }
-const COURT_BLOCS: Record<string, string> = { base: '1er seuil', tire: 'Tiré', pousse: 'Poussé', vo2: 'VO2', spe: 'Spé', spe2: 'Spé', aff: 'Aff', recup: '' }
+const COULEURS_BLOCS: Record<string, string> = { base: 'var(--color-z2)', tire: '#f47230', pousse: '#00b894', vo2: '#f2a600', spe: '#ee7fac', spe2: '#ee7fac', aff: '#6a4ce2', recup: 'var(--color-z1)', test: 'var(--color-z1)', xco: '#00a8a8' }
+const COURT_BLOCS: Record<string, string> = { base: '1er seuil', tire: 'Tiré', pousse: 'Poussé', vo2: 'VO2', spe: 'Spé', spe2: 'Spé', aff: 'Aff', recup: '', test: 'Test', xco: 'XCO' }
 /** Ouvre la Semaine sur un lundi donné (depuis la Saison) */
 const EVT_SEMAINE = 'cycle-aller-semaine'
 
