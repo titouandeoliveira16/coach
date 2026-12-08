@@ -40,7 +40,8 @@ for i, s in enumerate(S):
         if j['t'] == 'z2':
             souples = sum(1 for seg in j['seg'] if seg[1] < 0.55 * CP)
             if j['min'] > 30 and souples == 0 and 'repères' not in j['titre']: p(i, f"{j['titre']} : pas de 1′ souple")
-            if any(abs(seg[1] - Z2) > 0 and seg[1] not in (SOUPLE, ECH) and seg[1] < 1.5 * CP for seg in j['seg']): p(i, f"{j['titre']} : watts Z2 inattendus")
+            # Exception (8/12/2026) : une Z2 qui commence par les paliers d'un test (titre « Test… ») les garde
+            if not j['titre'].startswith('Test') and any(abs(seg[1] - Z2) > 0 and seg[1] not in (SOUPLE, ECH) and seg[1] < 1.5 * CP for seg in j['seg']): p(i, f"{j['titre']} : watts Z2 inattendus")
     # 3. Sprints : une Z2 avec sprints, l'autre sans (semaines chargées)
     z2s = [j for j in s['jours'] if j['t'] == 'z2']
     if t == 'chargee':
