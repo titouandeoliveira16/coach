@@ -163,11 +163,13 @@ describe('test DFA + sprints (9/12/2026)', () => {
   ]
   // Fichier : sprints faits 20 s plus tard que prévu, Z2 à 120 W (cuit après le test)
   const w1Hz: number[] = Array.from({ length: 1140 }, (_, t) => (t < 600 ? 100 : t < 680 ? 115 : t < 1020 ? 120 : 140))
-  for (const s of [680, 860]) for (let t = s; t < s + 8; t++) w1Hz[t] = 900
-  it('le sprint est lu à ~900 W même décalé de 20 s', () => {
+  // Sprints faits 2 min plus tôt que prévu (palier sauté), à 622 et 782 W
+  for (const [s, w] of [[560, 622], [740, 782]]) for (let t = s; t < s + 8; t++) w1Hz[t] = w
+  it('chaque sprint est lu à ses watts, même décalé de 2 min', () => {
     const c = controlerSeance({ etapes, famille: 'z2', w1Hz, cpW: 235, titre: 'Test DFA-α1 + Z2 + 2 sprints' })!
     const sprint = c.lignes.find((l) => l.libelle === 'Sprints')!
-    expect(sprint.w).toBeGreaterThan(850)
+    expect(sprint.valeurs).toEqual([622, 782])
+    expect(sprint.w).toBe(702)
   })
   it("pas de ligne Z2 jugée dans un test, mais bien dans une Z2 normale", () => {
     expect(controlerSeance({ etapes, famille: 'z2', w1Hz, cpW: 235, titre: 'Test DFA-α1 + Z2 + 2 sprints' })!.lignes.some((l) => l.libelle.startsWith('Z2'))).toBe(false)

@@ -1,3 +1,4 @@
+import { Check, X } from 'lucide-react'
 import { MAX_AU_DESSUS_SEUIL1, type Controle, type LigneControle } from '../../../metrics/controle'
 import type { Seance } from '../types'
 
@@ -23,7 +24,7 @@ function Ligne({ l }: { l: LigneControle }) {
     return (
       <li className="flex items-baseline justify-between gap-3 py-1 text-sm">
         <span className="text-texte-2">{l.libelle}</span>
-        <span className="whitespace-nowrap tabular-nums"><b className="text-[15px]">{l.w} W</b> <span className="text-xs text-texte-3">à fond</span></span>
+        <span className="flex items-center gap-3 whitespace-nowrap tabular-nums"><span>{l.valeurs && l.valeurs.length <= 4 ? <b className="text-[15px]">{l.valeurs.join(' · ')} W</b> : <><b className="text-[15px]">{l.w} W</b>{l.valeurs && <span className="text-xs text-texte-3"> moy. · max {Math.max(...l.valeurs)}</span>}</>} <span className="text-xs text-texte-3">à fond</span></span><Check className="h-4 w-4 text-bon" strokeWidth={3} aria-label="fait" /></span>
       </li>
     )
   }
@@ -33,7 +34,7 @@ function Ligne({ l }: { l: LigneControle }) {
   const haut = Math.max(l.wMax, l.w) + ecart * 0.8
   const pos = (w: number) => ((w - bas) / (haut - bas)) * 100
   return (
-    <li className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-3 py-1">
+    <li className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto_1rem] items-center gap-3 py-1">
       <span className="truncate text-sm text-texte-2">{l.libelle}</span>
       <span className="relative h-1.5 rounded-full bg-piste" aria-hidden>
         <span className="absolute inset-y-0 rounded-full" style={{ left: `${pos(l.wMin)}%`, right: `${100 - pos(l.wMax)}%`, background: 'color-mix(in srgb, var(--color-bon) 35%, transparent)' }} />
@@ -43,6 +44,8 @@ function Ligne({ l }: { l: LigneControle }) {
         <b className="text-[15px]" style={l.tenu ? undefined : { color: couleur }}>{l.w} W</b>
         <span className="ml-1 text-xs text-texte-3">{l.wMin}-{l.wMax}</span>
       </span>
+      {/* Coche verte si le bloc est tenu, croix sinon (9/12/2026, demande de Titouan) */}
+      {l.tenu ? <Check className="h-4 w-4 text-bon" strokeWidth={3} aria-label="tenu" /> : <X className="h-4 w-4 text-attention" strokeWidth={3} aria-label="pas tenu" />}
     </li>
   )
 }

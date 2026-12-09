@@ -21,6 +21,8 @@ export interface LigneControle {
   rpe?: number
   /** Effort à fond (sprint, repère, test) : les watts tenus, sans plage ni verdict */
   aFond?: boolean
+  /** Efforts à fond : les watts de chacun, dans l'ordre (9/12/2026 : 622 et 782 W, et pas leur moyenne seule) */
+  valeurs?: number[]
 }
 export interface Controle {
   lignes: LigneControle[]
@@ -248,21 +250,30 @@ export function controlerSeance(o: {
     return { w: moyenne(w), fc: f.length ? moyenne(f) : undefined, duree: w.length }
   }
   /**
-   * Effort court à fond (sprint de 8″ par ex.) sans tour : le meilleur effort de même durée à ±60 s de l'endroit prévu
-   * (9/12/2026 : un sprint à ~900 W lu à 356 W, la fenêtre recalée tombait à côté de quelques secondes).
+   * Efforts courts à fond (sprints de 8″ par ex., 60 s au plus) : les N meilleurs efforts de même durée, sans se
+   * chevaucher, de 3 min avant le premier à 3 min après le dernier (9/12/2026 : sprints à 622 et 782 W lus à 356 puis
+   * 403 W, la fenêtre recalée tombait à côté). Lus sur le fichier même avec des tours (un tour de 8″ est souvent mal coupé).
    */
-  const meilleurAutour = (i: number) => {
-    const d = plat[i].dureeSec
-    if (d > 60 || !W.length) return mesure(i)
-    // Avec les tours de la montre ou de Zwift : on part du début du tour (un tour de 8″ peut être mal coupé)
-    const debut = k !== undefined ? debutsTours[k + i] : plat[i].debutSec + off
-    const a = Math.max(0, debut - 60), b = Math.min(W.length, debut + d + 60)
-    let best = -1, at = a
-    for (let x = a; x + d <= b; x++) { const m = moyenne(W.slice(x, x + d)); if (m > best) { best = m; at = x } }
-    const lu = mesure(i)
-    if (best < 0 || best <= lu.w) return lu
-    const f = FC?.length ? FC.slice(at, at + d).filter((x) => x > 0) : []
-    return { w: best, fc: f.length ? moyenne(f) : undefined, duree: d }
+  const meilleursPics = (idx: number[]) => {
+    const d = Math.max(...idx.map((i) => plat[i].dureeSec))
+    if (d > 60 || !W.length || !idx.length) return undefined
+    const pos = (i: number) => (k !== undefined ? debutsTours[k + i] : plat[i].debutSec + off)
+    const a = Math.max(0, Math.min(...idx.map(pos)) - 180)
+    const b = Math.min(W.length, Math.max(...idx.map((i) => pos(i) + plat[i].dureeSec)) + 180)
+    const moy: number[] = []
+    for (let x = a; x + d <= b; x++) moy.push(moyenne(W.slice(x, x + d)))
+    const pris: number[] = []
+    for (let n = 0; n < idx.length; n++) {
+      let best = -1
+      for (let j = 0; j < moy.length; j++) if ((best < 0 || moy[j] > moy[best]) && pris.every((p) => Math.abs(p - j) >= d + 20)) best = j
+      if (best < 0) break
+      pris.push(best)
+    }
+    if (!pris.length) return undefined
+    return pris.sort((x, y) => x - y).map((j) => {
+      const f = FC?.length ? FC.slice(a + j, a + j + d).filter((x) => x > 0) : []
+      return { w: moy[j], fc: f.length ? moyenne(f) : undefined }
+    })
   }
   /** Moyenne pondérée par la durée de plusieurs étapes. */
   const groupe = (idx: number[]) => {
@@ -320,14 +331,13 @@ export function controlerSeance(o: {
       if (test && nom.startsWith('Z2')) continue
       const mins = g.ref.map((x) => x.wMin).filter((x): x is number => x !== undefined)
       const maxs = g.ref.map((x) => x.wMax).filter((x): x is number => x !== undefined)
-      const aFond = !mins.length || !maxs.length
-      const m = aFond ? (() => {
-        const v = g.idx.map(meilleurAutour).filter((x) => x.duree > 0)
-        const d = v.reduce((s, x) => s + x.duree, 0)
-        const avecFc = v.filter((x) => x.fc)
-        const dFc = avecFc.reduce((s, x) => s + x.duree, 0)
-        return d ? { w: v.reduce((s, x) => s + x.w * x.duree, 0) / d, fc: dFc ? Math.round(avecFc.reduce((s, x) => s + x.fc! * x.duree, 0) / dFc) : undefined } : undefined
-      })() : groupe(g.idx)
+      const pics = !mins.length || !maxs.length ? meilleursPics(g.idx) : undefined
+      if (pics) {
+        const fcs = pics.map((x) => x.fc).filter((x): x is number => x !== undefined)
+        lignes.push({ libelle: nom, w: Math.round(moyenne(pics.map((x) => x.w))), wMin: 0, wMax: 0, verdict: 'ok', tenu: true, aFond: true, ...(pics.length > 1 ? { valeurs: pics.map((x) => Math.round(x.w)) } : {}), ...(fcs.length ? { fc: Math.round(moyenne(fcs)) } : {}) })
+        continue
+      }
+      const m = groupe(g.idx)
       if (!m) continue
       if (mins.length && maxs.length) lignes.push(ligne(nom, m.w, Math.min(...mins), Math.max(...maxs), m.fc, nom.startsWith('Z2') ? undefined : plafonnee))
       else lignes.push({ libelle: nom, w: Math.round(m.w), wMin: 0, wMax: 0, verdict: 'ok', tenu: true, aFond: true, ...(m.fc ? { fc: m.fc } : {}) })

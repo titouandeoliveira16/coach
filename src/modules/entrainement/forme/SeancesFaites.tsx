@@ -45,7 +45,8 @@ function titreVerdict(s: Seance): { texte: string; couleur: keyof typeof COULEUR
     n = s.blocs.w.length
     hors = s.blocs.w.filter((w) => !blocTenu(w, s.blocs!)).length
   }
-  if (!n) return undefined
+  // Séance sans plage à tenir (test, sprints à fond) : elle est faite, coche verte (9/12/2026, demande de Titouan)
+  if (!n) return s.controle?.lignes.length ? { texte: 'Séance faite', couleur: 'vert' } : undefined
   if (!hors) return { texte: 'Bon travail fait', couleur: 'vert' }
   return hors * 2 <= n ? { texte: 'Presque', couleur: 'orange' } : { texte: 'Séance pas tenue', couleur: 'rouge' }
 }
