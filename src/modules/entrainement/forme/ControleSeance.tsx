@@ -24,7 +24,7 @@ function Ligne({ l }: { l: LigneControle }) {
     return (
       <li className="flex items-baseline justify-between gap-3 py-1 text-sm">
         <span className="text-texte-2">{l.libelle}</span>
-        <span className="flex items-center gap-3 whitespace-nowrap tabular-nums"><span>{l.valeurs && l.valeurs.length <= 4 ? <b className="text-[15px]">{l.valeurs.join(' · ')} W</b> : <><b className="text-[15px]">{l.w} W</b>{l.valeurs && <span className="text-xs text-texte-3"> moy. · max {Math.max(...l.valeurs)}</span>}</>} <span className="text-xs text-texte-3">à fond</span></span><Check className="h-4 w-4 text-bon" strokeWidth={3} aria-label="fait" /></span>
+        <span className="flex items-center gap-3 whitespace-nowrap tabular-nums"><span><b className="text-[15px]">{l.w} W</b> <span className="text-xs text-texte-3">{l.valeurs ? 'moyenne à fond' : 'à fond'}</span></span><Check className="h-4 w-4 text-bon" strokeWidth={3} aria-label="fait" /></span>
       </li>
     )
   }

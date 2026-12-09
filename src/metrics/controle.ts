@@ -21,7 +21,7 @@ export interface LigneControle {
   rpe?: number
   /** Effort à fond (sprint, repère, test) : les watts tenus, sans plage ni verdict */
   aFond?: boolean
-  /** Efforts à fond : les watts de chacun, dans l'ordre (9/12/2026 : 622 et 782 W, et pas leur moyenne seule) */
+  /** Efforts à fond : les watts de chacun, dans l'ordre (la ligne affiche leur moyenne, choix de Titouan du 9/12/2026) */
   valeurs?: number[]
 }
 export interface Controle {
