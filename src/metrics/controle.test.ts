@@ -150,3 +150,27 @@ describe('tours de la montre (24/11/2026)', () => {
   })
 })
 
+
+describe('test DFA + sprints (9/12/2026)', () => {
+  const etapes = [
+    { w: 100, libelle: 'Mise en route', debutSec: 0, dureeSec: 600 },
+    { w: 115, libelle: 'Souple', debutSec: 600, dureeSec: 60 },
+    { w: 155, libelle: '2 × sprints', debutSec: 660, dureeSec: 360, repetition: { fois: 2, etapes: [
+      { libelle: 'Sprint à fond', controle: 'Sprints', dureeSec: 8 },
+      { w: 155, wMin: 145, wMax: 165, libelle: 'Z2', controle: 'Z2', dureeSec: 172 },
+    ] } },
+    { w: 140, libelle: 'Retour au calme', debutSec: 1020, dureeSec: 120 },
+  ]
+  // Fichier : sprints faits 20 s plus tard que prévu, Z2 à 120 W (cuit après le test)
+  const w1Hz: number[] = Array.from({ length: 1140 }, (_, t) => (t < 600 ? 100 : t < 680 ? 115 : t < 1020 ? 120 : 140))
+  for (const s of [680, 860]) for (let t = s; t < s + 8; t++) w1Hz[t] = 900
+  it('le sprint est lu à ~900 W même décalé de 20 s', () => {
+    const c = controlerSeance({ etapes, famille: 'z2', w1Hz, cpW: 235, titre: 'Test DFA-α1 + Z2 + 2 sprints' })!
+    const sprint = c.lignes.find((l) => l.libelle === 'Sprints')!
+    expect(sprint.w).toBeGreaterThan(850)
+  })
+  it("pas de ligne Z2 jugée dans un test, mais bien dans une Z2 normale", () => {
+    expect(controlerSeance({ etapes, famille: 'z2', w1Hz, cpW: 235, titre: 'Test DFA-α1 + Z2 + 2 sprints' })!.lignes.some((l) => l.libelle.startsWith('Z2'))).toBe(false)
+    expect(controlerSeance({ etapes, famille: 'z2', w1Hz, cpW: 235, titre: 'Endurance Z2 + 2 sprints' })!.lignes.some((l) => l.libelle.startsWith('Z2'))).toBe(true)
+  })
+})

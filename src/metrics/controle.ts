@@ -182,8 +182,11 @@ export function controlerSeance(o: {
   /** 1er seuil (watts, et FC haute de la Z2) : une Z2 un peu au-dessus de sa plage reste de l'endurance tant qu'elle est dessous */
   sv1W?: number
   fcSv1?: number
+  /** Titre de la séance prévue : un test (« Test… ») n'a pas sa Z2 jugée (9/12/2026, demande de Titouan) */
+  titre?: string
 }): Controle | undefined {
   const { etapes, famille, w1Hz, fc1Hz, cpW } = o
+  const test = /^Test/.test(o.titre ?? '')
   // Séance aux blocs nommés (saison fixe) : le test CP aussi a ses lignes (watts tenus)
   const nommee = etapes.some((e) => e.controle || e.repetition?.etapes.some((x) => x.controle))
   if ((famille === 'test' && !nommee) || (!w1Hz.length && !o.tours?.length)) return undefined
@@ -244,6 +247,23 @@ export function controlerSeance(o: {
     const f = FC?.length ? FC.slice(depart, Math.max(0, debut + duree)).filter(garder).filter((x) => x > 0) : []
     return { w: moyenne(w), fc: f.length ? moyenne(f) : undefined, duree: w.length }
   }
+  /**
+   * Effort court à fond (sprint de 8″ par ex.) sans tour : le meilleur effort de même durée à ±60 s de l'endroit prévu
+   * (9/12/2026 : un sprint à ~900 W lu à 356 W, la fenêtre recalée tombait à côté de quelques secondes).
+   */
+  const meilleurAutour = (i: number) => {
+    const d = plat[i].dureeSec
+    if (d > 60 || !W.length) return mesure(i)
+    // Avec les tours de la montre ou de Zwift : on part du début du tour (un tour de 8″ peut être mal coupé)
+    const debut = k !== undefined ? debutsTours[k + i] : plat[i].debutSec + off
+    const a = Math.max(0, debut - 60), b = Math.min(W.length, debut + d + 60)
+    let best = -1, at = a
+    for (let x = a; x + d <= b; x++) { const m = moyenne(W.slice(x, x + d)); if (m > best) { best = m; at = x } }
+    const lu = mesure(i)
+    if (best < 0 || best <= lu.w) return lu
+    const f = FC?.length ? FC.slice(at, at + d).filter((x) => x > 0) : []
+    return { w: best, fc: f.length ? moyenne(f) : undefined, duree: d }
+  }
   /** Moyenne pondérée par la durée de plusieurs étapes. */
   const groupe = (idx: number[]) => {
     const m = idx.map(mesure).filter((x) => x.duree > 0)
@@ -297,10 +317,18 @@ export function controlerSeance(o: {
     }
     // La Z2 en dernier : d'abord les blocs importants
     for (const [nom, g] of [...groupes].sort(([a], [b]) => Number(a.startsWith('Z2')) - Number(b.startsWith('Z2')))) {
-      const m = groupe(g.idx)
-      if (!m) continue
+      if (test && nom.startsWith('Z2')) continue
       const mins = g.ref.map((x) => x.wMin).filter((x): x is number => x !== undefined)
       const maxs = g.ref.map((x) => x.wMax).filter((x): x is number => x !== undefined)
+      const aFond = !mins.length || !maxs.length
+      const m = aFond ? (() => {
+        const v = g.idx.map(meilleurAutour).filter((x) => x.duree > 0)
+        const d = v.reduce((s, x) => s + x.duree, 0)
+        const avecFc = v.filter((x) => x.fc)
+        const dFc = avecFc.reduce((s, x) => s + x.duree, 0)
+        return d ? { w: v.reduce((s, x) => s + x.w * x.duree, 0) / d, fc: dFc ? Math.round(avecFc.reduce((s, x) => s + x.fc! * x.duree, 0) / dFc) : undefined } : undefined
+      })() : groupe(g.idx)
+      if (!m) continue
       if (mins.length && maxs.length) lignes.push(ligne(nom, m.w, Math.min(...mins), Math.max(...maxs), m.fc, nom.startsWith('Z2') ? undefined : plafonnee))
       else lignes.push({ libelle: nom, w: Math.round(m.w), wMin: 0, wMax: 0, verdict: 'ok', tenu: true, aFond: true, ...(m.fc ? { fc: m.fc } : {}) })
     }
@@ -362,7 +390,7 @@ export function controlerSeance(o: {
 
   // Z2 : temps au-dessus du 1er seuil sur les parties Z2 (puissance lissée sur 30 s ; seulement avec le fichier)
   let auDessusSeuil1: number | undefined
-  if ((famille === 'z2' || famille === 'z2-long') && w1Hz.length) {
+  if ((famille === 'z2' || famille === 'z2-long') && w1Hz.length && !test) {
     if (k !== undefined) off = (o.tours!.slice(0, k).reduce((a, t) => a + t.dureeSec, 0))
     const z2 = plat.filter((e) => e.libelle.startsWith('Z2'))
     const limite = o.sv1W ?? Math.max(SEUIL1_PCT_CP * cpW, ...z2.map((e) => e.wMax ?? 0))

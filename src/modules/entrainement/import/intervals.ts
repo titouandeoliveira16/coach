@@ -200,7 +200,7 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
         const blocs = prevue && blocsDeLaSeance(w1Hz, prevue, fc1Hz)
         const t90 = prevue && tempsFc90(prevue, fc1Hz, c.fcMax)
         // Contrôle de toute la séance (séries, over-unders, Z2) : chaque bloc dans sa plage ?
-        const controle = prevue?.velo?.etapes && c.cpW ? controlerSeance({ etapes: prevue.velo.etapes, famille: prevue.velo.famille, w1Hz, fc1Hz, cpW: c.cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1] }) : undefined
+        const controle = prevue?.velo?.etapes && c.cpW ? controlerSeance({ etapes: prevue.velo.etapes, famille: prevue.velo.famille, w1Hz, fc1Hz, cpW: c.cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre }) : undefined
         if (prevue && (blocs || t90 !== undefined || controle)) {
           await enregistrer(db.seances, { ...enregistree, ...(blocs ? { blocs } : {}), ...(t90 !== undefined ? { tempsFc90: t90 } : {}), ...(controle ? { controle } : {}) })
           const intensite = !['z2', 'z2-long', 'test'].includes(prevue.velo?.famille ?? 'z2')
@@ -221,7 +221,8 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
  */
 // 4 (24/11/2026) : tours de la montre recalés sur le fichier (un tour de récupération pris pour un bloc)
 // 5 (3/12/2026) : saison fixe, seulement les blocs importants (tableau validé par Titouan)
-const VERSION_CONTROLE = 5
+// 6 (9/12/2026) : sprints mesurés au meilleur effort autour de l'endroit prévu ; pas de Z2 jugée dans un test
+const VERSION_CONTROLE = 6
 /**
  * Séances prévues faites sans contrôle bloc par bloc (23/11/2026 : fichier de watts pas encore prêt sur Intervals à
  * l'import, la séance restait sans watts ni pouls par bloc) : fichier redemandé sur 14 jours, au plus une fois par heure, à
@@ -247,7 +248,7 @@ export async function completerControles() {
       const w1Hz = reechantillonner1Hz(f.time, f.watts)
       const fc1Hz = f.heartrate?.length ? reechantillonner1Hz(f.time, f.heartrate) : undefined
       const blocs = blocsDeLaSeance(w1Hz, prevue, fc1Hz)
-      const controle = controlerSeance({ etapes: prevue.velo.etapes, famille: prevue.velo.famille, w1Hz, fc1Hz, cpW: c.cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1] })
+      const controle = controlerSeance({ etapes: prevue.velo.etapes, famille: prevue.velo.famille, w1Hz, fc1Hz, cpW: c.cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre })
       if (!controle && !blocs) continue
       await enregistrer(db.seances, { ...(await db.seances.get(s.id))!, ...(blocs ? { blocs } : {}), ...(controle ? { controle } : {}) })
       const intensite = !['z2', 'z2-long', 'test'].includes(prevue.velo.famille)
@@ -271,7 +272,7 @@ export async function recontrolerRecentes() {
       if (!f?.time?.length || !f.watts?.length || !prevue?.velo?.etapes) continue
       const controle = controlerSeance({
         etapes: prevue.velo.etapes, famille: prevue.velo.famille, w1Hz: reechantillonner1Hz(f.time, f.watts),
-        fc1Hz: f.heartrate?.length ? reechantillonner1Hz(f.time, f.heartrate) : undefined, cpW: c.cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1],
+        fc1Hz: f.heartrate?.length ? reechantillonner1Hz(f.time, f.heartrate) : undefined, cpW: c.cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre,
       })
       if (!controle) continue
       // Ressenti déjà noté sur un bloc : on le garde
