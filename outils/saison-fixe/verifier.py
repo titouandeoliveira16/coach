@@ -69,7 +69,8 @@ for i, s in enumerate(S):
     # 6. 1er seuil : blocs de 10 à 25 min, au plus 60 % de la sortie longue, jamais en allégée
     for j in s['jours']:
         if 'shuttling' in j['titre']: continue
-        blocs = [seg for seg in j['seg'] if seg[1] == SV1]
+        # Paliers de 3 min d'un test (titre « Test… ») : pas des blocs au 1er seuil (9/12/2026, 1er seuil passé à 180 W)
+        blocs = [seg for seg in j['seg'] if seg[1] == SV1 and not (j['titre'].startswith('Test') and seg[0] == 3)]
         if blocs and t in ('allegee', 'affutage', 'recuperation', 'course'): p(i, f"1er seuil en semaine {t}")
         for seg in blocs:
             if not 10 <= seg[0] <= 25: p(i, f"{j['titre']} : bloc au 1er seuil de {seg[0]:.0f} min (10 à 25)")
