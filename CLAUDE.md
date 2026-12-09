@@ -92,7 +92,7 @@ En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé
 - Fonctions : `supabase/functions/intervals` (clé Intervals chiffrée) et `rappels` (notifications Web Push,
   appelée toutes les 15 min par pg_cron ; envoie aussi le rappel de saisie du Budget, réglé dans `reglages|budget`),
   `agenda` (séances prévues en iCal pour Google Agenda, clé secrète dans `reglages|agenda`). « Verify JWT » désactivé sur les trois.
-- SQL : `supabase/sql/01…14` (déjà exécutés). Toute nouvelle table doit recevoir ses droits explicitement
+- SQL : `supabase/sql/01…15` (déjà exécutés). Toute nouvelle table doit recevoir ses droits explicitement
   (le projet n'expose pas les nouvelles tables).
 - Modifier une fonction ou le SQL ne passe pas par GitHub : déployer via le serveur MCP `supabase` s'il est
   disponible, sinon donner à Titouan les étapes exactes dans le tableau de bord.

@@ -42,6 +42,8 @@ export interface AnalyseVfc {
   fcReposDeuxJours?: [number, number]
   /** Base du pouls au repos avant ces deux jours */
   fcReposBaseAvant?: number
+  /** VFC 7 j déjà sous la zone la veille (absent si on ne peut pas le savoir) */
+  sousZoneVeille?: boolean
 }
 
 const moyenne = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : undefined)
@@ -55,7 +57,7 @@ const VFC_PLAUSIBLE = [10, 250] as const
 const FC_REPOS_PLAUSIBLE = [30, 110] as const
 const dans = (v: number | undefined, [a, b]: readonly [number, number]) => (v !== undefined && v >= a && v <= b ? v : undefined)
 
-export function analyserVfc(jours: JourVfc[], date: string): AnalyseVfc {
+export function analyserVfc(jours: JourVfc[], date: string, avecVeille = true): AnalyseVfc {
   const jusquA = jours.filter((j) => j.date <= date).map((j) => ({ ...j, rmssd: dans(j.rmssd, VFC_PLAUSIBLE), fcRepos: dans(j.fcRepos, FC_REPOS_PLAUSIBLE) }))
   const base = jusquA.slice(-JOURS_BASE)
   const sept = jusquA.filter((j) => j.date > decaler(date, -7))
@@ -95,6 +97,10 @@ export function analyserVfc(jours: JourVfc[], date: string): AnalyseVfc {
   if (deux.every((v) => v !== undefined) && avantDeux.length >= JOURS_MIN_BASE) {
     res.fcReposDeuxJours = deux as [number, number]
     res.fcReposBaseAvant = moyenne(avantDeux)
+  }
+  if (avecVeille && res.ln7 !== undefined && res.zoneBasse !== undefined && res.ln7 < res.zoneBasse) {
+    const v = analyserVfc(jours, decaler(date, -1), false)
+    if (v.ln7 !== undefined && v.zoneBasse !== undefined) res.sousZoneVeille = v.ln7 < v.zoneBasse
   }
   return res
 }

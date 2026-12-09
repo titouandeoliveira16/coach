@@ -178,7 +178,27 @@ describe('signal', () => {
     expect(calculerSignal({ vfc: vfcOk, sommeilH: { nuit: 8.5, moyenne7: 6.98 } }).couleur).toBe('vert')
     expect(calculerSignal({ vfc: vfcOk, sommeilH: { nuit: 7.5, moyenne7: 7.6, moyenne30: 8 } }).couleur).toBe('vert')
     const n = analyserSommeil([{ date: '2026-10-21', h: 7 }, { date: '2026-10-22', h: 6 }, { date: '2026-10-23', h: 8 }], '2026-10-23')
-    expect(n).toEqual({ nuit: 8, moyenne7: 7, moyenne30: undefined })
+    expect(n).toEqual({ nuit: 8, veille: 6, moyenne7: 7, moyenne30: undefined })
+  })
+
+  it('nuit courte seule pour info ; elle compte si 2e de suite, semaine en manque ou autre signal (9/12/2026)', () => {
+    const seule = calculerSignal({ vfc: vfcOk, sommeilH: { nuit: 5.5, veille: 7.5, moyenne7: 7.4 } })
+    expect(seule.couleur).toBe('vert')
+    expect(seule.alertes.some((a) => a.code === 'nuit' && !a.compte)).toBe(true)
+    expect(seule.details.find((d) => d.icone === '😴')?.etat).toBe('info')
+    expect(calculerSignal({ vfc: vfcOk, sommeilH: { nuit: 5.5, veille: 5.8, moyenne7: 7.1 } }).couleur).toBe('orange')
+    expect(calculerSignal({ vfc: vfcOk, sommeilH: { nuit: 5.5, veille: 7, moyenne7: 6.6 } }).couleur).toBe('orange')
+    expect(calculerSignal({ vfc: { ...vfcOk, ln7: 3.9 }, sommeilH: { nuit: 5.5, veille: 7.5, moyenne7: 7.4 } }).couleur).toBe('rouge')
+  })
+
+  it('VFC sous la zone : orange à partir du 2e jour de suite (9/12/2026)', () => {
+    const j1 = calculerSignal({ vfc: { ...vfcOk, ln7: 3.9, sousZoneVeille: false } })
+    expect(j1.couleur).toBe('vert')
+    expect(j1.alertes.some((a) => a.code === 'vfc-1j' && !a.compte)).toBe(true)
+    expect(calculerSignal({ vfc: { ...vfcOk, ln7: 3.9, sousZoneVeille: true } }).couleur).toBe('orange')
+    const jours = Array.from({ length: 30 }, (_, i) => ({ date: decaler('2026-11-01', i), rmssd: i < 28 ? (i % 2 ? 90 : 110) : 20 }))
+    expect(analyserVfc(jours, '2026-11-29').sousZoneVeille).toBe(false)
+    expect(analyserVfc([...jours, { date: '2026-12-01', rmssd: 20 }], '2026-12-01').sousZoneVeille).toBe(true)
   })
 
   it('🔴 si deux indicateurs du corps ou malade ; fraîcheur et pic de charge pour info seulement', () => {
@@ -195,7 +215,7 @@ describe('signal', () => {
   it('lignes d’explication sous le feu, sans chiffres', () => {
     const s = calculerSignal({ vfc: { ...vfcOk, ln7: 3.9 }, ressenti: 4, sommeilH: { nuit: 5.5 } })
     expect(s.details.find((d) => d.icone === '💓')).toMatchObject({ etat: 'alerte' })
-    expect(s.details.find((d) => d.icone === '😴')?.texte).toBe('Nuit courte')
+    expect(s.details.find((d) => d.icone === '😴')?.texte).toBe('Nuit courte, avec un autre signal hors zone')
     expect(s.details.find((d) => d.icone === '🙂')).toMatchObject({ etat: 'ok' })
     expect(s.details.some((d) => /\d/.test(d.texte))).toBe(false)
     const sans = calculerSignal({ vfc: { ...vfcOk, lnJour: undefined }, sansMontre: true })

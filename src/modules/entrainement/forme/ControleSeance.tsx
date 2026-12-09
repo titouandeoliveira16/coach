@@ -42,7 +42,9 @@ function Ligne({ l }: { l: LigneControle }) {
       </span>
       <span className="whitespace-nowrap text-right tabular-nums">
         <b className="text-[15px]" style={l.tenu ? undefined : { color: couleur }}>{l.w} W</b>
-        <span className="ml-1 text-xs text-texte-3">{l.wMin}-{l.wMax}</span>
+        {l.tenu && l.verdict === 'bas'
+          ? <span className="ml-1 text-xs text-attention">{l.wMin - l.w} W sous</span>
+          : <span className="ml-1 text-xs text-texte-3">{l.wMin}-{l.wMax}</span>}
       </span>
       {/* Coche verte si le bloc est tenu, croix sinon (9/12/2026, demande de Titouan) */}
       {l.tenu ? <Check className="h-4 w-4 text-bon" strokeWidth={3} aria-label="tenu" /> : <X className="h-4 w-4 text-attention" strokeWidth={3} aria-label="pas tenu" />}

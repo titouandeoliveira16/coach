@@ -230,11 +230,15 @@ async function utiliseBudget(userId: string) {
   return !!data?.length
 }
 
-/** Vrai si `heure` ("HH:MM") tombe dans le quart d'heure qui commence à `debut`. */
-function dansLeQuart(heure: string, debut: string) {
+/**
+ * Vrai si `heure` ("HH:MM") tombe dans l'heure qui commence à `debut`. Audit du 9/12/2026 : avant, seul le quart d'heure
+ * de `debut` comptait, et un passage raté du serveur (environ 1 sur 13) faisait perdre le rappel du jour ; maintenant les
+ * passages suivants le rattrapent, et le rappel ne part qu'une fois par jour (`envoyes`).
+ */
+function dansLHeure(heure: string, debut: string) {
   const min = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5))
   const ecart = min(heure) - min(debut)
-  return ecart >= 0 && ecart < 15
+  return ecart >= 0 && ecart < 60
 }
 
 /** Vrai si un mouvement du budget a été saisi ou modifié aujourd'hui (dans le fuseau de l'appareil). */
@@ -382,7 +386,7 @@ async function rappelsDe(a: any, c: ClesVapid, remontees: { titre: string; texte
     }
 
     // Le lendemain d'un test CP enregistré dans l'appli (réglage « entrainement »), à 9 h : mettre la FTP Zwift à jour
-    if (!appliBudget && dansLeQuart(t.heure, '09:00')) {
+    if (!appliBudget && dansLHeure(t.heure, '09:00')) {
       const e = (await ligne(a.user_id, 'reglages', 'entrainement'))?.valeur as { tests?: { date: string; type: string; valeur: number }[] } | undefined
       const test = (e?.tests ?? []).filter((x) => x.type === 'cp').sort((x, y) => x.date.localeCompare(y.date)).pop()
       if (test && lendemain(test.date) === t.date)
@@ -390,21 +394,21 @@ async function rappelsDe(a: any, c: ClesVapid, remontees: { titre: string; texte
     }
 
     // Budget : rappel de saisie à l'heure choisie dans l'appli (réglage synchronisé « budget »).
-    // L'appel a lieu tous les quarts d'heure : le rappel part dans le quart d'heure choisi, donc une seule fois par jour.
+    // L'appel a lieu tous les quarts d'heure : le rappel part au premier passage réussi de l'heure choisie, une fois par jour.
     const budget = (await ligne(a.user_id, 'reglages', 'budget'))?.valeur as { rappelActif?: boolean; rappelHeure?: string; rappelReleves?: boolean; rappelControle?: boolean; rappelAbonnements?: boolean; dernierControle?: string } | undefined
     // Relevés du mois : le 5 à 9 h (sauf si désactivé dans Budget → Réglages), pour qui utilise le Budget
-    if (appliBudget && t.date.endsWith('-05') && dansLeQuart(t.heure, '09:00') && budget?.rappelReleves !== false && (await utiliseBudget(a.user_id)))
+    if (appliBudget && t.date.endsWith('-05') && dansLHeure(t.heure, '09:00') && budget?.rappelReleves !== false && (await utiliseBudget(a.user_id)))
       messages.push({ titre: '📈 Relevés du mois', texte: '2 minutes : note la valeur du jour de tes placements (PEA, CTO…). Pas tes livrets : ils suivent tes virements.', tag: 'releves', url: versBudget('patrimoine') })
     // Dimanche, à l'heure du rappel du soir : contrôle du solde du compte courant (sauf si déjà fait aujourd'hui)
-    if (appliBudget && t.jour === 0 && budget?.rappelControle !== false && budget?.dernierControle !== t.date && dansLeQuart(t.heure, budget?.rappelHeure ?? '21:00') && (await utiliseBudget(a.user_id)))
+    if (appliBudget && t.jour === 0 && budget?.rappelControle !== false && budget?.dernierControle !== t.date && dansLHeure(t.heure, budget?.rappelHeure ?? '21:00') && (await utiliseBudget(a.user_id)))
       messages.push({ titre: '🔍 Contrôle de la semaine', texte: "1 minute : compare le solde de ton compte courant avec celui de ta banque.", tag: 'controle', url: versBudget('mois') })
     // Abonnements dont le prélèvement est passé et pas encore confirmé (réglage « abonnements »), à l'heure du rappel du soir,
     // sauf si coupé dans Budget → Réglages
-    if (appliBudget && budget?.rappelAbonnements !== false && dansLeQuart(t.heure, budget?.rappelHeure ?? '21:00')) {
+    if (appliBudget && budget?.rappelAbonnements !== false && dansLHeure(t.heure, budget?.rappelHeure ?? '21:00')) {
       const n = await abonnementsAVerifier(a.user_id, t.date)
       if (n.length) messages.push({ titre: '🔁 Abonnements', texte: `${n.join(', ')} : est-ce passé sur ton compte ?`, tag: 'abonnements', url: versBudget('mois') })
     }
-    if (appliBudget && budget?.rappelActif && dansLeQuart(t.heure, budget.rappelHeure ?? '21:00')) {
+    if (appliBudget && budget?.rappelActif && dansLHeure(t.heure, budget.rappelHeure ?? '21:00')) {
       if (t.date.endsWith('-01'))
         messages.push({ titre: '📊 Bilan du mois', texte: 'Ton bilan du mois dernier est prêt. Les relevés, ce sera le 5 (après tes revenus de début de mois).', tag: 'bilan', url: versBudget('mois') })
       else if (!(await saisiAujourdhui(a.user_id, a.fuseau, t.date)))

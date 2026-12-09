@@ -291,7 +291,9 @@ export function controlerSeance(o: {
     const z2 = libelle.startsWith('Z2')
     const auDessusSv1 = (o.sv1W !== undefined && w > o.sv1W) || (o.fcSv1 !== undefined && fc !== undefined && fc > o.fcSv1)
     const bloque = z2 && (o.sv1W !== undefined || o.fcSv1 !== undefined) ? auDessusSv1 : plafond
-    return { libelle, w: Math.round(w), wMin, wMax, verdict, tenu: verdict === 'ok' || (verdict === 'haut' && !bloque), ...(fc ? { fc } : {}) }
+    // Jusqu'à 3 W sous la plage (9/12/2026, demande de Titouan) : toléré, compté comme tenu, mais affiché « x W sous »
+    const tolere = verdict === 'bas' && Math.round(w) >= wMin - TOLERANCE_BAS_W
+    return { libelle, w: Math.round(w), wMin, wMax, verdict, tenu: verdict === 'ok' || tolere || (verdict === 'haut' && !bloque), ...(fc ? { fc } : {}) }
   }
 
   const lignes: LigneControle[] = []
@@ -418,6 +420,9 @@ export function controlerSeance(o: {
 }
 
 /** Tous les blocs tenus (et une Z2 restée sous le 1er seuil) : la séance a fait le travail prévu. */
+/** Watts sous la plage encore tolérés (compteurs et home-trainers diffèrent de quelques watts) */
+export const TOLERANCE_BAS_W = 3
+
 export const controleTenu = (c: Controle) => c.lignes.every((l) => l.tenu) && (c.auDessusSeuil1 ?? 0) < MAX_AU_DESSUS_SEUIL1
 
 /** Bilan en une phrase, avec le ressenti des blocs s'il est saisi. */
@@ -425,13 +430,14 @@ export function bilanControle(c: Controle, famille: string) {
   const avecPlage = c.lignes.filter((l) => !l.aFond)
   const n = avecPlage.length
   const ok = avecPlage.filter((l) => l.verdict === 'ok').length
-  const bas = avecPlage.filter((l) => l.verdict === 'bas').length
+  const bas = avecPlage.filter((l) => l.verdict === 'bas' && !l.tenu).length
+  const justeSous = avecPlage.filter((l) => l.verdict === 'bas' && l.tenu).length
   const haut = avecPlage.filter((l) => l.verdict === 'haut')
   const phrases: string[] = []
   if (!n) phrases.push('Watts tenus sur tes efforts à fond.')
-  else if (bas === 0 && haut.length === 0) phrases.push(`${ok}/${n} dans la plage : le bon travail a été fait.`)
+  else if (bas === 0 && haut.length === 0) phrases.push(justeSous ? `${ok + justeSous}/${n} tenus, dont ${justeSous} juste sous la plage (toléré) : le bon travail a été fait.` : `${ok}/${n} dans la plage : le bon travail a été fait.`)
   else {
-    phrases.push(`${ok}/${n} dans la plage.`)
+    phrases.push(`${ok}/${n} dans la plage${justeSous ? `, ${justeSous} juste en dessous (toléré)` : ''}.`)
     if (bas) phrases.push(`${bas} en dessous : moins de travail que prévu, l'effet visé est plus faible.`)
     const hautsPlafond = haut.filter((l) => !l.tenu).length
     if (hautsPlafond) phrases.push(famille.startsWith('z2')

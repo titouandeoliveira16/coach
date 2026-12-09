@@ -51,18 +51,21 @@ export function analyserSommeil(nuits: { date: string; h?: number }[], date: str
   const moy = (x: number[], min: number) => (x.length >= min ? x.reduce((a, b) => a + b, 0) / x.length : undefined)
   return {
     nuit: nuits.find((n) => n.date === date)?.h,
+    veille: nuits.find((n) => n.date === decaler(date, -1))?.h,
     moyenne7: moy(entre(decaler(date, -6), date), 3),
     moyenne30: moy(entre(decaler(date, -36), decaler(date, -7)), 14),
   }
 }
 
 /** Nuit courte et dette de sommeil, comparées à ta normale (planchers absolus de 6 h). */
-function etatSommeil(h: { nuit?: number; moyenne7?: number; moyenne30?: number } | undefined, s: Seuils = SEUILS_DEFAUT) {
+function etatSommeil(h: { nuit?: number; veille?: number; moyenne7?: number; moyenne30?: number } | undefined, s: Seuils = SEUILS_DEFAUT) {
   // « 6 h ou moins » : définition du manque de sommeil de la méta-analyse de Craven 2022
-  const nuitCourte = h?.nuit !== undefined && (h.nuit <= s.nuitMinH || (h.moyenne30 !== undefined && h.nuit < h.moyenne30 - s.nuitEcartPersoH))
+  const courte = (n?: number) => n !== undefined && (n <= s.nuitMinH || (h?.moyenne30 !== undefined && n < h.moyenne30 - s.nuitEcartPersoH))
+  const nuitCourte = courte(h?.nuit)
+  const veilleCourte = courte(h?.veille)
   const dette = h?.moyenne7 !== undefined && (h.moyenne7 < s.moyenne7MinH || (h.moyenne30 !== undefined && h.moyenne7 < h.moyenne30 - s.ecartPersoH))
   const sousRepere = h?.moyenne7 !== undefined && h.moyenne7 < s.repereH
-  return { nuitCourte, dette, sousRepere }
+  return { nuitCourte, veilleCourte, dette, sousRepere }
 }
 
 /** "7 h 05" */
@@ -76,8 +79,8 @@ interface EntreeSignal {
   /** Moyenne des 5 notes de ressenti du matin */
   ressenti?: number
   sommeil?: number
-  /** Durée de sommeil (h) : nuit, moyenne 7 jours, moyenne habituelle (30 jours) */
-  sommeilH?: { nuit?: number; moyenne7?: number; moyenne30?: number }
+  /** Durée de sommeil (h) : nuit, nuit de la veille, moyenne 7 jours, moyenne habituelle (30 jours) */
+  sommeilH?: { nuit?: number; veille?: number; moyenne7?: number; moyenne30?: number }
   /** Absent tant que l'historique de charge est trop court */
   tsb?: number
   ratioPic?: number
@@ -89,7 +92,7 @@ interface EntreeSignal {
 }
 
 export interface Alerte {
-  code: 'vfc' | 'fc-repos' | 'ressenti' | 'dette' | 'tsb' | 'pic' | 'malade' | 'cv'
+  code: 'vfc' | 'vfc-1j' | 'fc-repos' | 'ressenti' | 'nuit' | 'dette' | 'tsb' | 'pic' | 'malade' | 'cv'
   texte: string
   /** false = information seulement (ne compte pas dans le nombre d'indicateurs) */
   compte: boolean
@@ -126,8 +129,13 @@ export function calculerSignal(e: EntreeSignal, s: Seuils = SEUILS_DEFAUT): Sign
 
   if (e.maladeOuDouleur) alertes.push({ code: 'malade', texte: 'Tu as signalé être malade ou avoir une douleur', compte: true })
 
+  // VFC sous ta zone : compte à partir du 2e jour de suite (audit du feu du 9/12/2026, choix de Titouan) ; le 1er jour,
+  // pour info. Les écarts d'un jour à la limite sont souvent plus petits que l'imprécision de la mesure (Plews 2012,
+  // Buchheit 2014 : lire la tendance, pas un jour isolé)
   if (vfc.ln7 !== undefined && vfc.zoneBasse !== undefined && vfc.ln7 < vfc.zoneBasse)
-    alertes.push({ code: 'vfc', texte: `VFC 7 j sous ta zone normale (ln ${f1(vfc.ln7)} < ${f1(vfc.zoneBasse)})`, compte: true })
+    alertes.push(vfc.sousZoneVeille === false
+      ? { code: 'vfc-1j', texte: `VFC 7 j sous ta zone depuis ce matin (ln ${f1(vfc.ln7)} < ${f1(vfc.zoneBasse)}) : orange si ça dure demain`, compte: false }
+      : { code: 'vfc', texte: `VFC 7 j sous ta zone normale (ln ${f1(vfc.ln7)} < ${f1(vfc.zoneBasse)})`, compte: true })
 
   // Pouls au repos : moyenne 7 j au-dessus de la base, ou 2 matins de suite à plus de 5 bpm (une seule alerte)
   const fc7Haut = vfc.fcRepos7 !== undefined && vfc.fcReposBase !== undefined && vfc.fcRepos7 > vfc.fcReposBase + s.fcReposEcart
@@ -145,9 +153,17 @@ export function calculerSignal(e: EntreeSignal, s: Seuils = SEUILS_DEFAUT): Sign
   const textes: string[] = []
   const h = e.sommeilH
   const etat = etatSommeil(h, s)
-  if (etat.nuitCourte) textes.push(h!.nuit! <= s.nuitMinH ? `nuit courte (${enHeures(h!.nuit!)}, ${s.nuitMinH} h ou moins)` : `nuit courte (${enHeures(h!.nuit!)} contre ${enHeures(h!.moyenne30!)} d'habitude)`)
   if (e.sommeil !== undefined && e.sommeil <= s.sommeilMax) textes.push('sommeil mauvais cette nuit')
   if (e.ressenti !== undefined && e.ressenti < s.ressentiMin) textes.push(`ressenti bas ce matin (${f1(e.ressenti)}/5)`)
+  // Nuit courte (audit du feu du 9/12/2026, choix de Titouan) : seule, pour info (une nuit de 5-6 h rend surtout l'effort
+  // plus dur à ressentir, sans watts perdus : Craven 2022, Gattoni 2025) ; elle compte si la veille était courte aussi, si
+  // le sommeil de la semaine est déjà en retard, ou si un autre signal est hors zone
+  if (etat.nuitCourte) {
+    const texte = h!.nuit! <= s.nuitMinH ? `nuit courte (${enHeures(h!.nuit!)}, ${s.nuitMinH} h ou moins)` : `nuit courte (${enHeures(h!.nuit!)} contre ${enHeures(h!.moyenne30!)} d'habitude)`
+    const autre = textes.length > 0 || alertes.some((a) => a.compte)
+    if (etat.veilleCourte || etat.dette || autre) textes.unshift(`${texte}${etat.veilleCourte ? ', 2e de suite' : etat.dette ? ', semaine déjà en manque de sommeil' : ''}`)
+    else alertes.push({ code: 'nuit', texte: `${texte.replace(/^./, (c) => c.toUpperCase())} : seule, elle ne change pas ta séance`, compte: false })
+  }
   if (textes.length) alertes.push({ code: 'ressenti', texte: textes.join(', ').replace(/^./, (c) => c.toUpperCase()), compte: true })
   if (etat.dette) alertes.push({ code: 'dette', texte: h!.moyenne7! < s.moyenne7MinH ? `Sommeil de la semaine : ${enHeures(h!.moyenne7!)} en moyenne (moins de ${s.moyenne7MinH} h)` : `Sommeil de la semaine : ${enHeures(h!.moyenne7!)} contre ${enHeures(h!.moyenne30!)} d'habitude`, compte: false })
 
@@ -195,6 +211,7 @@ function detailsSignal(e: EntreeSignal, alertes: Alerte[], calibration: boolean,
   if (e.sansMontre) info('⌚', 'Nuit sans montre : on se fie aux nuits d’avant')
   else if (e.vfc.lnJour === undefined) info('⌚', 'Mesure de la nuit pas (encore) arrivée : on se fie aux nuits d’avant')
   if (a('vfc')) alerte('💓', 'Récupération plus basse que d’habitude sur la semaine', ['recuperation', 'Plus basse'])
+  else if (a('vfc-1j')) info('💓', 'Récupération un peu basse depuis ce matin (pour info : orange si ça dure 2 jours)', ['recuperation', 'Un peu basse'])
   else if (calibration) info('💓', 'Récupération : l’appli apprend encore ta normale', ['recuperation', 'En calibration'])
   else if (e.vfc.ln7 !== undefined) ok('💓', 'Récupération normale', ['recuperation', 'Normale'])
   if (a('cv')) info('〰️', 'Récupération irrégulière cette semaine (pour info)')
@@ -205,11 +222,12 @@ function detailsSignal(e: EntreeSignal, alertes: Alerte[], calibration: boolean,
 
   // Sommeil
   const h = e.sommeilH
-  const { nuitCourte, dette, sousRepere } = etatSommeil(h, s)
+  const { nuitCourte, veilleCourte, dette, sousRepere } = etatSommeil(h, s)
   // 26/11/2026 (relecture du feu) : une mauvaise nuit notée compte dans la couleur ; elle est toujours affichée (avant, elle
   // disparaissait derrière le manque de sommeil de la semaine ou le repère des 7 heures)
   const mauvaiseNuit = e.sommeil !== undefined && e.sommeil <= s.sommeilMax
-  if (nuitCourte) alerte('😴', dette ? 'Nuit courte, et manque de sommeil sur la semaine' : 'Nuit courte', ['sommeil', 'Nuit courte'])
+  if (nuitCourte && a('nuit')) info('😴', 'Nuit courte (pour info : une nuit seule ne change pas ta séance)', ['sommeil', 'Nuit courte'])
+  else if (nuitCourte) alerte('😴', veilleCourte ? '2e nuit courte de suite' : dette ? 'Nuit courte, et manque de sommeil sur la semaine' : 'Nuit courte, avec un autre signal hors zone', ['sommeil', 'Nuit courte'])
   else if (mauvaiseNuit) alerte('😴', dette ? 'Mauvaise nuit d’après toi, et manque de sommeil sur la semaine' : 'Mauvaise nuit d’après toi', ['sommeil', 'Mauvaise nuit'])
   else if (dette) info('😴', 'Manque de sommeil sur la semaine (pour info : la couleur suit ta nuit)', ['sommeil', 'En retard'])
   // Conseil (le feu ne change pas) : sieste courte en début d'après-midi (Mesas 2023, Lastella 2021)

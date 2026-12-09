@@ -176,3 +176,14 @@ describe('test DFA + sprints (9/12/2026)', () => {
     expect(controlerSeance({ etapes, famille: 'z2', w1Hz, cpW: 235, titre: 'Endurance Z2 + 2 sprints' })!.lignes.some((l) => l.libelle.startsWith('Z2'))).toBe(true)
   })
 })
+
+it('jusqu’à 3 W sous la plage : toléré (tenu, verdict « bas ») ; au-delà, pas tenu (9/12/2026)', () => {
+  const s = construireIntervalles(formatDe('seuil-8-10')!, 0, 235, 0)
+  const plat = deplier(s.velo.etapes!)
+  const essai = (ecart: number) => {
+    const tours = plat.map((e) => ({ dureeSec: e.dureeSec, w: e.wMin ? e.wMin - ecart : e.w ?? 0 }))
+    return controlerSeance({ etapes: s.velo.etapes!, famille: 'seuil', w1Hz: [], cpW: 235, tours })!.lignes
+  }
+  expect(essai(2).every((l) => l.verdict === 'bas' && l.tenu)).toBe(true)
+  expect(essai(5).every((l) => l.verdict === 'bas' && !l.tenu)).toBe(true)
+})
