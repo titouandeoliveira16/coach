@@ -32,7 +32,9 @@ export function SaisieMatin({ existante, onTermine }: { existante?: MesureMatin;
   // une ligne (toucher pour corriger) ; les chiffres de la montre déjà reçus aussi
   const [edite, setEdite] = useState<string>()
   const [chiffresOuverts, setChiffresOuverts] = useState(false)
-  const chiffresRecus = m.vfcMs !== undefined && m.fcRepos !== undefined && m.sommeilH !== undefined
+  // Résumé replié seulement si les chiffres étaient déjà là à l'ouverture (montre, ou saisie rouverte) : sinon la carte se
+  // repliait en quittant la case des heures, avant de pouvoir taper les minutes (9/12/2026)
+  const [chiffresRecus] = useState(() => m.vfcMs !== undefined && m.fcRepos !== undefined && m.sommeilH !== undefined)
   const enCours = QUESTIONS.find((q) => q.cle === edite) ?? QUESTIONS.find((q) => m[q.cle] === undefined)
   const repondues = QUESTIONS.filter((q) => m[q.cle] !== undefined && q !== enCours)
   // Pesée : dernière étape, déjà faite si le poids du jour (ou « pas de pesée ») est enregistré
