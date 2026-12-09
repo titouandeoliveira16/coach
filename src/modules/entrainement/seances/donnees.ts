@@ -159,8 +159,26 @@ export async function trouverDoublon(s: Pick<Seance, 'id' | 'date' | 'debut' | '
 /** Richesse des données d'une séance : on garde la plus riche lors d'une fusion. */
 export const richesse = (s: Seance) => (s.kj ? 4 : 0) + (s.tempsZones ? 2 : 0) + (s.fcMoy ? 1 : 0) + (s.distanceKm ? 1 : 0)
 
+/**
+ * Laquelle des deux versions d'une même sortie garder : [gardée, autre].
+ * Deux enregistrements de plus de 2 min d'écart (ex. montre arrêtée à la fin du test, Zwift jusqu'au bout) : la plus
+ * longue, qui contient toute la séance, si elle a les watts ou si l'autre ne les a pas non plus (9/12/2026, demande
+ * de Titouan). Sinon la plus riche ; à égalité, la première.
+ */
+export function aGarder(a: Seance, b: Seance): [Seance, Seance] {
+  if (a.debut && b.debut && Math.abs(a.dureeSec - b.dureeSec) > 120) {
+    const [longue, courte] = a.dureeSec > b.dureeSec ? [a, b] : [b, a]
+    if (longue.kj || !courte.kj) return [longue, courte]
+  }
+  return richesse(b) > richesse(a) ? [b, a] : [a, b]
+}
+
 /** Fusionne deux versions d'une même séance : données de la plus riche, ressenti saisi conservé. */
 export function fusionner(gardee: Seance, autre: Seance): Seance {
+  // Cœur et distance de l'autre version seulement si elle couvre presque toute la séance (9/12/2026) : le cœur d'une
+  // montre arrêtée au bout de 30 min sur 40 fausserait la moyenne
+  const couvre = autre.dureeSec >= 0.9 * gardee.dureeSec
+  const prendre = <T,>(x: T | undefined, y: T | undefined) => x ?? (couvre ? y : undefined)
   return {
     ...gardee,
     rpe: gardee.rpe ?? autre.rpe,
@@ -170,11 +188,11 @@ export function fusionner(gardee: Seance, autre: Seance): Seance {
     prevueId: gardee.prevueId ?? autre.prevueId,
     meilleurs: gardee.meilleurs ?? autre.meilleurs,
     // Ce qui manque à la plus riche est pris dans l'autre (16/11/2026) : ex. watts du compteur + cœur de la montre
-    fcMoy: gardee.fcMoy ?? autre.fcMoy,
-    fcMax: gardee.fcMax ?? autre.fcMax,
-    tempsZones: gardee.tempsZones ?? autre.tempsZones,
-    distanceKm: gardee.distanceKm ?? autre.distanceKm,
-    deniveleM: gardee.deniveleM ?? autre.deniveleM,
+    fcMoy: prendre(gardee.fcMoy, autre.fcMoy),
+    fcMax: prendre(gardee.fcMax, autre.fcMax),
+    tempsZones: prendre(gardee.tempsZones, autre.tempsZones),
+    distanceKm: prendre(gardee.distanceKm, autre.distanceKm),
+    deniveleM: prendre(gardee.deniveleM, autre.deniveleM),
     autresIds: [...new Set([...(gardee.autresIds ?? []), ...(autre.autresIds ?? []), ...(autre.idExterne ? [autre.idExterne] : [])])]
       .filter((id) => id !== gardee.idExterne),
   }
@@ -194,7 +212,7 @@ export async function nettoyerDoublons() {
       const b = actuelles.get(brut.id) ?? brut
       if (b.id === a.id || supprimees.has(b.id) || b.date < decalerJour(a.date, -1) || b.date > decalerJour(a.date, 1)) continue
       if (!sontDoublons(a, b)) continue
-      const [gardee, autre] = richesse(b) > richesse(a) ? [b, a] : [a, b]
+      const [gardee, autre] = aGarder(a, b)
       const fusion = fusionner(gardee, autre)
       await enregistrer(db.seances, fusion)
       await supprimer(db.seances, autre.id)

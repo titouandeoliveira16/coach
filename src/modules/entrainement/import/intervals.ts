@@ -4,7 +4,7 @@ import { aujourdhui, decalerJour, versJour } from '../../../core/dates'
 import type { Profil } from '../../../core/profil'
 import { enregistrer } from '../../../core/stockage'
 import { CLE_PUBLIQUE, URL_SUPABASE, supabase } from '../../../core/supabase'
-import { chargerContexte, completerMetriques, enregistrerSeance, fusionner, nettoyerDoublons, richesse, trouverDoublon } from '../seances/donnees'
+import { chargerContexte, completerMetriques, aGarder, enregistrerSeance, fusionner, nettoyerDoublons, trouverDoublon } from '../seances/donnees'
 import { sportDepuisType } from '../sports'
 import type { MesureMatin, Seance } from '../types'
 import { meilleursEfforts, reechantillonner1Hz } from '../../../metrics/puissance'
@@ -187,8 +187,8 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
       s = completerMetriques(s, c)
       const doublon = await trouverDoublon(s)
       if (doublon) {
-        const [gardee, autre] = richesse(s) > richesse(doublon) ? [{ ...s, id: doublon.id }, doublon] : [doublon, s]
-        s = fusionner(gardee, autre)
+        const [gardee, autre] = aGarder(s, doublon)
+        s = fusionner(gardee === s ? { ...s, id: doublon.id } : gardee, autre)
       }
       const enregistree = await enregistrerSeance(s)
       // Watts de chaque bloc comparés à la séance prévue ; tous tenus → progression validée toute seule
