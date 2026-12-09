@@ -3,7 +3,7 @@ import { aujourdhui, decalerJour } from '../../../core/dates'
 import { enregistrer, supprimer } from '../../../core/stockage'
 import { plage, type Etape, type SeanceVelo, type SousEtape } from '../../../metrics/programme'
 import type { SeanceForce } from '../muscu/force'
-import type { ReglagesEntrainement, SeancePrevue, TypeSeance } from '../types'
+import type { ReglagesEntrainement, SeancePrevue, TypeSeance, ZoneVelo } from '../types'
 
 /**
  * Saison fixe (2/12/2026, choix de Titouan) : la saison est écrite et vérifiée à la main (outils/saison-fixe), puis
@@ -38,6 +38,8 @@ export interface SaisonFixe {
   version: 1
   /** CP pour laquelle les watts sont écrits */
   cpRef: number
+  /** Repères écrits avec la saison (watts pour cpRef) : sv1W = ton 1er seuil, haut de ta Z2 */
+  reperes?: { sv1W?: number }
   semaines: SemaineFixe[]
 }
 
@@ -57,7 +59,28 @@ export function verifierSaisonFixe(s: unknown): SaisonFixe {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(w.lundi) || new Date(`${w.lundi}T12:00:00`).getDay() !== 1) throw new Error(`Saison fixe : « ${w.lundi} » n'est pas un lundi.`)
     if (!Array.isArray(w.jours) || w.jours.length !== 7) throw new Error(`Saison fixe : la semaine du ${w.lundi} doit avoir 7 jours.`)
   }
-  return { version: 1, cpRef: f.cpRef, semaines: f.semaines }
+  const sv1W = Number(f.reperes?.sv1W)
+  return { version: 1, cpRef: f.cpRef, ...(sv1W > 0 && sv1W < f.cpRef ? { reperes: { sv1W } } : {}), semaines: f.semaines }
+}
+
+/** 1er seuil de la saison (watts pour cpRef) : le repère écrit, sinon le plus long bloc d'une séance « 1er seuil » à venir. */
+export function sv1DeLaSaison(s: SaisonFixe, jour: string): number | undefined {
+  if (s.reperes?.sv1W) return s.reperes.sv1W
+  for (const w of s.semaines) {
+    for (const [n, j] of w.jours.entries()) {
+      if (j.t !== 'sv1' || decalerJour(w.lundi, n) < jour) continue
+      const blocs = j.seg.filter(([m, x]) => m >= 10 && x < A_FOND_W && x < s.cpRef)
+      if (blocs.length) return blocs.reduce((a, b) => (b[0] > a[0] ? b : a))[1]
+    }
+  }
+  return undefined
+}
+
+/** Zones vélo dont la limite Z2 / Z3 suit le 1er seuil de la saison (9/12/2026, demande de Titouan). */
+export function zonesAvecSv1(zones: ZoneVelo[], sv1: number): ZoneVelo[] {
+  if (zones.length < 3 || !(sv1 > (zones[1].wMin ?? 0)) || !(sv1 + 1 < (zones[2].wMax ?? Infinity))) return zones
+  if (zones[1].wMax === sv1 && zones[2].wMin === sv1 + 1) return zones
+  return zones.map((z, i) => (i === 1 ? { ...z, wMax: sv1 } : i === 2 ? { ...z, wMin: sv1 + 1 } : z))
 }
 
 const arrondi5 = (n: number) => Math.round(n / 5) * 5
@@ -397,6 +420,11 @@ export async function appliquerSaisonFixe() {
   const e = (await db.reglages.get('entrainement'))?.valeur as Partial<ReglagesEntrainement> | undefined
   const cpW = e?.cpW && e.cpW >= 50 ? e.cpW : s.cpRef
   const jour = aujourdhui()
+  const sv1 = sv1DeLaSaison(s, jour)
+  if (e?.zonesVelo?.length && sv1) {
+    const zones = zonesAvecSv1(e.zonesVelo, Math.round((sv1 * cpW) / s.cpRef))
+    if (zones !== e.zonesVelo) await enregistrer(db.reglages, { id: 'entrainement', valeur: { ...e, zonesVelo: zones } })
+  }
   const voulues = prevuesDeLaSaison(s, cpW).filter((p) => p.date >= jour)
   const ids = new Set(voulues.map((p) => p.id))
   const existantes = await db.prevues.where('date').aboveOrEqual(jour).toArray()

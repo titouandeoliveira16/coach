@@ -6,7 +6,7 @@ import { enregistrer } from '../../../core/stockage'
 import { adapterDuJour, raccourcirFixe } from '../plan/adaptation'
 import { controlerSeance } from '../../../metrics/controle'
 import { deplier, type Etape } from '../../../metrics/programme'
-import { CLE_SAISON_FIXE, appliquerSaisonFixe, etapesDe, muscuDe, prevuesDeLaSaison, verifierSaisonFixe, type JourFixe, type SaisonFixe } from './saisonFixe'
+import { CLE_SAISON_FIXE, appliquerSaisonFixe, etapesDe, muscuDe, prevuesDeLaSaison, verifierSaisonFixe, sv1DeLaSaison, zonesAvecSv1, type JourFixe, type SaisonFixe } from './saisonFixe'
 
 // Saison d'exemple (valeurs fictives, CP de référence 200 W)
 const z2: JourFixe = { t: 'z2', titre: 'Endurance Z2', min: 60, kj: 470, det: ['Z2'], seg: [[5, 120], [9, 130], [1, 100], [9, 130], [1, 100], [9, 130], [1, 100], [9, 130], [1, 100], [9, 130], [1, 100], [2, 130], [3, 120]] }
@@ -162,5 +162,35 @@ describe('watts du texte recalés sur la CP (7/12/2026)', () => {
     expect(recalerTexte('Grands cols au tempo, 190-205 W', 1.1)).toBe('Grands cols au tempo, 210-225 W')
     expect(recalerTexte('3 × 2′ à 235 W / 1′ souple ; 20 % du W′', 1)).toBe('3 × 2′ à 235 W / 1′ souple ; 20 % du W′')
     expect(recalerTexte('6 sprints de 8″, 4′ de Z2 entre ; 500 kJ', 1.2)).toBe('6 sprints de 8″, 4′ de Z2 entre ; 500 kJ')
+  })
+})
+
+describe('limite Z2 / Z3 qui suit le 1er seuil (9/12/2026)', () => {
+  const zones = [
+    { nom: 'Z1', wMin: 0, wMax: 110 }, { nom: 'Z2', wMin: 110, wMax: 150 }, { nom: 'Z3', wMin: 151, wMax: 180 },
+    { nom: 'Z4', wMin: 181, wMax: 210 }, { nom: 'Z5', wMin: 211, wMax: 300 }, { nom: 'Sprint', wMin: 500 },
+  ]
+  const jour = (t: JourFixe['t'], seg: [number, number][]): JourFixe => ({ t, titre: 'x', seg, det: [], min: 60, kj: 0, dures: 0 } as unknown as JourFixe)
+  const repos = jour('repos' as JourFixe['t'], [])
+  const saison = (reperes?: { sv1W: number }): SaisonFixe => ({
+    version: 1, cpRef: 200, ...(reperes ? { reperes } : {}),
+    semaines: [{ lundi: '2026-12-07', jours: [repos, repos, jour('sv1', [[10, 100], [20, 140], [5, 100]]), repos, repos, repos, repos] } as unknown as SaisonFixe['semaines'][number]],
+  })
+  it('repère écrit, sinon le bloc au 1er seuil à venir', () => {
+    expect(sv1DeLaSaison(saison({ sv1W: 145 }), '2026-12-09')).toBe(145)
+    expect(sv1DeLaSaison(saison(), '2026-12-09')).toBe(140)
+    expect(sv1DeLaSaison(saison(), '2026-12-10')).toBeUndefined()
+  })
+  it('déplace seulement la limite Z2 / Z3', () => {
+    const z = zonesAvecSv1(zones, 160)
+    expect(z[1]).toMatchObject({ wMin: 110, wMax: 160 })
+    expect(z[2]).toMatchObject({ wMin: 161, wMax: 180 })
+    expect(z[3]).toBe(zones[3])
+    expect(zonesAvecSv1(z, 160)).toBe(z)
+    expect(zonesAvecSv1(zones, 185)).toBe(zones)
+  })
+  it('le repère est gardé à l’import', () => {
+    const s = verifierSaisonFixe({ ...saison({ sv1W: 145 }), reperes: { sv1W: 145, autre: 1 } })
+    expect(s.reperes).toEqual({ sv1W: 145 })
   })
 })

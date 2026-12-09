@@ -88,7 +88,7 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
       <div className="flex items-center justify-between">
         <button type="button" aria-label="Semaine précédente" disabled={lundi <= premier} onClick={() => setLundi(decalerJour(lundi, -7))} className="flex min-h-11 min-w-11 items-center justify-center text-texte-2 disabled:opacity-30"><ChevronLeft size={22} /></button>
         <div className="text-center">
-          <p className="font-semibold">{s ? `S${i + 1} · ${nomBloc(saison, i)}` : 'Hors saison'}{s && TYPES[s.type] && <span className="ml-1.5 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-texte-2">{TYPES[s.type]}</span>}</p>
+          <p className="font-semibold">{s ? `S${i + 1} · ${nomBloc(saison, i)}` : 'Hors saison'}{s && TYPES[s.type] && !nomBloc(saison, i).toLowerCase().includes(TYPES[s.type].slice(0, 4).toLowerCase()) && <span className="ml-1.5 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-texte-2">{TYPES[s.type]}</span>}</p>
           <p className="text-xs text-texte-3">{court(lundi)} – {court(decalerJour(lundi, 6))}{s?.min ? ` · ${duree(s.min)}` : ''}</p>
         </div>
         <button type="button" aria-label="Semaine suivante" disabled={lundi >= dernier} onClick={() => setLundi(decalerJour(lundi, 7))} className="flex min-h-11 min-w-11 items-center justify-center text-texte-2 disabled:opacity-30"><ChevronRight size={22} /></button>
@@ -156,7 +156,7 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
                 className={`presse flex w-full items-center gap-2.5 rounded-xl border-l-[3px] px-3 py-2 text-left ${estAuj ? 'border-accent bg-accent/10' : 'border-transparent bg-surface'}`}>
                 <span className="w-12 shrink-0 text-xs text-texte-3">{nomJ}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{p.titre.replace(/ \(fait\)$/, '')}</span>
+                  <span className="block truncate text-sm font-semibold">{p.titre.replace(/ \(fait\)$/, '').replace(sousMuscu.length ? / \+ muscu\b.*$/i : /$^/, '')}</span>
                   {jf && jf.seg.length > 0 && jf.t !== 'muscu' && jf.t !== 'fait' && p.sport === 'velo' && <MiniProfil j={jf} cpRef={saison.cpRef} cpW={cpW} zones={r.zonesVelo} />}
                 </span>
                 <span className="shrink-0 text-xs">{faite ? <span className="font-semibold text-bon">faite ✓</span> : <span className="text-texte-2">{duree(p.dureeMin)}</span>}</span>
@@ -295,7 +295,7 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
                   base += v
                   return <rect key={c} x={x} y={y1} width={w} height={Math.max(0, y0 - y1 - 1)} rx="1.5" fill={couleur} opacity={actuelle >= 0 && i < actuelle ? 0.5 : 1} />
                 })}
-                {i % 4 === 0 && <text x={x + w / 2} y={H - 4} textAnchor="middle" fontSize="10.5" fill="var(--color-texte-3)">{court(s.lundi)}</text>}
+                {i % 4 === 0 && x + w / 2 < W - 16 && <text x={x + w / 2} y={H - 4} textAnchor="middle" fontSize="10.5" fill="var(--color-texte-3)">{court(s.lundi)}</text>}
               </g>
             )
           })}
@@ -307,7 +307,7 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
               <b className="text-base">S{choisie + 1} · {nomBloc(saison, choisie)}{blocSel ? ` · semaine ${choisie - blocSel.de + 1} sur ${blocSel.a - blocSel.de + 1}` : ''}</b>
               <span className="text-accent">›</span>
             </span>
-            <span className="mt-0.5 block text-sm text-texte-2">{court(sel.lundi)} – {court(decalerJour(sel.lundi, 6))} · {duree(sel.min ?? 0)} · {formatNombre(Math.round((sel.kj ?? 0) * k))} kJ · {sel.facile} % facile{TYPES[sel.type] ? ` · ${TYPES[sel.type]}` : ''}</span>
+            <span className="mt-0.5 block text-sm text-texte-2">{court(sel.lundi)} – {court(decalerJour(sel.lundi, 6))} · {duree(sel.min ?? 0)} · {formatNombre(Math.round((sel.kj ?? 0) * k))} kJ · {sel.facile} % facile{TYPES[sel.type] && !nomBloc(saison, choisie).toLowerCase().includes(TYPES[sel.type].slice(0, 4).toLowerCase()) ? ` · ${TYPES[sel.type]}` : ''}</span>
             <span className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[13px] text-texte-2">
               {CATS.filter(([c]) => sel.cat?.[c]).map(([c, l, couleur]) => <span key={c} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: couleur }} />{l} {formatNombre(Math.round((sel.cat?.[c] ?? 0) * k))}</span>)}
             </span>
