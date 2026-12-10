@@ -9,6 +9,8 @@ interface Adaptation {
   /** Déroulé à suivre (version adaptée le cas échéant) */
   etapes?: Etape[]
   modifiee: boolean
+  /** Titre de la version proposée (absent : celui de la séance) */
+  titre?: string
 }
 
 const INTENSITES = ['vo2-courts', 'vo2-longs', 'seuil-plus', 'seuil', 'seuil-variable', 'sweet-spot', 'tempo', 'relances', 'sprints']
@@ -34,6 +36,10 @@ export function adapterDuJour(p: SeancePrevue, couleur: Couleur, malade = false)
   const tresFacile = (min: number): Etape[] => [{ debutSec: 0, dureeSec: min * 60, libelle: 'Très facile, pédale souple (RPE ≤ 2)', w: cpEff ? arrondi5(cpEff * 0.5) : p.velo?.cibleW ? arrondi5(p.velo.cibleW * 0.8) : undefined }]
 
   if (couleur === 'rouge') {
+    // Jour de course (10/12/2026) : on ne la remplace pas par 4 h d'endurance ; malade = pas de départ
+    if (p.velo?.famille === 'course') return malade
+      ? { texte: 'Feu rouge, malade : pas de départ aujourd’hui, repos.', titre: 'Repos (pas de départ)', modifiee: true }
+      : { texte: 'Feu rouge : écoute tes sensations à l’échauffement ; si ça ne va pas, pas de départ. Fièvre ou malade : pas de départ.', etapes, modifiee: false }
     if (p.sport === 'velo' && malade) return { texte: 'Feu rouge, malade ou douleur : repos aujourd’hui.', etapes: tresFacile(30), modifiee: true }
     if (p.sport === 'velo') {
       // Endurance basse le temps prévu, au bas de la Z2 (56 % de la CP) ; l'intensité du jour n'est pas rattrapée
@@ -46,20 +52,48 @@ export function adapterDuJour(p: SeancePrevue, couleur: Couleur, malade = false)
   }
 
   // Orange
-  if (p.velo?.famille === 'test') return { texte: 'Feu orange : ton test est reporté à un autre jour de la semaine (il faut être frais pour qu’il soit juste). Fais 45 min de Z2 à la place.', modifiee: true }
+  // Jour de course (10/12/2026) : le feu ne change pas la course, il dit comment la courir
+  if (p.velo?.famille === 'course') return { texte: 'Feu orange : course maintenue. Pars prudemment et mange tôt (dès la première demi-heure).', etapes, modifiee: false }
+  const z2 = wZ2(etapes, p.velo?.cpW)
+  // Test (10/12/2026) : jamais un jour orange (il faut être frais pour qu'il soit juste) ; rien n'est reporté tout seul
+  if (p.velo?.famille === 'test') return {
+    texte: 'Feu orange : pas de test aujourd’hui (il faut être frais pour qu’il soit juste) : 45 min de Z2. Préviens ton entraîneur pour qu’il le replace.',
+    titre: 'Endurance Z2 · 45 min (pas de test)',
+    etapes: [{ debutSec: 0, dureeSec: 45 * 60, libelle: 'Z2', w: z2 }], modifiee: true,
+  }
   // Spéciales d'enduro : très intenses et engagées techniquement, jamais un jour orange
   if (p.velo?.famille === 'vtt-speciales') return { texte: 'Feu orange : pas de spéciales aujourd’hui (effort très intense et engagé). 45 min de VTT technique tranquille ou de Z2 à la place.', modifiee: true }
   // Séance dédiée au 1er seuil (13/11/2026) : un jour orange, de l'endurance sans les blocs, un quart plus courte
   if (p.velo?.formatId === 'sv1-dedie') {
     const min = arrondi5(p.dureeMin * 0.75)
-    // Mise en route à 90 % de la Z2 (depuis le 23/11/2026) : on retrouve tes watts Z2 (avant : ÷ 0,85, 6 % trop haut)
-    const w = etapes?.[0]?.w ? arrondi5(etapes[0].w / 0.9) : undefined
-    return { texte: `Feu orange : endurance sans les blocs au 1er seuil (${min} min en Z2).`, etapes: [{ debutSec: 0, dureeSec: min * 60, libelle: 'Endurance Z2, sans les blocs au 1er seuil', w }], modifiee: true }
+    // Tes watts Z2 de la séance (10/12/2026) ; sinon la mise en route à 90 % de la Z2
+    const w = trouverZ2(etapes) ?? (etapes?.[0]?.w ? arrondi5(etapes[0].w / 0.9) : undefined)
+    return { texte: `Feu orange : endurance sans les blocs au 1er seuil (${min} min en Z2).`, titre: `Endurance Z2 · ${min} min (sans les blocs)`, etapes: [{ debutSec: 0, dureeSec: min * 60, libelle: 'Endurance Z2, sans les blocs au 1er seuil', w }], modifiee: true }
+  }
+  if (p.velo?.fixe && etapes && !intensiteVelo && p.velo.famille !== 'sprints') {
+    // Z2 + repères à fond (10/12/2026) : un jour de fatigue, ils ne voudraient rien dire ; il reste la Z2, même durée
+    if (/rep[èe]res/i.test(p.titre)) {
+      const out = fusionnerZ2(etapes.map((e) => (!e.repetition && fort(e, p.velo!.cpW ?? 0) ? { ...e, libelle: 'Z2', w: z2, wMin: undefined, wMax: undefined, controle: undefined } : e)))
+      return { texte: 'Feu orange : pas de repères à fond aujourd’hui (fatigué, ils ne voudraient rien dire), Z2 seulement.', titre: 'Endurance Z2 (sans les repères)', etapes: out, modifiee: true }
+    }
+    // Sortie longue avec des blocs au 1er seuil (10/12/2026) : la sortie reste entière, les blocs passent en Z2
+    if (aSv1(etapes)) {
+      const out = fusionnerZ2(etapes.map((e) => {
+        if (e.repetition?.etapes.some((x) => x.libelle === '1er seuil')) return { debutSec: e.debutSec, dureeSec: e.dureeSec, libelle: 'Z2', w: z2 }
+        return e.libelle === '1er seuil' ? { ...e, libelle: 'Z2', w: z2, wMin: undefined, wMax: undefined, controle: undefined } : e
+      }))
+      return { texte: 'Feu orange : sortie gardée en entier, les blocs au 1er seuil passent en Z2.', titre: `${p.titre.split(' + ')[0]} en Z2 (sans les blocs)`, etapes: out, modifiee: true }
+    }
+    // Sortie longue avec des blocs durs (2 × 20′ à 210 W) : un bloc en moins, remplacé par de la Z2 (même durée)
+    if (p.velo.famille === 'z2-long') {
+      const court = raccourcirFixe(etapes, p.velo.cpW ?? 0, z2)
+      if (court && court.gardes < court.total) return { texte: `Feu orange : ${court.gardes} bloc${court.gardes > 1 ? 's' : ''} sur ${court.total}, le reste en Z2 (même durée).`, titre: titreRaccourci(p.titre, court.changements), etapes: court.etapes, modifiee: true }
+    }
   }
   // Saison fixe (2/12/2026) : un tiers des efforts en moins, mêmes watts (les récupérations entre eux partent aussi)
   if (p.velo?.fixe && etapes && (intensiteVelo || p.velo.famille === 'sprints')) {
     const court = raccourcirFixe(etapes, p.velo.cpW ?? 0)
-    if (court) return { texte: `Feu orange : version raccourcie, mêmes watts (${court.gardes} efforts sur ${court.total}, ${duree(Math.round(court.etapes.reduce((t, e) => t + e.dureeSec, 0) / 60))}).`, etapes: court.etapes, modifiee: true }
+    if (court) return { texte: `Feu orange : version raccourcie, mêmes watts (${court.gardes} efforts sur ${court.total}, ${duree(Math.round(court.etapes.reduce((t, e) => t + e.dureeSec, 0) / 60))}).`, titre: titreRaccourci(p.titre, court.changements), etapes: court.etapes, modifiee: true }
   }
   if (intensiteVelo && f && cpEff) {
     // Audit du 13/11/2026 : on part de la séance vraiment prévue (déjà réduite pour le créneau ou l'affûtage) et de ses
@@ -72,29 +106,73 @@ export function adapterDuJour(p: SeancePrevue, couleur: Couleur, malade = false)
   return { texte: 'Feu orange : séance facile maintenue, reste bien tranquille.', etapes, modifiee: false }
 }
 
-/** Garde les deux tiers des efforts d'une séance fixe (arrondi au-dessus), mêmes watts ; le reste du déroulé ne change pas.
- *  Une boucle d'efforts (« 3 × (15′ + 3′) ») garde les deux tiers de ses répétitions. */
-export function raccourcirFixe(etapes: Etape[], cpW: number) {
-  const fort = (w?: number, libelle = '') => libelle !== 'Échauffement' && (w === undefined || (cpW > 0 && w > cpW * 0.77))
-  const effortsDe = (e: Etape) => (e.repetition ? (e.repetition.etapes.some((x) => fort(x.w, x.libelle)) ? e.repetition.fois : 0) : fort(e.w, e.libelle) ? 1 : 0)
+const fort = (e: { w?: number; libelle: string }, cpW: number) => e.libelle !== 'Échauffement' && (e.w === undefined || (cpW > 0 && e.w > cpW * 0.77))
+const aSv1 = (etapes: Etape[]) => etapes.some((e) => e.libelle === '1er seuil' || e.repetition?.etapes.some((x) => x.libelle === '1er seuil'))
+/** Tes watts Z2 dans la séance (étape « Z2 » la plus fréquente). */
+function trouverZ2(etapes?: Etape[]) {
+  const n = new Map<number, number>()
+  for (const e of etapes ?? []) for (const x of e.repetition ? e.repetition.etapes : [e]) if (x.libelle === 'Z2' && x.w) n.set(x.w, (n.get(x.w) ?? 0) + 1)
+  return [...n].sort((a, b) => b[1] - a[1])[0]?.[0]
+}
+const wZ2 = (etapes?: Etape[], cpW?: number) => trouverZ2(etapes) ?? (cpW ? arrondi5(cpW * 0.66) : undefined)
+const recaler = (etapes: Etape[]) => { let t = 0; return etapes.map((e) => { const x = { ...e, debutSec: t }; t += e.dureeSec; return x }) }
+/** Étapes Z2 qui se suivent, au même watt, réunies en une seule. */
+function fusionnerZ2(etapes: Etape[]) {
+  const out: Etape[] = []
+  for (const e of etapes) {
+    const d = out.at(-1)
+    if (d && !d.repetition && !e.repetition && d.libelle === 'Z2' && e.libelle === 'Z2' && d.w === e.w) out[out.length - 1] = { ...d, dureeSec: d.dureeSec + e.dureeSec }
+    else out.push(e)
+  }
+  return recaler(out)
+}
+
+/** Titre de la version raccourcie : « 2 × 11 × 30/15 » → « 2 × 8 × 30/15 », « 2 × 20′ » → « 20′ ». */
+export function titreRaccourci(titre: string, changements: [number, number][]) {
+  let t = titre
+  for (const [n, k] of changements) t = t.replace(new RegExp(`(^|[^\\d])${n} × `), (_, a: string) => (k === 1 ? a : `${a}${k} × `))
+  return t
+}
+
+/**
+ * Version orange d'une séance fixe, mêmes watts (10/12/2026, choix de Titouan) :
+ *  - efforts longs (≥ 5′) : un en moins, au plus un tiers (3 × 8′ → 2 × 8′) ;
+ *  - répétitions courtes : deux tiers dans chaque série (2 × 11 × 30/15 → 2 × 8) ;
+ *  - séance mixte (blocs longs + répétitions courtes) : un bloc long en moins, les répétitions restent.
+ * `remplacerParZ2` (sortie longue) : les efforts retirés deviennent de la Z2, la durée ne change pas ; sinon ils partent
+ * avec leurs récupérations.
+ */
+export function raccourcirFixe(etapes: Etape[], cpW: number, remplacerParZ2?: number) {
+  const dureeEffort = (e: Etape) => (e.repetition ? e.repetition.etapes.filter((x) => fort(x, cpW)).reduce((t, x) => t + x.dureeSec, 0) : fort(e, cpW) ? e.dureeSec : 0)
+  const effortsDe = (e: Etape) => (dureeEffort(e) ? (e.repetition ? e.repetition.fois : 1) : 0)
   const total = etapes.reduce((n, e) => n + effortsDe(e), 0)
   if (total < 2) return undefined
-  let reste = Math.ceil((total * 2) / 3)
-  const gardes = reste
+  const long = (e: Etape) => dureeEffort(e) >= 300
+  const aLong = etapes.some((e) => effortsDe(e) && long(e))
+  const seuls = etapes.filter((e) => !e.repetition && effortsDe(e))
+  const garder = (n: number, estLong: boolean) => (estLong ? Math.max(1, Math.min(n - 1, Math.ceil((n * 2) / 3))) : aLong ? n : Math.ceil((n * 2) / 3))
+  // Efforts isolés (« 10′ » trois fois à la suite, sans boucle) : comptés ensemble
+  let resteSeuls = seuls.length ? garder(seuls.length, seuls.some(long)) : 0
+  const changements: [number, number][] = seuls.length && resteSeuls < seuls.length ? [[seuls.length, resteSeuls]] : []
+  const z2 = (dureeSec: number): Etape => ({ debutSec: 0, dureeSec, libelle: 'Z2', w: remplacerParZ2 })
+  let gardes = 0
   const out: Etape[] = []
   for (const e of etapes) {
     const n = effortsDe(e)
     if (!n) { out.push(e); continue }
-    if (reste <= 0) continue
-    if (!e.repetition) { out.push(e); reste--; continue }
-    const fois = Math.min(n, reste)
-    reste -= fois
+    if (!e.repetition) {
+      if (resteSeuls > 0) { out.push(e); resteSeuls--; gardes++ } else if (remplacerParZ2 !== undefined) out.push(z2(e.dureeSec))
+      continue
+    }
+    const fois = garder(n, long(e))
+    gardes += fois
+    if (fois === n) { out.push(e); continue }
+    changements.push([n, fois])
     const { etapes: sous, derniere } = e.repetition
     const bloc = sous.reduce((t, x) => t + x.dureeSec, 0)
-    const fin = derniere ?? sous.length
-    const dureeSec = bloc * (fois - 1) + sous.slice(0, fois === n ? fin : sous.length).reduce((t, x) => t + x.dureeSec, 0)
-    out.push({ ...e, dureeSec, libelle: e.libelle.replace(/^\d+ ×/, `${fois} ×`), repetition: { ...e.repetition, fois, ...(fois === n ? {} : { derniere: undefined }) } })
+    const dureeSec = bloc * (fois - 1) + sous.slice(0, derniere ?? sous.length).reduce((t, x) => t + x.dureeSec, 0)
+    out.push({ ...e, dureeSec, libelle: e.libelle.replace(/^\d+ ×/, `${fois} ×`), repetition: { ...e.repetition, fois } })
+    if (remplacerParZ2 !== undefined) out.push(z2(e.dureeSec - dureeSec))
   }
-  let t = 0
-  return { gardes, total, etapes: out.map((e) => { const x = { ...e, debutSec: t }; t += e.dureeSec; return x }) }
+  return { gardes, total, changements, etapes: remplacerParZ2 !== undefined ? fusionnerZ2(out) : recaler(out) }
 }

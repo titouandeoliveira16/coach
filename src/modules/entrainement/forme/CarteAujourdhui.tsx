@@ -25,8 +25,20 @@ import { useReglagesEntrainement } from '../reglagesEntrainement'
 import { useNutritionEffort } from '../reglages/ProfilSportif'
 import { basculerSansMontre, QUESTIONS, scoreRessenti } from './donnees'
 import { SeancesFaites } from './SeancesFaites'
-import type { Seance } from '../types'
+import type { Seance, SeancePrevue } from '../types'
+import type { Etape } from '../../../metrics/programme'
+import { noterVersionDuJour } from '../plan/versionDuJour'
 import { nouvelId } from '../seances/donnees'
+
+/** Zwift, la montre et le compteur suivent la version du jour choisie (raccourcie par le feu ou complète). */
+function SuivreVersion({ date, p, etapes }: { date: string; p: SeancePrevue; etapes?: Etape[] }) {
+  const cle = JSON.stringify([date, p.id, p.titre, etapes])
+  useEffect(() => {
+    void noterVersionDuJour({ date, prevueId: p.id, ...(etapes ? { titre: p.titre, etapes } : {}) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cle])
+  return null
+}
 
 const COULEUR = { vert: 'var(--color-bon)', orange: 'var(--color-attention)', rouge: 'var(--color-mauvais)' }
 
@@ -119,13 +131,21 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
   // Version courte pour la carte (le détail chiffré est dans le « ? »)
   const pourquoiCourt = enAlerte.map((x) => x.texte.replace(/\s*\(.*?\)/g, '').replace(/^./, (c) => c.toLowerCase())).join(', ')
   const regle = signal.couleur === 'orange'
-    ? 'Règle : 1 signal en alerte = séance raccourcie, mêmes watts (une série ou un tiers des répétitions en moins). Si tu te sens très bien, tu peux garder la séance complète.'
+    ? 'Règle : 1 signal en alerte = séance raccourcie, mêmes watts (un tiers des efforts durs en moins ; pas de test ni de repères à fond). Si tu te sens très bien, tu peux garder la séance complète.'
     : 'Règle : 2 signaux en alerte ou plus = pas d’intensité aujourd’hui : endurance basse le temps prévu, ou repos ; on ne rattrape pas la séance dure (malade : repos). Si tu te sens vraiment bien et que tu n’es pas malade, tu peux garder la séance prévue.'
   const choisir = (maintenir: boolean) => enregistrer(db.decisions, { date: jour, couleur: signal.couleur, force: maintenir })
 
 
   const etapesDuJour = prevue && (decision?.force ? prevue.velo?.etapes : adaptation!.etapes)
   const minutesAdaptees = adaptation?.etapes ? Math.round(adaptation.etapes.reduce((t, e) => t + e.dureeSec, 0) / 60) : undefined
+  // Version proposée par le feu (10/12/2026) : son titre, sa durée et ses glucides, envoyée telle quelle à Zwift / au compteur
+  const adaptee = !!adaptation?.modifiee && !decision?.force
+  // Même durée (sortie longue sans ses blocs) : « allégée », pas « raccourcie »
+  const motOrange = minutesAdaptees !== undefined && prevue && minutesAdaptees >= prevue.dureeMin ? 'allégée' : 'raccourcie'
+  const pDuJour: SeancePrevue | undefined = prevue && (adaptee ? {
+    ...prevue, titre: adaptation!.titre ?? prevue.titre, dureeMin: minutesAdaptees ?? prevue.dureeMin,
+    velo: prevue.velo && { ...prevue.velo, etapes: etapesDuJour ?? undefined },
+  } : prevue)
   const autresSignaux = signal.details.filter((x) => !x.cle)
   const ressenti = mesure ? scoreRessenti(mesure) : undefined
   const couleurEtat = (e?: 'ok' | 'alerte' | 'info') => (e === 'alerte' ? COULEUR[signal.couleur === 'vert' ? 'orange' : signal.couleur] : e === 'ok' ? COULEUR.vert : 'var(--color-texte-2)')
@@ -133,6 +153,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
 
   return (
     <>
+      {pDuJour?.sport === 'velo' && prevue?.date === jour && <SuivreVersion date={jour} p={pDuJour} etapes={adaptee ? etapesDuJour ?? undefined : undefined} />}
       {/* Ta forme (maquette P, 12/11/2026) : le feu en un mot, puis tes 3 plages (ta normale en gris, ce matin = le point) */}
       <Carte visite="forme" className={`flex shrink-0 flex-col p-3.5! ${formeOuverte ? 'border-accent!' : ''}`}>
         <button type="button" onClick={basculerForme} className="flex items-center gap-2.5 text-left">
@@ -223,7 +244,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
             {muscu && <MuscuDuSoir p={muscu} />}
             {(() => {
               // Carte épurée (7/12/2026, piste 1) : titre court, ce qui suit en sous-titre, puis 3 chiffres
-              const t = decouperTitre(prevue.titre)
+              const t = decouperTitre(pDuJour!.titre)
               const sec = etapesDuJour ? deplier(etapesDuJour).reduce((x, e) => x + e.dureeSec, 0) : 0
               const cle = etapesDuJour ? chiffreCle(etapesDuJour, cpW) : null
               const kj = adaptation?.modifiee && !decision?.force ? undefined : prevue.kjPrevu
@@ -243,15 +264,15 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
             })()}
             {adaptation?.modifiee ? (
               <>
-                <p className="mt-1 text-sm"><b style={{ color: COULEUR[signal.couleur] }}>Pourquoi {signal.couleur === 'orange' ? 'raccourcie' : 'pas d’intensité'} ?</b> {pourquoiCourt}<Aide titre="Règle du feu" texte={`${pourquoi} ${regle} ${AIDES.feu}`} /></p>
+                <p className="mt-1 text-sm"><b style={{ color: COULEUR[signal.couleur] }}>Pourquoi {signal.couleur === 'orange' ? motOrange : 'pas d’intensité'} ?</b> {pourquoiCourt}<Aide titre="Règle du feu" texte={`${pourquoi} ${regle} ${AIDES.feu}`} /></p>
                 <ChoixSeance maintenue={!!decision?.force} couleur={COULEUR[signal.couleur]} onChoisir={choisir}
-                  conseil={signal.couleur === 'orange' ? `Raccourcie${minutesAdaptees ? ` · ${minutesAdaptees} min` : ''}` : maladie ? 'Repos' : `Endurance basse${minutesAdaptees ? ` · ${minutesAdaptees} min` : ''}`}
+                  conseil={signal.couleur === 'orange' ? `${motOrange.replace(/^./, (c) => c.toUpperCase())}${minutesAdaptees ? ` · ${duree(minutesAdaptees)}` : ''}` : maladie ? 'Repos' : `Endurance basse${minutesAdaptees ? ` · ${duree(minutesAdaptees)}` : ''}`}
                   prevu={signal.couleur === 'orange' ? `Complète · ${duree(prevue.dureeMin)}` : 'Séance prévue'} />
                 {decision?.force && <p className="mt-1.5 text-sm font-semibold" style={{ color: COULEUR.vert }}>Séance complète maintenue : arrête-toi si les watts ne tiennent pas.</p>}
                 {!decision?.force && !etapesDuJour && <p className="mt-1 line-clamp-2 text-[13px] leading-snug" style={{ color: COULEUR[signal.couleur] }}>{adaptation.texte.replace(/^Feu \w+ : /, '').replace(/^./, (c) => c.toUpperCase())}</p>}
               </>
             ) : signal.couleur === 'vert' ? null : (
-              <p className="mt-0.5 truncate text-[13px]" style={{ color: COULEUR[signal.couleur] }}>
+              <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug" style={{ color: COULEUR[signal.couleur] }}>
                 {adaptation!.texte}
               </p>
             )}
@@ -260,7 +281,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
                 <Profil etapes={etapesDuJour} cpW={cpW} extensible />
                 {/* Une phrase de consigne ; tout le texte est dans « Détail » */}
                 {prevue.detail && !adaptation?.modifiee && <p className="mt-1.5 line-clamp-2 shrink-0 text-sm leading-snug">{prevue.detail.split(' · ')[0]}</p>}
-                {prevue.sport === 'velo' && <div className="shrink-0"><BoutonsEnvoi p={prevue} etapes={etapesDuJour} /></div>}
+                {prevue.sport === 'velo' && <div className="shrink-0"><BoutonsEnvoi p={pDuJour!} etapes={etapesDuJour} /></div>}
               </>
             ) : (
               // Renfo, course, séance sans déroulé : le détail est visible directement
@@ -292,12 +313,13 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
             {detailOuvert && (
               <div className="shrink-0 space-y-2 pb-1">
                 {etapesDuJour && <Deroule etapes={etapesDuJour} sansProfil />}
-                {etapesDuJour && prevue.detail && prevue.detail.includes(' · ') && (
+                {adaptee && etapesDuJour && <p className="text-[13px] leading-snug text-texte-2">{adaptation!.texte}</p>}
+                {!adaptee && etapesDuJour && prevue.detail && prevue.detail.includes(' · ') && (
                   <ul className="list-disc space-y-0.5 pl-4 text-[13px] leading-snug text-texte-2">
                     {prevue.detail.split(' · ').slice(1).map((d) => <li key={d}>{d}</li>)}
                   </ul>
                 )}
-                {nutrition && !(adaptation?.modifiee && !decision?.force && signal.couleur === 'rouge') && <NutritionSeance p={prevue} />}
+                {nutrition && !(adaptation?.modifiee && !decision?.force && signal.couleur === 'rouge') && <NutritionSeance p={pDuJour!} />}
               </div>
             )}
           </>

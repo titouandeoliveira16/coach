@@ -1,3 +1,4 @@
+import { versionAEnvoyer } from '../plan/versionDuJour'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../../core/db'
 import { enregistrer } from '../../../core/stockage'
@@ -114,10 +115,12 @@ export async function mettreAJourEnvois() {
       await enregistrer(db.reglages, { id: CLE, valeur: reste })
       continue
     }
-    const etapes = p?.velo?.etapes
-    if (!p || !etapes?.length || p.statut !== 'prevue' || p.date < jour) continue
-    if (envoi.signature === signatureSeance(p, etapes)) continue
-    await envoyerSeance(p, etapes, envoi.cible).catch(() => {})
+    if (!p || p.statut !== 'prevue' || p.date < jour) continue
+    // Séance du jour raccourcie par le feu (10/12/2026) : c'est elle qui part, pas la séance complète
+    const { p: q, etapes } = await versionAEnvoyer(p)
+    if (!etapes?.length) continue
+    if (envoi.signature === signatureSeance(q, etapes)) continue
+    await envoyerSeance(q, etapes, envoi.cible).catch(() => {})
   }
 }
 

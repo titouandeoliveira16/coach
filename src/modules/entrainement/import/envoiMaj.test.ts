@@ -41,3 +41,26 @@ it('séance raccourcie après l’envoi : renvoyée ; séance déplacée : l’a
   await mettreAJourEnvois()
   expect(appels.at(-1)).toMatchObject({ route: 'retirer', corps: { id: 'ev1' } })
 })
+
+it('séance du jour raccourcie par le feu : c’est elle qui part, et elle n’est plus écrasée par la complète', async () => {
+  const { db } = await import('../../../core/db')
+  const { enregistrer } = await import('../../../core/stockage')
+  const { envoyerSeance, mettreAJourEnvois } = await import('./envoi')
+  const { noterVersionDuJour } = await import('../plan/versionDuJour')
+  const jour = new Date().toLocaleDateString('sv-SE')
+  const p = seance(jour, 120)
+  await enregistrer(db.prevues, p)
+  await envoyerSeance(p, p.velo!.etapes!, 'zwift')
+  const court = seance(jour, 60).velo!.etapes!
+  await noterVersionDuJour({ date: jour, prevueId: p.id, titre: 'Raccourcie', etapes: court })
+  await mettreAJourEnvois()
+  const envois = appels.filter((a) => a.route === 'planifier')
+  expect(envois.at(-1)!.corps).toMatchObject({ nom: 'Raccourcie', dureeSec: 60 * 60 })
+  const n = envois.length
+  await mettreAJourEnvois()
+  expect(appels.filter((a) => a.route === 'planifier')).toHaveLength(n)
+  // Tu gardes la séance complète : elle repart
+  await noterVersionDuJour({ date: jour, prevueId: p.id })
+  await mettreAJourEnvois()
+  expect(appels.filter((a) => a.route === 'planifier').at(-1)!.corps).toMatchObject({ dureeSec: 120 * 60 })
+})

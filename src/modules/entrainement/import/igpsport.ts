@@ -1,3 +1,4 @@
+import { versionAEnvoyer } from '../plan/versionDuJour'
 import { db } from '../../../core/db'
 import { depuisJour } from '../../../core/dates'
 import type { Etape } from '../../../metrics/programme'
@@ -113,9 +114,11 @@ export async function mettreAJourEnvoisIgpsport() {
   if (!e.relie || !e.envois) return
   const jour = new Date().toLocaleDateString('sv-SE')
   for (const prevueId of Object.keys(e.envois)) {
-    const p = await db.prevues.get(prevueId)
-    const etapes = p?.velo?.etapes
-    if (!p || !etapes?.length || p.statut !== 'prevue' || p.date < jour) continue
+    const prevue = await db.prevues.get(prevueId)
+    if (!prevue || prevue.statut !== 'prevue' || prevue.date < jour) continue
+    // Séance du jour raccourcie par le feu (10/12/2026) : c'est elle qui part
+    const { p, etapes } = await versionAEnvoyer(prevue)
+    if (!etapes?.length) continue
     const d = depuisJour(p.date)
     const titre = `${NOMS[d.getDay()]} ${p.date.slice(8, 10)}/${p.date.slice(5, 7)} · ${p.titre}`.slice(0, 64)
     if (e.signatures?.[prevueId] === JSON.stringify([titre, etapes])) continue

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../../../core/db'
 import { enregistrer } from '../../../core/stockage'
 import { adapterDuJour, raccourcirFixe } from '../plan/adaptation'
+import type { SeancePrevue } from '../types'
 import { controlerSeance } from '../../../metrics/controle'
 import { deplier, type Etape } from '../../../metrics/programme'
 import { CLE_SAISON_FIXE, appliquerSaisonFixe, etapesDe, muscuDe, prevuesDeLaSaison, verifierSaisonFixe, sv1DeLaSaison, zonesAvecSv1, type JourFixe, type SaisonFixe } from './saisonFixe'
@@ -192,5 +193,47 @@ describe('limite Z2 / Z3 qui suit le 1er seuil (9/12/2026)', () => {
   it('le repère est gardé à l’import', () => {
     const s = verifierSaisonFixe({ ...saison({ sv1W: 145 }), reperes: { sv1W: 145, autre: 1 } })
     expect(s.reperes).toEqual({ sv1W: 145 })
+  })
+})
+
+describe('feu orange : chaque type de séance (10/12/2026)', () => {
+  const rep = (fois: number, sous: Etape['repetition'] extends infer R ? R extends { etapes: infer S } ? S : never : never): Etape =>
+    ({ debutSec: 0, dureeSec: fois * sous.reduce((t, x) => t + x.dureeSec, 0), libelle: `${fois} × (…)`, repetition: { fois, etapes: sous } })
+  const base = (titre: string, famille: NonNullable<SeancePrevue['velo']>['famille'], etapes: Etape[]): SeancePrevue => ({
+    id: 'x', date: '2027-01-01', sport: 'velo' as const, titre, dureeMin: Math.round(etapes.reduce((t, e) => t + e.dureeSec, 0) / 60), statut: 'prevue' as const,
+    origine: 'auto' as const, intensite: 'haute' as const, priorite: 'normale' as const, velo: { famille, cpW: 200, fixe: true, etapes },
+  })
+  const z2 = (min: number): Etape => ({ debutSec: 0, dureeSec: min * 60, libelle: 'Z2', w: 130 })
+  it('répétitions courtes : deux tiers dans chaque série, titre suivi', () => {
+    const s = () => rep(11, [{ dureeSec: 30, libelle: 'Effort', w: 240 }, { dureeSec: 15, libelle: 'Souple', w: 100 }])
+    const a = adapterDuJour(base('VO2 courts · 2 × 11 × 30/15', 'vo2-courts', [z2(10), s(), z2(5), s(), z2(5)]), 'orange')
+    expect(a.etapes!.filter((e) => e.repetition).map((e) => e.repetition!.fois)).toEqual([8, 8])
+    expect(a.titre).toBe('VO2 courts · 2 × 8 × 30/15')
+  })
+  it('mixte : un bloc long en moins, les répétitions restent', () => {
+    const a = adapterDuJour(base('Mixte · 2 × 12′ sweet spot + 8 × 30/15', 'vo2-courts', [z2(10), rep(2, [{ dureeSec: 720, libelle: 'Sweet spot', w: 180 }, { dureeSec: 300, libelle: 'Z2', w: 130 }]), rep(8, [{ dureeSec: 30, libelle: 'Effort', w: 240 }, { dureeSec: 15, libelle: 'Souple', w: 100 }])]), 'orange')
+    expect(a.etapes!.filter((e) => e.repetition).map((e) => e.repetition!.fois)).toEqual([1, 8])
+    expect(a.titre).toBe('Mixte · 12′ sweet spot + 8 × 30/15')
+  })
+  it('sortie longue : un bloc en moins remplacé par la Z2, blocs au 1er seuil en Z2, même durée', () => {
+    const p = base('Sortie longue + 2 × 20′ à 180 W', 'z2-long', [z2(60), rep(2, [{ dureeSec: 1200, libelle: 'Sweet spot', w: 180 }, { dureeSec: 300, libelle: 'Z2', w: 130 }]), z2(60)])
+    const a = adapterDuJour(p, 'orange')
+    expect(a.etapes!.reduce((t, e) => t + e.dureeSec, 0)).toBe(p.dureeMin * 60)
+    expect(deplier(a.etapes!).filter((e) => e.w === 180)).toHaveLength(1)
+    expect(a.titre).toBe('Sortie longue + 20′ à 180 W')
+    const q = base('Sortie longue + 2 × 25′ au 1er seuil', 'z2-long', [z2(60), rep(2, [{ dureeSec: 1500, libelle: '1er seuil', w: 150 }, { dureeSec: 300, libelle: 'Z2', w: 130 }]), z2(30)])
+    const b = adapterDuJour(q, 'orange')
+    expect(b.etapes).toHaveLength(1)
+    expect(b.etapes![0]).toMatchObject({ libelle: 'Z2', w: 130, dureeSec: q.dureeMin * 60 })
+  })
+  it('repères à fond et test : Z2 ; course : rien ne change', () => {
+    const r = adapterDuJour(base('Endurance Z2 + repères à fond (10″, 30″, 1′)', 'z2', [z2(15), { debutSec: 0, dureeSec: 10, libelle: 'Sprint à fond' }, z2(5), { debutSec: 0, dureeSec: 60, libelle: 'Effort', w: 320 }, z2(10)]), 'orange')
+    expect(r.etapes!.every((e) => e.libelle === 'Z2' && e.w === 130)).toBe(true)
+    const t = adapterDuJour(base('Test CP · 3′ + 12′', 'test', [z2(10), { debutSec: 0, dureeSec: 180, libelle: 'Effort' }]), 'orange')
+    expect(t.etapes![0]).toMatchObject({ dureeSec: 45 * 60, w: 130 })
+    const c = base('Course', 'course', [z2(240)])
+    expect(adapterDuJour(c, 'orange')).toMatchObject({ modifiee: false, texte: expect.stringMatching(/course maintenue/) })
+    expect(adapterDuJour(c, 'rouge')).toMatchObject({ modifiee: false })
+    expect(adapterDuJour(c, 'rouge', true).texte).toMatch(/pas de départ/)
   })
 })
