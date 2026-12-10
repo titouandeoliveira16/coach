@@ -27,3 +27,4 @@ moteur de saisons sur la branche `archive-moteur-2026-12-07`.
 - Catalogue (`catalogue/`) : certains PMID restent à vérifier.
 - Bryton : pas de lien automatique (l'outil libre intervalssync sait le faire).
 - Versions des actions GitHub à épingler ; avertissements « Fast refresh » / « purity » du lint (sans effet pour toi).
+- Charge (TSS, fond / fatigue / fraîcheur) : pas dans l'appli (essai retiré en 16.20.1, seul le TSS reste sur la séance faite). À utiliser comme indicateur lors de l'audit d'entraîneur, pour ajuster la saison et les mésocycles.
