@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { db } from '../../../core/db'
 import { aujourdhui, decalerJour } from '../../../core/dates'
-import { duree } from '../../../core/format'
+import { duree, formatNombre } from '../../../core/format'
 import { Aide } from '../../../core/ui/Aide'
 import { Carte } from '../../../core/ui/Carte'
 import { AIDES } from '../aides'
@@ -12,7 +12,6 @@ import { useReglagesEntrainement } from '../reglagesEntrainement'
 import { CLE_SAISON_FIXE, etapesDe, type JourFixe, type SaisonFixe, type SemaineFixe } from './saisonFixe'
 import { DetailSeance } from './DetailSeance'
 import { deplier } from '../../../metrics/programme'
-import { partsCharge, tssEtapes } from '../../../metrics/charge'
 import { COULEUR_A_FOND, couleurW } from '../../../core/zones'
 import type { SeancePrevue } from '../types'
 import { EnvoiSemaine } from '../plan/EnvoiSemaine'
@@ -65,6 +64,7 @@ function MiniProfil({ j, cpRef, cpW, zones }: { j: JourFixe; cpRef: number; cpW:
 export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
   const [r] = useReglagesEntrainement()
   const cpW = r.cpW && r.cpW >= 50 ? r.cpW : saison.cpRef
+  const k = cpW / saison.cpRef
   const [lundi, setLundi] = useState(() => lundiDe(aujourdhui()))
   useEffect(() => {
     const aller = (e: Event) => setLundi((e as CustomEvent<string>).detail)
@@ -82,16 +82,7 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
   const dernier = saison.semaines[saison.semaines.length - 1].lundi
   const auj = aujourdhui()
   const minFaites = Math.round((faites ?? []).reduce((t, x) => t + x.dureeSec, 0) / 60)
-  // Charge de la semaine (10/12/2026) : TSS des watts, facile et intensité ; prévue = celle des séances de la semaine
-  const chargeFaite = (faites ?? []).reduce((t, x) => {
-    if (x.tss === undefined) return t
-    const p = partsCharge(x.tss, x.tempsPuissance)
-    return { facile: t.facile + p.facile, intensite: t.intensite + p.intensite }
-  }, { facile: 0, intensite: 0 })
-  const chargePrevue = Math.round((prevues ?? []).filter((p) => p.sport === 'velo' && p.statut !== 'abandonnee' && p.statut !== 'reportee')
-    .reduce((t, p) => t + tssEtapes(p.velo?.etapes ? deplier(p.velo.etapes) : undefined, cpW).total, 0))
-  const faite = Math.round(chargeFaite.facile + chargeFaite.intensite)
-  const echelle = Math.max(chargePrevue, faite) || 1
+  const kjFaits = Math.round((faites ?? []).reduce((t, x) => t + (x.kj ?? 0), 0))
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
@@ -107,18 +98,9 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
         <div className="rounded-xl bg-surface px-3 py-2.5">
           <div className="flex items-baseline justify-between gap-2 whitespace-nowrap text-[13px] text-texte-2">
             <span><b className="text-texte">{duree(minFaites)}</b> / {duree(s.min ?? 0)}</span>
-            <span className="flex items-center">charge <b className="ml-1 text-texte">{faite}</b>&nbsp;/ {chargePrevue}<Aide titre="Charge" texte={AIDES.charge} /></span>
+            <span><b className="text-texte">{formatNombre(kjFaits)}</b> / {formatNombre(Math.round((s.kj ?? 0) * k))} kJ</span>
           </div>
-          <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-surface-2">
-            <div className="h-full" style={{ width: `${(chargeFaite.facile / echelle) * 100}%`, background: 'var(--color-z2)' }} />
-            <div className="h-full" style={{ width: `${(chargeFaite.intensite / echelle) * 100}%`, background: 'var(--color-z5)' }} />
-          </div>
-          {faite > 0 && (
-            <p className="mt-1 flex gap-3 text-[11px] text-texte-3">
-              <span><span style={{ color: 'var(--color-z2)' }}>●</span> facile {Math.round(chargeFaite.facile)}</span>
-              <span><span style={{ color: 'var(--color-z5)' }}>●</span> intensité {Math.round(chargeFaite.intensite)}</span>
-            </p>
-          )}
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, s.kj ? (kjFaits / (s.kj * k)) * 100 : 0)}%` }} /></div>
         </div>
       )}
       {s && <EnvoiSemaine lundi={lundi} />}
@@ -214,7 +196,7 @@ function nomBloc(saison: SaisonFixe, i: number) {
   return base
 }
 
-const CATS = [['facile', 'Facile', 'var(--color-z2)'], ['intensite', 'Intensité', 'var(--color-z5)']] as const
+const CATS = [['int', 'Intensité', 'var(--color-z2)'], ['z2', 'Endurance Z2', 'var(--color-z3)'], ['long', 'Sortie longue', 'var(--color-z4)'], ['course', 'Course', 'var(--color-sommeil)']] as const
 
 /** Couleurs des blocs (frise) : validées pour le daltonisme (palette de la page saison, 2/12/2026). */
 const COULEURS_BLOCS: Record<string, string> = { base: 'var(--color-z2)', tire: '#f47230', pousse: '#00b894', vo2: '#f2a600', spe: '#ee7fac', spe2: '#ee7fac', aff: '#6a4ce2', recup: 'var(--color-z1)', test: 'var(--color-z1)', xco: '#00a8a8' }
@@ -226,25 +208,12 @@ const EVT_SEMAINE = 'cycle-aller-semaine'
 export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
   const [r] = useReglagesEntrainement()
   const navigate = useNavigate()
-  const cpW = r.cpW && r.cpW >= 50 ? r.cpW : saison.cpRef
+  const k = (r.cpW && r.cpW >= 50 ? r.cpW : saison.cpRef) / saison.cpRef
   const S = saison.semaines
-  // Charge prévue par semaine (10/12/2026, à la place des kJ) : facile et intensité, depuis les séances de la saison
-  const prevues = useLiveQuery(() => db.prevues.where('date').between(S[0].lundi, decalerJour(S[S.length - 1].lundi, 6), true, true).toArray(), [S[0].lundi])
-  const charges = S.map((s) => {
-    const t = { facile: 0, intensite: 0 }
-    for (const p of prevues ?? []) {
-      if (p.sport !== 'velo' || p.statut === 'abandonnee' || p.statut === 'reportee' || p.date < s.lundi || p.date > decalerJour(s.lundi, 6)) continue
-      const c = tssEtapes(p.velo?.etapes ? deplier(p.velo.etapes) : undefined, cpW)
-      t.facile += c.facile
-      t.intensite += c.intensite
-    }
-    return t
-  })
   const actuelle = S.findIndex((s) => s.lundi === lundiDe(aujourdhui()))
   const [choisie, setChoisie] = useState(() => Math.max(0, actuelle))
   const W = 330, H = 230, g = 26, b = 18, h = 14, larg = (W - g) / S.length
-  const pas = 100
-  const max = Math.ceil(Math.max(...charges.map((c) => c.facile + c.intensite)) / pas) * pas || pas
+  const max = Math.ceil((Math.max(...S.map((s) => s.kj ?? 0)) * k) / 1000) * 1000 || 1000
   const y = (v: number) => H - b - (v / max) * (H - b - h)
   const blocs: { bloc: string; de: number; a: number }[] = []
   S.forEach((s, i) => { const d = blocs[blocs.length - 1]; if (d && d.bloc === s.bloc) d.a = i; else blocs.push({ bloc: s.bloc, de: i, a: i }) })
@@ -306,13 +275,12 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
         {suivante && <p className="mt-2.5 border-t border-bordure pt-2 text-[13px] text-texte-3">Puis : 🏁 {suivante.nom} le {longue(suivante.jour)}</p>}
       </Carte>
       <Carte>
-        <p className="flex items-center justify-between text-[15px] font-semibold text-texte-2"><span>Charge prévue par semaine</span><Aide titre="Charge" texte={AIDES.charge} /></p>
-        <div className="mt-1 flex gap-4 text-[13px] text-texte-2">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[13px] text-texte-2">
           {CATS.map(([, l, c]) => <span key={l} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: c }} />{l}</span>)}
         </div>
-        <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 block h-auto w-full" role="img" aria-label="Charge par semaine">
-          {Array.from({ length: max / pas + 1 }, (_, n) => n * pas).filter((v) => max <= 500 || v % 200 === 0).map((v) => (
-            <g key={v}><line x1={g} x2={W} y1={y(v)} y2={y(v)} stroke="var(--color-bordure)" /><text x={g - 4} y={y(v) + 3} textAnchor="end" fontSize="11" fill="var(--color-texte-3)">{v}</text></g>
+        <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 block h-auto w-full" role="img" aria-label="kJ par semaine">
+          {Array.from({ length: max / 1000 + 1 }, (_, n) => n * 1000).map((v) => (
+            <g key={v}><line x1={g} x2={W} y1={y(v)} y2={y(v)} stroke="var(--color-bordure)" /><text x={g - 4} y={y(v) + 3} textAnchor="end" fontSize="11" fill="var(--color-texte-3)">{v ? `${v / 1000}k` : '0'}</text></g>
           ))}
           {S.map((s, i) => {
             let base = 0
@@ -321,7 +289,7 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
               <g key={s.lundi} onClick={() => setChoisie(i)} style={{ cursor: 'pointer' }}>
                 <rect x={g + i * larg} y={h} width={larg} height={H - b - h} fill={i === choisie ? 'var(--color-surface-2)' : 'transparent'} />
                 {CATS.map(([c, , couleur]) => {
-                  const v = charges[i][c]
+                  const v = (s.cat?.[c] ?? 0) * k
                   if (!v) return null
                   const y0 = y(base), y1 = y(base + v)
                   base += v
@@ -339,9 +307,9 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
               <b className="text-base">S{choisie + 1} · {nomBloc(saison, choisie)}{blocSel ? ` · semaine ${choisie - blocSel.de + 1} sur ${blocSel.a - blocSel.de + 1}` : ''}</b>
               <span className="text-accent">›</span>
             </span>
-            <span className="mt-0.5 block text-sm text-texte-2">{court(sel.lundi)} – {court(decalerJour(sel.lundi, 6))} · {duree(sel.min ?? 0)} · charge {Math.round(charges[choisie].facile + charges[choisie].intensite)}{TYPES[sel.type] && !nomBloc(saison, choisie).toLowerCase().includes(TYPES[sel.type].slice(0, 4).toLowerCase()) ? ` · ${TYPES[sel.type]}` : ''}</span>
+            <span className="mt-0.5 block text-sm text-texte-2">{court(sel.lundi)} – {court(decalerJour(sel.lundi, 6))} · {duree(sel.min ?? 0)} · {formatNombre(Math.round((sel.kj ?? 0) * k))} kJ · {sel.facile} % facile{TYPES[sel.type] && !nomBloc(saison, choisie).toLowerCase().includes(TYPES[sel.type].slice(0, 4).toLowerCase()) ? ` · ${TYPES[sel.type]}` : ''}</span>
             <span className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[13px] text-texte-2">
-              {CATS.filter(([c]) => charges[choisie][c]).map(([c, l, couleur]) => <span key={c} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: couleur }} />{l} {Math.round(charges[choisie][c])}</span>)}
+              {CATS.filter(([c]) => sel.cat?.[c]).map(([c, l, couleur]) => <span key={c} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: couleur }} />{l} {formatNombre(Math.round((sel.cat?.[c] ?? 0) * k))}</span>)}
             </span>
           </button>
         )}

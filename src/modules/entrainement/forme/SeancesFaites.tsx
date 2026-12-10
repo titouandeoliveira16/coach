@@ -85,8 +85,8 @@ function SeanceFaite({ s }: { s: Seance }) {
     [duree(min), 'durée'],
     ...(s.distanceKm ? [[formatNombre(s.distanceKm, 1), 'km'] as [string, string]] : []),
     ...(s.kj ? [[String(s.kj), 'kJ'] as [string, string]] : []),
-    // Charge (10/12/2026) : seulement avec des watts
-    ...(s.sport === 'velo' && s.tss !== undefined ? [[String(Math.round(s.tss)), 'charge'] as [string, string]] : []),
+    // Charge (TSS) de la séance, seulement avec des watts (10/12/2026)
+    ...(s.sport === 'velo' && s.tss !== undefined ? [[String(Math.round(s.tss)), 'TSS'] as [string, string]] : []),
     ...(s.parties && s.parties > 1 ? [[String(s.parties), 'parties'] as [string, string]] : []),
   ]
   const attente = !s.controle && !s.blocs && !differente && info?.aDesBlocs && s.source === 'intervals'

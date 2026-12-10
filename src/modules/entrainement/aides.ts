@@ -19,10 +19,6 @@ export const AIDES = {
   srpe: 'sRPE (Foster) = ton RPE (0 à 10) × la durée en minutes. Marche pour tous les sports, même sans capteur.',
   trimp:
     'TRIMP (Banister) = pour chaque minute, part de ta réserve de FC utilisée × 0,64 × e^(1,92 × cette part). Calculé seconde par seconde avec un fichier, sinon depuis ta FC moyenne (ou estimé depuis le RPE si pas de FC).',
-  charge:
-    "La charge dit combien une séance pèse, intensité comprise (le TSS, comme Intervals.icu) : 1 heure pile à ta CP = 100 ; 1 heure de Z2 ≈ 45 ; une séance de VO2 ≈ 70. Elle se calcule avec tes watts seulement (sans capteur, rien n'est compté) ; la muscu n'est pas comptée. Les kJ restent sur chaque séance : ils disent ce que tu as dépensé (ce qu'il faut manger), pas ce que la séance pèse.",
-  chargeFeu:
-    "Ton fond = la moyenne de ta charge sur 6 semaines (ce que ton entraînement t'a construit, il monte quand tu t'entraînes régulièrement). Tes 7 derniers jours = la même moyenne sur une semaine (ta fatigue récente). La différence dit si tu es chargé (tu as plus roulé que d'habitude) ou frais (moins). Chargé est normal à l'entraînement ; frais est voulu avant une course. Ces repères (modèle de Banister, comme Intervals.icu) sont pour info : aucun seuil n'est prouvé pour décider d'une séance (Impellizzeri 2020), c'est ton corps (VFC, pouls, ressenti) qui décide du feu.",
   tss: 'TSS = durée × puissance normalisée × IF / (CP × 3600) × 100, avec IF = puissance normalisée / CP. 1 h à ta CP = 100.',
   allure: 'Allure = durée / distance. % VMA = vitesse moyenne / ta VMA.',
   np: 'Puissance normalisée = moyenne glissante sur 30 s, élevée à la puissance 4, moyennée, puis racine 4e : reflète mieux le coût des efforts irréguliers.',

@@ -112,35 +112,3 @@ export function ratioPic(charge7j: number, chargesHebdoPrecedentes: number[]) {
   const base = chargesHebdoPrecedentes.length ? chargesHebdoPrecedentes.reduce((a, b) => a + b, 0) / chargesHebdoPrecedentes.length : 0
   return base > 0 ? charge7j / base : undefined
 }
-
-/**
- * Charge prévue (TSS) d'un déroulé, étape par étape : durée × (watts / CP)² × 100 (10/12/2026). Une étape à fond compte à
- * 150 % de la CP. Facile = jusqu'à 70 % de la CP (ta Z2), intensité au-dessus.
- */
-export function tssEtapes(etapes: { dureeSec: number; w?: number }[] | undefined, cpW: number) {
-  let facile = 0
-  let intensite = 0
-  if (etapes && cpW > 0) for (const e of etapes) {
-    const w = e.w ?? cpW * 1.5
-    const t = (e.dureeSec / 3600) * (w / cpW) ** 2 * 100
-    if (w > cpW * 0.7) intensite += t
-    else facile += t
-  }
-  return { total: facile + intensite, facile, intensite }
-}
-
-/** Part facile / intensité de la charge d'une séance faite, d'après son temps sous 70 %, entre 70 et 100 % et au-dessus de la CP. */
-export function partsCharge(tss: number, tempsPuissance?: number[]) {
-  if (!tempsPuissance || tempsPuissance.length < 3) return { facile: tss, intensite: 0 }
-  const [a, b, c] = tempsPuissance.map((t, i) => t * [0.6, 0.85, 1.15][i] ** 2)
-  const tout = a + b + c
-  return tout > 0 ? { facile: (tss * a) / tout, intensite: (tss * (b + c)) / tout } : { facile: tss, intensite: 0 }
-}
-
-/** Ta fraîcheur en mots, pour quelqu'un qui ne connaît pas les modèles de charge. */
-export function lireFraicheur(tsb: number) {
-  if (tsb < -20) return { mot: 'très chargé', phrase: 'Tu as beaucoup roulé ces derniers jours par rapport à d’habitude : surveille ta récupération.' }
-  if (tsb < -5) return { mot: 'un peu chargé', phrase: 'Normal en pleine période d’entraînement : c’est comme ça qu’on progresse.' }
-  if (tsb <= 10) return { mot: 'équilibré', phrase: 'Ni fatigué, ni au repos : ta charge est stable.' }
-  return { mot: 'frais', phrase: 'Tu as moins roulé ces derniers jours : bon pour une course ou un test, mais ton fond baisse si ça dure.' }
-}

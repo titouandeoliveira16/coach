@@ -1,7 +1,6 @@
 import { db } from '../../../core/db'
 import { aujourdhui, decalerJour } from '../../../core/dates'
-import { modeleForme, tssEtapes } from '../../../metrics/charge'
-import { deplier } from '../../../metrics/programme'
+import { modeleForme } from '../../../metrics/charge'
 import { analyserVfc } from '../../../metrics/vfc'
 import { lundiDe } from '../seances/donnees'
 import { poidsAu } from '../forme/pesees'
@@ -117,9 +116,6 @@ export async function donneesProgres() {
   const debut = premier < decalerJour(jour, -365) ? decalerJour(jour, -365) : premier
   const forme = modeleForme(chargesParJour(seances, c, debut, jour)).filter((p) => p.date > decalerJour(jour, -90))
 
-  // Projection jusqu'à ta prochaine course (10/12/2026) : les séances prévues de ta saison, à leur charge prévue
-  const projection = await projeterCharge(forme.at(-1), jour, r?.cpW)
-
   // VFC et FC de repos sur 60 jours
   const mesures = (await db.mesures.where('date').between(decalerJour(jour, -130), jour, true, true).toArray()).filter(await apresChangementMontre()).map(mesureUtile)
   const parDate = new Map(mesures.map((m) => [m.date, m]))
@@ -132,30 +128,5 @@ export async function donneesProgres() {
   return {
     a, cpW: r?.cpW, cpPrecedente, tests, cpEstimee, poidsKg: await poidsAu(jour), testsPrevus: programmeDe(r?.programme).testsCp.filter((d) => d >= jour).sort(), testsCourts: programmeDe(r?.programme).testsCourts ?? [],
     efficacite, effRecente, effAvant, kj28, kj28Avant, kj90, kj90Avant, regularite,
-    victoires: { z2: [resumeZ2(precedenteZ2), resumeZ2(derniereZ2)] as const, intervalles: [resumeInt(precedenteInt), resumeInt(derniereInt)] as const }, semaines, kjVelo, chargeCourse, unite: c.chargeRef === 'trimp' ? 'TSS' : 'sRPE', forme, projection, physio }
-}
-
-/**
- * Fond et fatigue prévus jusqu'à la prochaine course (ou 3 semaines sans course), avec les séances prévues à venir, et ta
- * fraîcheur le jour de la course (avant le départ).
- */
-export async function projeterCharge(dernier: { ctl: number; atl: number } | undefined, jour: string, cpW?: number) {
-  if (!dernier || !cpW) return undefined
-  const futures = (await db.prevues.where('date').above(jour).toArray()).filter((p) => p.sport === 'velo' && p.statut === 'prevue')
-  const course = futures.filter((p) => p.velo?.famille === 'course').sort((x, y) => x.date.localeCompare(y.date))[0]
-  const fin = course?.date ?? decalerJour(jour, 21)
-  const parJour = new Map<string, number>()
-  for (const p of futures) parJour.set(p.date, (parJour.get(p.date) ?? 0) + tssEtapes(p.velo?.etapes ? deplier(p.velo.etapes) : undefined, cpW).total)
-  let { ctl, atl } = dernier
-  const points: { date: string; ctl: number; atl: number; tsb: number }[] = []
-  for (let d = decalerJour(jour, 1); d <= fin; d = decalerJour(d, 1)) {
-    const tsb = ctl - atl
-    // Jour de la course : ton état au départ (la course elle-même n'est pas comptée)
-    if (course && d === course.date) { points.push({ date: d, ctl, atl, tsb }); break }
-    const charge = parJour.get(d) ?? 0
-    ctl += (charge - ctl) / 42
-    atl += (charge - atl) / 7
-    points.push({ date: d, ctl, atl, tsb })
-  }
-  return { points, course: course && { nom: course.titre, date: course.date, fraicheur: Math.round(points.at(-1)!.tsb) } }
+    victoires: { z2: [resumeZ2(precedenteZ2), resumeZ2(derniereZ2)] as const, intervalles: [resumeInt(precedenteInt), resumeInt(derniereInt)] as const }, semaines, kjVelo, chargeCourse, unite: c.chargeRef === 'trimp' ? 'TSS' : 'sRPE', forme, physio }
 }
