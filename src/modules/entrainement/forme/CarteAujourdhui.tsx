@@ -12,6 +12,7 @@ import { Carte } from '../../../core/ui/Carte'
 import { AIDES } from '../aides'
 import { analyser, type Analyse } from '../analyse/donnees'
 import { CourbesRecuperation } from './CourbesRecuperation'
+import { TaCharge } from './TaCharge'
 import { adapterDuJour } from '../plan/adaptation'
 import { MuscuDuJour, MuscuDuSoir } from '../muscu/MuscuDuJour'
 import { JOURS_REPRISE, annulerReport, repriseApresMaladie } from '../plan/imprevus'
@@ -200,6 +201,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
                 ))}
               </ul>
             )}
+            <TaCharge a={a} />
             <div className="flex gap-2">
               <button type="button" onClick={() => basculerSansMontre(jour)} className={`${petitBouton(false)} ${mesure?.sansMontre ? 'border-accent text-accent' : ''}`}>
                 {mesure?.sansMontre ? '✓ Sans montre' : 'Nuit sans montre'}

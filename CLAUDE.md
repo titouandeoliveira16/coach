@@ -1,7 +1,7 @@
 # Cycle (ex-Coach) — appli personnelle de Titouan
 
 PWA en français (iPhone d'abord, thème sombre) : Cycle (Entraînement) et une appli Budget à part. **Entraînement** est construit
-(vélo seul depuis 11/2026 : la course à pied et le plan Campus sont retirés ; système kJ, CP, feu du jour par VFC) ; **Budget** est construit (saisie manuelle, plafonds, patrimoine, import du relevé CSV de la banque `csvBanque.ts` sans connexion à la banque, objectifs livrets / investissement et calculateur 50/30/20 `CarteObjectifs.tsx`) ;
+(vélo seul depuis 11/2026 : la course à pied et le plan Campus sont retirés ; charge en TSS des watts seuls (Semaine, Saison, détail du feu, Progrès avec projection jusqu’à la course ; muscu non comptée), CP, feu du jour par VFC) ; **Budget** est construit (saisie manuelle, plafonds, patrimoine, import du relevé CSV de la banque `csvBanque.ts` sans connexion à la banque, objectifs livrets / investissement et calculateur 50/30/20 `CarteObjectifs.tsx`) ;
 **Révision CAPEPS** est retirée (code supprimé le 3/12/2026 ; seul `src/modules/revision/types.ts` reste pour les tables de la base, les notions restent sur le compte) ;
 l'ancien module **Muscu** (développé couché 5/3/1) est supprimé (19/11/2026) ; la muscu du cycliste est
 dans l'Entraînement (`modules/entrainement/muscu/` : force lourde, réglage `force`, séances `renfo` avec `muscu`, page

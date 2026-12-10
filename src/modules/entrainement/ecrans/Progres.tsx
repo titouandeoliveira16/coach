@@ -15,6 +15,8 @@ import { donneesProgres, HAUSSE_CP } from '../analyse/progres'
 import { construireTest } from '../../../metrics/programme'
 import { useSaisonFixe } from '../fixe/EcransFixes'
 import { aujourdhui, decalerJour } from '../../../core/dates'
+import { lireFraicheur, type PointForme } from '../../../metrics/charge'
+import type { projeterCharge } from '../analyse/progres'
 
 /** Durée réelle d'un test (celle de sa fiche), ex. « 1 h 52 » */
 const dureeTest = () => { const m = construireTest(250).dureeMin; return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` }
@@ -116,6 +118,7 @@ export function Progres() {
       </Carte>
       )}
 
+      <CarteCharge forme={t.forme} projection={t.projection} />
 
       <CarteSuiviMuscu />
       <CarteVentre />
@@ -203,3 +206,41 @@ function PetitesVictoires({ t, nu = false }: { t: Donnees; nu?: boolean }) {
   return nu ? contenu : <Carte titre="Petites victoires">{contenu}</Carte>
 }
 
+
+/** Fond et fatigue sur 3 mois, puis prévus jusqu'à ta prochaine course, et ta fraîcheur ce jour-là (10/12/2026). */
+function CarteCharge({ forme: formeJour, projection }: { forme: PointForme[]; projection: Awaited<ReturnType<typeof projeterCharge>> }) {
+  if (!formeJour.length || formeJour.at(-1)!.ctl < 1) return null
+  // Un point par semaine (jusqu'à aujourd'hui, puis jusqu'à la course) : jour par jour, la fatigue est illisible
+  const parSemaine = <T,>(l: T[]) => l.filter((_, i) => (l.length - 1 - i) % 7 === 0)
+  const forme = parSemaine(formeJour)
+  const futurs = parSemaine(projection?.points ?? [])
+  const n = forme.length
+  const etiquettes = [...forme, ...futurs].map((p) => jj(p.date))
+  const passe = (v: (p: { ctl: number; atl: number }) => number) => [...forme.map(v), ...futurs.map(() => undefined)]
+  // Les pointillés partent d'aujourd'hui, pour que les deux traits se suivent
+  const futur = (v: (p: { ctl: number; atl: number }) => number) => [...forme.map((p, i) => (i === n - 1 ? v(p) : undefined)), ...futurs.map(v)]
+  const c = projection?.course
+  const lecture = c ? lireFraicheur(c.fraicheur) : undefined
+  const date = (d: string) => depuisJour(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  return (
+    <Carte>
+      <div className="flex items-center justify-between">
+        <p className="text-[15px] font-semibold">Ton fond et ta fatigue</p>
+        <Aide titre="Ta charge" texte={`${AIDES.charge} ${AIDES.chargeFeu} En pointillés : ce que prévoient les séances de ta saison.`} />
+      </div>
+      <GraphiqueLignes etiquettes={etiquettes} reperes={[0, n - 1, etiquettes.length - 1].filter((x, i, l) => l.indexOf(x) === i)}
+        series={[
+          { nom: 'Fond', couleur: SERIES[0], valeurs: passe((p) => p.ctl) },
+          { nom: 'Fatigue', couleur: SERIES[1], valeurs: passe((p) => p.atl) },
+          ...(futurs.length ? [
+            { nom: 'Fond prévu', couleur: SERIES[0], valeurs: futur((p) => p.ctl), pointille: true },
+            { nom: 'Fatigue prévue', couleur: SERIES[1], valeurs: futur((p) => p.atl), pointille: true },
+          ] : []),
+        ]} />
+      {c && lecture && (
+        <p className="mt-2 text-sm">🏁 <b>{c.nom}</b> ({date(c.date)}) : fraîcheur prévue <b>{c.fraicheur > 0 ? '+' : ''}{c.fraicheur}</b>, tu arrives <b>{lecture.mot}</b>{c.fraicheur > 0 ? ' ✓' : ''}.</p>
+      )}
+      <p className="mt-1 text-xs text-texte-3">Le fond monte quand tu t’entraînes régulièrement ; la fatigue suit tes derniers jours. Avant une course, la fatigue doit passer sous le fond : tu arrives frais.</p>
+    </Carte>
+  )
+}
