@@ -19,7 +19,8 @@ const FC_FIN_HAUTE = 0.95
  * Dérive retenue pour une séance facile (23/11/2026, choix de Titouan, découplage de Friel mesuré sur un effort régulier) :
  *  - avec des blocs au 1er seuil : watts ÷ pouls du premier bloc comparé au dernier (la Z2 autour, après des efforts
  *    soutenus, n'est pas comparable : le pouls y reste un peu plus haut) ;
- *  - endurance seule : partie Z2 coupée en deux, sans la mise en route ni le retour au calme.
+ *  - endurance seule : les blocs de Z2 de la séance prévue mis bout à bout et coupés en deux (11/12/2026) ; sans séance
+ *    prévue, toute la sortie sans ses 10 premières et 5 dernières minutes.
  */
 export function deriveSeance(s: Pick<Seance, 'controle' | 'decouplage'>): { valeur: number; entreBlocs: boolean } | undefined {
   const blocs = (s.controle?.lignes ?? []).filter((l) => /^1er seuil/i.test(l.libelle) && l.fc && l.w)
@@ -28,6 +29,8 @@ export function deriveSeance(s: Pick<Seance, 'controle' | 'decouplage'>): { vale
     const a = r(blocs[0]), z = r(blocs[blocs.length - 1])
     return { valeur: Math.round(((a - z) / a) * 1000) / 10, entreBlocs: true }
   }
+  // Blocs de Z2 seuls (11/12/2026) : mesurée sur eux quand la séance prévue les nomme
+  if (s.controle?.deriveZ2 !== undefined) return { valeur: s.controle.deriveZ2, entreBlocs: false }
   return s.decouplage === undefined ? undefined : { valeur: s.decouplage, entreBlocs: false }
 }
 

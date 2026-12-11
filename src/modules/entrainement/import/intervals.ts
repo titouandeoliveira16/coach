@@ -228,7 +228,8 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
 // 6 (9/12/2026) : sprints mesurés au meilleur effort autour de l'endroit prévu ; pas de Z2 jugée dans un test
 // 7 (9/12/2026) : chaque sprint mesuré à part (ses watts), cherché de 3 min avant à 3 min après
 // 8 (9/12/2026) : jusqu'à 3 W sous la plage toléré (coche verte, « x W sous »)
-const VERSION_CONTROLE = 8
+// 9 (11/12/2026) : dérive du cœur mesurée sur les seuls blocs de Z2
+const VERSION_CONTROLE = 9
 /**
  * Séances prévues faites sans contrôle bloc par bloc (23/11/2026 : fichier de watts pas encore prêt sur Intervals à
  * l'import, la séance restait sans watts ni pouls par bloc) : fichier redemandé sur 14 jours, au plus une fois par heure, à

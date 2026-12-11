@@ -99,7 +99,7 @@ export async function donneesProgres() {
     date: s.date, titre: s.titre, w: Math.round(somme(s.blocs.w) / s.blocs.w.length),
     fc: s.blocs.fcFin?.length ? Math.round(somme(s.blocs.fcFin) / s.blocs.fcFin.length) : undefined, rpe: s.rpe,
   }
-  const resumeZ2 = (s?: (typeof seances)[number]) => s && { date: s.date, w: s.puissanceMoyW!, fc: s.fcMoy!, decouplage: s.decouplage, dureeMin: Math.round(s.dureeSec / 60) }
+  const resumeZ2 = (s?: (typeof seances)[number]) => s && { date: s.date, w: s.puissanceMoyW!, fc: s.fcMoy!, decouplage: s.controle?.deriveZ2 ?? s.decouplage, dureeMin: Math.round(s.dureeSec / 60) }
   // Régularité : séances prévues faites sur les 4 dernières semaines
   const passees = [...prevues.values()].filter((p) => p.date >= decalerJour(jour, -27) && p.date < jour && p.statut !== 'reportee')
   const regularite = passees.length ? { faites: passees.filter((p) => p.statut === 'faite').length, prevues: passees.length } : undefined

@@ -1,4 +1,3 @@
-import { IconeSport } from '../IconeSport'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -16,7 +15,7 @@ import { srpe } from '../../../metrics/charge'
 import { allureSecKm, pctVma, vitesseKmh } from '../../../metrics/course'
 import { AIDES } from '../aides'
 import { importerFit } from '../import/fit'
-import { NOMS_SPORTS, SPORTS } from '../sports'
+import { NOMS_SPORTS } from '../sports'
 import { TYPES_SEANCE, type Seance, type Sport } from '../types'
 import { chargerContexte, completerMetriques, derniereSeance, enregistrerSeance, nouvelId, supprimerSeance, trouverDoublon } from './donnees'
 
@@ -91,16 +90,6 @@ export function FormulaireSeance() {
       </div>
 
       <div className="space-y-3">
-        {/* ① Sport */}
-        <div className="grid grid-cols-4 gap-2">
-          {SPORTS.map((sp) => (
-            <button key={sp} type="button" onClick={() => changer({ sport: sp })}
-              className={`rounded-2xl border py-2.5 text-sm font-bold ${s.sport === sp ? 'border-accent bg-accent text-encre' : 'border-bordure bg-surface text-texte-2'}`}>
-              <IconeSport sport={sp} className="mx-auto mb-1 block h-6 w-6" />{NOMS_SPORTS[sp]}
-            </button>
-          ))}
-        </div>
-
         {!edition && (
           <div className="grid grid-cols-2 gap-2">
             <Bouton variante="secondaire" onClick={dupliquer} className="text-sm">⧉ Dupliquer la dernière</Bouton>

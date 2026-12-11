@@ -42,6 +42,8 @@ function Ligne({ l }: { l: LigneControle }) {
       </span>
       <span className="whitespace-nowrap text-right tabular-nums">
         <b className="text-[15px]" style={l.tenu ? undefined : { color: couleur }}>{l.w} W</b>
+        {/* Cœur du bloc sur la Z2 et le 1er seuil (11/12/2026, demande de Titouan) : là où il dit si ça dérive */}
+        {l.fc && /^(Z2|1er seuil)/.test(l.libelle) && <span className="text-sm text-texte-2"> · {l.fc} bpm</span>}
         {l.tenu && l.verdict === 'bas'
           ? <span className="ml-1 text-xs text-attention">{l.wMin - l.w} W sous</span>
           : <span className="ml-1 text-xs text-texte-3">{l.wMin}-{l.wMax}</span>}

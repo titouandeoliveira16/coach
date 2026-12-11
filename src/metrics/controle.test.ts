@@ -187,3 +187,19 @@ it('jusqu’à 3 W sous la plage : toléré (tenu, verdict « bas ») ; au-delà
   expect(essai(2).every((l) => l.verdict === 'bas' && l.tenu)).toBe(true)
   expect(essai(5).every((l) => l.verdict === 'bas' && !l.tenu)).toBe(true)
 })
+
+it('dérive de la Z2 : seulement ses blocs, ni la mise en route ni les récupérations (11/12/2026)', () => {
+  const z2: Etape = { w: 155, wMin: 145, wMax: 165, libelle: 'Z2', controle: 'Z2', debutSec: 0, dureeSec: 540 }
+  const etapes: Etape[] = [
+    { w: 140, libelle: 'Mise en route', debutSec: 0, dureeSec: 300 },
+    { w: 155, libelle: '3 × (9′ + 1′)', debutSec: 300, dureeSec: 1800, repetition: { fois: 3, etapes: [z2, { w: 115, libelle: 'Souple', dureeSec: 60 }] } },
+    { ...z2, debutSec: 2100, dureeSec: 420 },
+    { w: 140, libelle: 'Retour au calme', debutSec: 2520, dureeSec: 180 },
+  ]
+  const w = simuler(etapes, 0)
+  // Cœur qui monte pendant la mise en route puis stable à 130 sur les blocs, plus bas pendant les récupérations
+  const fc = w.map((x, t) => (t < 300 ? 100 + t / 10 : x < 150 ? 120 : 130))
+  const c = controlerSeance({ etapes, famille: 'z2', w1Hz: w, fc1Hz: fc, cpW: 235 })!
+  expect(c.deriveZ2).toBe(0)
+  expect(c.lignes[0]).toMatchObject({ libelle: 'Z2', w: 155, fc: 130 })
+})

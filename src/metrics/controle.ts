@@ -5,6 +5,7 @@
  */
 import { deplier, type Etape, type SeanceVelo } from './programme'
 import { SEUIL1_PCT_CP } from '../core/zones'
+import { decouplage } from './fc'
 
 export type Verdict = 'ok' | 'bas' | 'haut'
 export interface LigneControle {
@@ -34,7 +35,12 @@ export interface Controle {
   arretSec?: number
   /** Nombre de grands blocs mesurés sur leur tour (circuit de la montre), le reste sur le fichier */
   blocsParTours?: number
+  /** Dérive du cœur (%) sur les seuls blocs de Z2 mis bout à bout, 1re moitié contre 2de (11/12/2026) */
+  deriveZ2?: number
 }
+
+/** Temps de Z2 minimal pour mesurer la dérive sur ses blocs. */
+const DERIVE_Z2_MIN_SEC = 20 * 60
 
 /** Durée minimale d'un bloc pour le chercher dans les tours ; pause tolérée dans un tour (il dure alors plus longtemps). */
 const BLOC_TOUR_MIN_SEC = 180
@@ -402,20 +408,35 @@ export function controlerSeance(o: {
 
   // Z2 : temps au-dessus du 1er seuil sur les parties Z2 (puissance lissée sur 30 s ; seulement avec le fichier)
   let auDessusSeuil1: number | undefined
+  let deriveZ2: number | undefined
   if ((famille === 'z2' || famille === 'z2-long') && w1Hz.length && !test) {
     if (k !== undefined) off = (o.tours!.slice(0, k).reduce((a, t) => a + t.dureeSec, 0))
     const z2 = plat.filter((e) => e.libelle.startsWith('Z2'))
     const limite = o.sv1W ?? Math.max(SEUIL1_PCT_CP * cpW, ...z2.map((e) => e.wMax ?? 0))
     auDessusSeuil1 = 0
+    // Dérive (11/12/2026, demande de Titouan) : seulement les blocs de Z2, mis bout à bout (ni la mise en route, ni les
+    // récupérations, ni le retour au calme), coupés en deux moitiés
+    const wZ2: number[] = []
+    const fcZ2: number[] = []
     for (const e of z2) {
       const w = fenetre(e.debutSec, e.dureeSec, W)
       for (let i = 30; i <= w.length; i++) if (moyenne(w.slice(i - 30, i)) > limite) auDessusSeuil1++
+      if (FC?.length) {
+        const f = fenetre(e.debutSec, e.dureeSec, FC)
+        const n = Math.min(w.length, f.length)
+        wZ2.push(...w.slice(0, n))
+        fcZ2.push(...f.slice(0, n))
+      }
+    }
+    if (wZ2.length >= DERIVE_Z2_MIN_SEC) {
+      const d = decouplage(wZ2.map((_, i) => i), fcZ2, wZ2)
+      if (d !== undefined) deriveZ2 = Math.round(d * 10) / 10
     }
   }
   if (W !== w1Hz) arretSec = w1Hz.length - W.length
   return {
     lignes, ...(auDessusSeuil1 !== undefined ? { auDessusSeuil1 } : {}), ...(k !== undefined ? { parTours: true } : parBloc.size ? { blocsParTours: parBloc.size } : {}),
-    ...(arretSec >= ARRET_MIN_SEC ? { arretSec } : {}),
+    ...(arretSec >= ARRET_MIN_SEC ? { arretSec } : {}), ...(deriveZ2 !== undefined ? { deriveZ2 } : {}),
   }
 }
 
