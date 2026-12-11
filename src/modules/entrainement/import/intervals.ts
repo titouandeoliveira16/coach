@@ -156,8 +156,11 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
   const { activites, viaStrava } = await appeler<{ activites: Activite[]; viaStrava: number }>('activites', { oldest: depuis })
   // Déjà connues, ou supprimées à la main (audit du 14/11/2026 : avant, elles revenaient au prochain import)
   const ignorees = ((await db.reglages.get('seances-ignorees'))?.valeur as { ids?: string[] } | undefined)?.ids ?? []
-  const connues = new Set([...(await db.seances.toArray()).flatMap((s) => [s.idExterne, ...(s.autresIds ?? [])]), ...ignorees].filter(Boolean))
-  const nouvelles = activites.filter((a) => !connues.has(a.id)).sort((a, b) => a.start_date.localeCompare(b.start_date))
+  const seances = await db.seances.toArray()
+  const connues = new Set([...seances.flatMap((s) => [s.idExterne, ...(s.autresIds ?? [])]), ...ignorees].filter(Boolean))
+  // Version Zwift fusionnée derrière celle de la montre (avant le 11/12/2026) : relue pour passer devant
+  const zwiftCachees = new Set(seances.filter((s) => !s.zwift).flatMap((s) => s.autresIds ?? []))
+  const nouvelles = activites.filter((a) => !connues.has(a.id) || (a.type.startsWith('Virtual') && zwiftCachees.has(a.id) && !ignorees.includes(a.id))).sort((a, b) => a.start_date.localeCompare(b.start_date))
   const c = await chargerContexte()
   let n = 0
 
@@ -178,6 +181,7 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
         },
         c,
       )
+      if (a.type.startsWith('Virtual')) s = { ...s, zwift: true }
       // Sans flux : on garde les moyennes calculées par Intervals
       if (!s.fcMoy && a.average_heartrate) s = { ...s, fcMoy: Math.round(a.average_heartrate), fcMax: a.max_heartrate }
       if (!s.kj && a.joules) s = { ...s, kj: Math.round(a.joules / 1000), puissanceMoyW: a.average_watts && Math.round(a.average_watts) }

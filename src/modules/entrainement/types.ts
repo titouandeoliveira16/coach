@@ -196,6 +196,8 @@ export interface Seance {
   notes?: string
   // Vélo
   homeTrainer?: boolean
+  /** Enregistrée par Zwift (activité « Virtual » d'Intervals) : version toujours gardée face à la montre (11/12/2026) */
+  zwift?: boolean
   puissanceMoyW?: number
   puissanceNormW?: number
   kj?: number

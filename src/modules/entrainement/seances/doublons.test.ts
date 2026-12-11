@@ -52,4 +52,10 @@ describe('doublons', () => {
     const b: Seance = { ...base, id: 'b', idExterne: 'i2', dureeSec: 2460, kj: 400, fcMoy: 140, tempsZones: [1, 2, 3, 4, 5] }
     expect(aGarder(a, b)[0].id).toBe('b')
   })
+  it('Zwift toujours gardé, même plus court que la montre oubliée (11/12/2026)', () => {
+    const montre: Seance = { ...base, id: 'm', idExterne: 'i1', dureeSec: 3240, kj: 414, fcMoy: 140, tempsZones: [1, 2, 3, 4, 5] }
+    const zwift: Seance = { ...base, id: 'z', idExterne: 'i2', dureeSec: 2400, kj: 380, zwift: true }
+    expect(aGarder(montre, zwift)[0].id).toBe('z')
+    expect(aGarder(zwift, montre)[0].id).toBe('z')
+  })
 })

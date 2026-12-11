@@ -166,6 +166,9 @@ export const richesse = (s: Seance) => (s.kj ? 4 : 0) + (s.tempsZones ? 2 : 0) +
  * de Titouan). Sinon la plus riche ; à égalité, la première.
  */
 export function aGarder(a: Seance, b: Seance): [Seance, Seance] {
+  // Zwift toujours gardé face à la montre ou au compteur (11/12/2026) : c'est la séance faite, la montre a pu tourner
+  // avant ou après (oubli de l'arrêter)
+  if (!!a.zwift !== !!b.zwift) return a.zwift ? [a, b] : [b, a]
   if (a.debut && b.debut && Math.abs(a.dureeSec - b.dureeSec) > 120) {
     const [longue, courte] = a.dureeSec > b.dureeSec ? [a, b] : [b, a]
     if (longue.kj || !courte.kj) return [longue, courte]
