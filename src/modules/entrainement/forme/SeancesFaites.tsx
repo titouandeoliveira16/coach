@@ -3,7 +3,7 @@ import { IconeSport } from '../IconeSport'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ControleSeance } from './ControleSeance'
 import { Check, ChevronRight, Minus, X } from 'lucide-react'
-import { bilanControle, MAX_AU_DESSUS_SEUIL1 } from '../../../metrics/controle'
+import { bilanControle, MAX_AU_DESSUS_SEUIL1, reussite, REUSSITE } from '../../../metrics/controle'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { db } from '../../../core/db'
@@ -78,6 +78,7 @@ function SeanceFaite({ s }: { s: Seance }) {
   const muscu = s.sport === 'renfo' && !!info?.muscuFaite?.some((f) => f.reps.length)
   const pouls = info ? controleFc(s, info.categorie, info.fcMax) : undefined
   const verdict = titreVerdict(s)
+  const pct = s.controle ? reussite(s.controle) : undefined
   const Picto = verdict ? PICTO[verdict.couleur] : undefined
   const roule = s.sport === 'velo' || s.sport === 'course'
   const min = Math.round(s.dureeSec / 60)
@@ -102,7 +103,10 @@ function SeanceFaite({ s }: { s: Seance }) {
             <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full" style={{ background: COULEURS[verdict.couleur] }}>
               <Picto className="h-4 w-4 text-encre" strokeWidth={3} />
             </span>
-            {verdict.texte}
+            <span>
+              {verdict.texte}
+              {pct !== undefined ? <span style={{ color: COULEURS[pct >= REUSSITE.bien ? 'vert' : pct >= REUSSITE.moyen ? 'orange' : 'rouge'] }}> · {pct} %</span> : null}
+            </span>
             <Aide titre="Contrôle de la séance" texte={`${bilanControleCourt(s)}${AIDES.controleSeance}`} />
           </p>
         ) : (

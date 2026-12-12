@@ -24,6 +24,9 @@ export interface LigneControle {
   aFond?: boolean
   /** Efforts à fond : les watts de chacun, dans l'ordre (la ligne affiche leur moyenne, choix de Titouan du 9/12/2026) */
   valeurs?: number[]
+  /** Durée prévue du bloc (s) et durée faite (s, arrêts exclus) : pour le pourcentage de réussite (12/12/2026) */
+  prevuSec?: number
+  faitSec?: number
 }
 export interface Controle {
   lignes: LigneControle[]
@@ -37,6 +40,8 @@ export interface Controle {
   blocsParTours?: number
   /** Dérive du cœur (%) sur les seuls blocs de Z2 mis bout à bout, 1re moitié contre 2de (11/12/2026) */
   deriveZ2?: number
+  /** Secondes de blocs prévus jamais faits (séance arrêtée avant) */
+  nonFaitSec?: number
 }
 
 /** Temps de Z2 minimal pour mesurer la dérive sur ses blocs. */
@@ -283,16 +288,20 @@ export function controlerSeance(o: {
       return { w: moy[j], fc: f.length ? moyenne(f) : undefined }
     })
   }
+  /** Blocs prévus sans aucune mesure (séance arrêtée avant) : comptent à 0 dans le pourcentage de réussite */
+  let nonFaitSec = 0
   /** Moyenne pondérée par la durée de plusieurs étapes. */
   const groupe = (idx: number[]) => {
     const m = idx.map(mesure).filter((x) => x.duree > 0)
     const d = m.reduce((a, x) => a + x.duree, 0)
     const avecFc = m.filter((x) => x.fc)
     const dFc = avecFc.reduce((a, x) => a + x.duree, 0)
-    return d ? { w: m.reduce((a, x) => a + x.w * x.duree, 0) / d, fc: dFc ? Math.round(avecFc.reduce((a, x) => a + x.fc! * x.duree, 0) / dFc) : undefined } : undefined
+    const dp = idx.reduce((a, i) => a + plat[i].dureeSec, 0)
+    if (!d) nonFaitSec += dp
+    return d ? { w: m.reduce((a, x) => a + x.w * x.duree, 0) / d, fc: dFc ? Math.round(avecFc.reduce((a, x) => a + x.fc! * x.duree, 0) / dFc) : undefined, d, dp } : undefined
   }
   const plafonnee = PLAFONNEES.has(famille)
-  const ligne = (libelle: string, w: number, wMin: number, wMax: number, fc?: number, plafond = plafonnee): LigneControle => {
+  const ligne = (libelle: string, w: number, wMin: number, wMax: number, fc?: number, plafond = plafonnee, g?: { d: number; dp: number }): LigneControle => {
     const verdict: Verdict = w < wMin ? 'bas' : w > wMax ? 'haut' : 'ok'
     // Z2 au-dessus de sa plage (19/11/2026, demande de Titouan) : ce n'est « plus une Z2 » que si elle passe ton 1er seuil,
     // en watts ou en FC ; juste au-dessus de la plage, c'est encore de l'endurance
@@ -301,7 +310,7 @@ export function controlerSeance(o: {
     const bloque = z2 && (o.sv1W !== undefined || o.fcSv1 !== undefined) ? auDessusSv1 : plafond
     // Jusqu'à 3 W sous la plage (9/12/2026, demande de Titouan) : toléré, compté comme tenu, mais affiché « x W sous »
     const tolere = verdict === 'bas' && Math.round(w) >= wMin - TOLERANCE_BAS_W
-    return { libelle, w: Math.round(w), wMin, wMax, verdict, tenu: verdict === 'ok' || tolere || (verdict === 'haut' && !bloque), ...(fc ? { fc } : {}) }
+    return { libelle, w: Math.round(w), wMin, wMax, verdict, tenu: verdict === 'ok' || tolere || (verdict === 'haut' && !bloque), ...(fc ? { fc } : {}), ...(g ? { prevuSec: g.dp, faitSec: Math.round(g.d) } : {}) }
   }
 
   const lignes: LigneControle[] = []
@@ -344,13 +353,14 @@ export function controlerSeance(o: {
       const pics = !mins.length || !maxs.length ? meilleursPics(g.idx) : undefined
       if (pics) {
         const fcs = pics.map((x) => x.fc).filter((x): x is number => x !== undefined)
-        lignes.push({ libelle: nom, w: Math.round(moyenne(pics.map((x) => x.w))), wMin: 0, wMax: 0, verdict: 'ok', tenu: true, aFond: true, ...(pics.length > 1 ? { valeurs: pics.map((x) => Math.round(x.w)) } : {}), ...(fcs.length ? { fc: Math.round(moyenne(fcs)) } : {}) })
+        const dp = g.idx.reduce((a, i) => a + plat[i].dureeSec, 0)
+        lignes.push({ libelle: nom, w: Math.round(moyenne(pics.map((x) => x.w))), wMin: 0, wMax: 0, verdict: 'ok', tenu: true, aFond: true, ...(pics.length > 1 ? { valeurs: pics.map((x) => Math.round(x.w)) } : {}), ...(fcs.length ? { fc: Math.round(moyenne(fcs)) } : {}), prevuSec: dp, faitSec: Math.round((dp * pics.length) / g.idx.length) })
         continue
       }
       const m = groupe(g.idx)
       if (!m) continue
-      if (mins.length && maxs.length) lignes.push(ligne(nom, m.w, Math.min(...mins), Math.max(...maxs), m.fc, nom.startsWith('Z2') ? undefined : plafonnee))
-      else lignes.push({ libelle: nom, w: Math.round(m.w), wMin: 0, wMax: 0, verdict: 'ok', tenu: true, aFond: true, ...(m.fc ? { fc: m.fc } : {}) })
+      if (mins.length && maxs.length) lignes.push(ligne(nom, m.w, Math.min(...mins), Math.max(...maxs), m.fc, nom.startsWith('Z2') ? undefined : plafonnee, m))
+      else lignes.push({ libelle: nom, w: Math.round(m.w), wMin: 0, wMax: 0, verdict: 'ok', tenu: true, aFond: true, ...(m.fc ? { fc: m.fc } : {}), prevuSec: m.dp, faitSec: Math.round(m.d) })
     }
   }
   let idx = 0
@@ -377,16 +387,16 @@ export function controlerSeance(o: {
         if (b1 >= 0 && sous[b1].wMin && sous[b1].wMax)
           parSous[b1].forEach((k, n) => {
             const g = groupe([k])
-            if (g) lignes.push(ligne(`1er seuil ${n + 1}`, g.w, sous[b1].wMin!, sous[b1].wMax!, g.fc, true))
+            if (g) lignes.push(ligne(`1er seuil ${n + 1}`, g.w, sous[b1].wMin!, sous[b1].wMax!, g.fc, true, g))
           })
         const j = sous.findIndex((x) => x.libelle === 'Z2')
         const g = j >= 0 && b1 < 0 ? groupe(parSous[j]) : undefined
         const nomZ2 = sous.some((x) => x.libelle === 'Montée') ? 'Z2 entre les montées' : sous.some((x) => x.libelle === 'Sprint à fond') ? 'Z2 entre les sprints' : 'Z2'
-        if (g && sous[j].wMin && sous[j].wMax) lignes.push(ligne(nomZ2, g.w, sous[j].wMin!, sous[j].wMax!, g.fc))
+        if (g && sous[j].wMin && sous[j].wMax) lignes.push(ligne(nomZ2, g.w, sous[j].wMin!, sous[j].wMax!, g.fc, undefined, g))
         // Sortie longue en côtes : les montées sont contrôlées ensemble (85-95 % de la CP, sans dépasser)
         const m = sous.findIndex((x) => x.libelle === 'Montée')
         const gm = m >= 0 ? groupe(parSous[m]) : undefined
-        if (gm && sous[m].wMin && sous[m].wMax) lignes.push(ligne('Montées', gm.w, sous[m].wMin!, sous[m].wMax!, gm.fc))
+        if (gm && sous[m].wMin && sous[m].wMax) lignes.push(ligne('Montées', gm.w, sous[m].wMin!, sous[m].wMax!, gm.fc, undefined, gm))
         continue
       }
       serie++
@@ -395,7 +405,7 @@ export function controlerSeance(o: {
       sous.forEach((x, j) => {
         if (!x.wMin || !x.wMax) return
         const g = groupe(parSous[j])
-        if (g) lignes.push(ligne(`${nom}${efforts.length > 1 ? ` · ${x.libelle.toLowerCase()}` : ' · efforts'}`, g.w, x.wMin, x.wMax, g.fc))
+        if (g) lignes.push(ligne(`${nom}${efforts.length > 1 ? ` · ${x.libelle.toLowerCase()}` : ' · efforts'}`, g.w, x.wMin, x.wMax, g.fc, undefined, g))
       })
     } else {
       const i = idx++
@@ -403,7 +413,7 @@ export function controlerSeance(o: {
       const g = groupe([i])
       if (!g) continue
       bloc++
-      lignes.push(ligne(/^Z2/.test(e.libelle) ? 'Z2' : `Bloc ${bloc}`, g.w, e.wMin, e.wMax, g.fc))
+      lignes.push(ligne(/^Z2/.test(e.libelle) ? 'Z2' : `Bloc ${bloc}`, g.w, e.wMin, e.wMax, g.fc, undefined, g))
     }
   }
   if (!lignes.length) return undefined
@@ -432,7 +442,10 @@ export function controlerSeance(o: {
         fcZ2.push(...f.slice(0, n))
       }
     }
-    if (wZ2.length >= DERIVE_Z2_MIN_SEC) {
+    // Séance avec des efforts à fond (sprints) : pas de dérive (12/12/2026, demande de Titouan) : le cœur reste monté
+    // après chaque effort, la mesure n'aurait pas de sens
+    const aFond = plat.some((e) => /sprint|à fond/i.test(e.libelle))
+    if (wZ2.length >= DERIVE_Z2_MIN_SEC && !aFond) {
       const d = decouplage(wZ2.map((_, i) => i), fcZ2, wZ2)
       if (d !== undefined) deriveZ2 = Math.round(d * 10) / 10
     }
@@ -441,6 +454,7 @@ export function controlerSeance(o: {
   return {
     lignes, ...(auDessusSeuil1 !== undefined ? { auDessusSeuil1 } : {}), ...(k !== undefined ? { parTours: true } : parBloc.size ? { blocsParTours: parBloc.size } : {}),
     ...(arretSec >= ARRET_MIN_SEC ? { arretSec } : {}), ...(deriveZ2 !== undefined ? { deriveZ2 } : {}),
+    ...(nonFaitSec ? { nonFaitSec } : {}),
   }
 }
 
@@ -472,4 +486,30 @@ export function bilanControle(c: Controle, famille: string) {
   }
   if ((c.auDessusSeuil1 ?? 0) >= MAX_AU_DESSUS_SEUIL1) phrases.push(`${Math.round(c.auDessusSeuil1! / 60)} min au-dessus du 1er seuil : ce n'était plus vraiment une Z2.`)
   return phrases.join(' ')
+}
+
+/** Seuils d'affichage du pourcentage de réussite (choix d'entraîneur, 12/12/2026). */
+export const REUSSITE = { bien: 95, moyen: 80 }
+
+/**
+ * Pourcentage de réussite d'une séance (12/12/2026, choix de Titouan) : chaque bloc contrôlé, pesé par sa durée prévue.
+ * Dans la plage (ou toléré) : 100 % ; sous la plage : watts tenus / bas de la plage ; au-dessus d'une plage plafonnée
+ * (Z2, 1er seuil, seuil) : haut de la plage / watts tenus ; efforts à fond : faits / prévus. Un bloc coupé compte pour
+ * la part faite (90 % de la durée suffit : les arrêts sont exclus). Une Z2 passée plus de 5 min au-dessus du 1er seuil
+ * perd 10 %. Échauffement et retour au calme ne comptent pas. Le ressenti n'entre pas dans le calcul.
+ */
+export function reussite(c: Controle): number | undefined {
+  const l = c.lignes.filter((x) => x.prevuSec)
+  if (!l.length) return undefined
+  let total = 0
+  let points = 0
+  for (const x of l) {
+    const fait = Math.min(1, (x.faitSec ?? x.prevuSec!) / (0.9 * x.prevuSec!))
+    let note = x.aFond || x.tenu ? 1 : x.verdict === 'bas' ? x.w / x.wMin : x.verdict === 'haut' ? x.wMax / x.w : 1
+    if (x.libelle.startsWith('Z2') && (c.auDessusSeuil1 ?? 0) >= MAX_AU_DESSUS_SEUIL1) note *= 0.9
+    points += x.prevuSec! * fait * Math.min(1, note)
+    total += x.prevuSec!
+  }
+  total += c.nonFaitSec ?? 0
+  return Math.round((100 * points) / total)
 }

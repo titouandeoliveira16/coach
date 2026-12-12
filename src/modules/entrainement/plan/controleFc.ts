@@ -23,6 +23,8 @@ const FC_FIN_HAUTE = 0.95
  *    prévue, toute la sortie sans ses 10 premières et 5 dernières minutes.
  */
 export function deriveSeance(s: Pick<Seance, 'controle' | 'decouplage'>): { valeur: number; entreBlocs: boolean } | undefined {
+  // Séance avec des efforts à fond (sprints) : pas de dérive (12/12/2026, demande de Titouan)
+  if (s.controle?.lignes.some((l) => l.aFond)) return undefined
   const blocs = (s.controle?.lignes ?? []).filter((l) => /^1er seuil/i.test(l.libelle) && l.fc && l.w)
   if (blocs.length >= 2) {
     const r = (l: (typeof blocs)[number]) => l.w / l.fc!
@@ -61,7 +63,7 @@ export function controleFc(s: Seance, categorie: Categorie, fcMax: number): Verd
   if (categorie === 'facile') {
     if (sansFc) return { couleur: 'gris', texte: 'Pas de FC sur cette séance : verdict sur ton ressenti.', court: 'pas de FC' }
     const der = deriveSeance(s)
-    if (der === undefined) return s.dureeSec < 45 * 60 ? undefined : { couleur: 'gris', texte: 'FC trop incomplète pour juger la dérive.', court: 'incomplet' }
+    if (der === undefined) return s.dureeSec < 45 * 60 || s.controle?.lignes.some((l) => l.aFond) ? undefined : { couleur: 'gris', texte: 'FC trop incomplète pour juger la dérive.', court: 'incomplet' }
     const d = Math.max(0, der.valeur)
     const v = d.toFixed(1).replace('.', ',')
     const ou = der.entreBlocs ? ' entre tes blocs au 1er seuil' : ''

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bilanControle, controlerSeance, controleTenu } from './controle'
+import { bilanControle, controlerSeance, controleTenu, reussite } from './controle'
 import { construireIntervalles, deplier, formatDe, type Etape } from './programme'
 
 /** Fichier simulé : la séance prévue jouée telle quelle, avec un départ décalé et un facteur sur les efforts. */
@@ -219,5 +219,22 @@ it('dérive de la Z2 : sans les Z2 courtes entre les sprints, où le cœur reste
   // Cœur stable à 130 sur les vrais blocs, 150 pendant la Z2 entre les sprints
   const fc = w.map((_, t) => (t >= 1260 && t < 1980 ? 150 : 130))
   const c = controlerSeance({ etapes, famille: 'z2', w1Hz: w, fc1Hz: fc, cpW: 235 })!
-  expect(c.deriveZ2).toBe(0)
+  // Avec des sprints, pas de dérive du tout (12/12/2026)
+  expect(c.deriveZ2).toBeUndefined()
+  expect(reussite(c)).toBe(100)
+})
+
+it('pourcentage de réussite : blocs pesés par leur durée, sous la plage en proportion, séance coupée (12/12/2026)', () => {
+  const s = construireIntervalles(formatDe('30-15')!, 0, 235, 0)
+  const etapes = s.velo.etapes!
+  const tenue = controlerSeance({ etapes, famille: 'vo2-courts', w1Hz: simuler(etapes, 0), cpW: 235 })!
+  expect(reussite(tenue)).toBe(100)
+  const faible = controlerSeance({ etapes, famille: 'vo2-courts', w1Hz: simuler(etapes, 0, 0.85), cpW: 235 })!
+  const r = reussite(faible)!
+  expect(r).toBeGreaterThan(80)
+  expect(r).toBeLessThan(95)
+  // Séance arrêtée à la moitié : la 2e série ne compte pas
+  const w = simuler(etapes, 0)
+  const coupee = controlerSeance({ etapes, famille: 'vo2-courts', w1Hz: w.slice(0, Math.round(w.length * 0.55)), cpW: 235 })!
+  expect(reussite(coupee)!).toBeLessThan(70)
 })
