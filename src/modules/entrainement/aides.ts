@@ -9,7 +9,7 @@ export const AIDES = {
   sprintsSemaine:
     "Sprints à fond une fois par semaine, dans une de tes Z2 (l'autre reste en Z2 seule) : très courts (8 à 10 s), ils entraînent ta force et ton nerf avec peu de fatigue, à condition de récupérer au moins 3 min entre deux (4 min ici, Dawson 1997). De 6 × 8″ à 10 × 10″ sur la saison (6 × 8, 8 × 8, 8 × 10, 10 × 10 : choix d'entraîneur ; l'étude sur cyclistes a testé des sprints de 30 s, Almquist 2020) ; une sortie trop courte pour 4 n'en a pas. En VTT XCO ou short track seulement, en fin de prépa et près de la course, des sprints de 30 s, lactiques (Gastin 2001), parce que la course enchaîne ces efforts. Pas de watts à viser.",
   simulationCourse:
-    "On reproduit ta course quand tu es déjà fatigué : un travail préalable intense fait baisser surtout ton sprint (Spragg 2024). Ça entraîne la tenue et le rythme ; ce n'est pas prouvé que ça fasse mieux qu'une séance classique. C'est une séance dure : pas d'autre intensité 48 h avant et après.",
+    "On reproduit ta course quand tu es déjà fatigué : un travail préalable intense fait baisser surtout ton sprint (Spragg 2024). Ça entraîne la tenue et le rythme ; ce n'est pas prouvé que ça fasse mieux qu'une séance classique. C'est une séance dure : pas d'autre intensité 48 h avant, ni dans les 3 jours après (le temps de récupérer d'un effort très intense, Stanley 2013).",
   profilGenoux:
     "Genoux : garde une cadence d'au moins 80 tr/min (la charge sur le genou baisse quand la cadence monte, Kutzner 2012 ; résultats mitigés) et renforce-toi : la muscu réduit nettement les blessures (Lauersen 2018). Une douleur qui dure, c'est pour un pro de santé, pas pour l'appli.",
   vttTerrain:

@@ -19,6 +19,7 @@ MUSCU_OU_REPOS = R.get('jourMuscuOuRepos', 5)  # None : pas de règle
 SPRINTS = R.get('jourSprints', 0)
 jour0 = lambda s, k: (dt.date.fromisoformat(s['lundi']) + dt.timedelta(days=k)).isoformat()
 COURSES = {jour0(s, k): j['titre'] for s in S for k, j in enumerate(s['jours']) if j['t'] == 'course'}
+DUREES_COURSES = {jour0(s, k): j.get('min') or sum(x[0] for x in j['seg']) for s in S for k, j in enumerate(s['jours']) if j['t'] == 'course'}
 pb = []
 def p(i, msg): pb.append(f"S{i+1} ({S[i]['lundi']}) : {msg}")
 jour = lambda s, k: (dt.date.fromisoformat(s['lundi']) + dt.timedelta(days=k)).isoformat()
@@ -111,13 +112,14 @@ for i, s in enumerate(S):
         if j['t'] == 'course': prev_long.append(j['min'])
     # 13. Polarité : au moins 80 % du temps en facile (77 % toléré en spécifique)
     if s["facile"] < 75: p(i, f"seulement {s['facile']} % du temps en facile")
-    # 14. Muscu (séance seule ou après une Z2) : rien dans les 10 jours avant une course, pas de muscu la semaine de course
+    # 14. Muscu (séance seule ou après une Z2) : au moins 5 jours avant une cyclo, 3 jours avant une course FFC courte
+    #     (2 h 30 au plus) (12/12/2026, relecteur : Pritchard 2015 et 2018, Doma 2017)
     for k, j in enumerate(s['jours']):
         if j['t'] == 'muscu' or (j['t'] == 'z2' and 'muscu' in j['titre'].lower()):  # aussi « Z2 + muscu (après la Z2) »
             d = jour(s, k)
             for c in COURSES:
                 e = (dt.date.fromisoformat(c) - dt.date.fromisoformat(d)).days
-                if 0 <= e < 10: p(i, f"muscu {e} jours avant {COURSES[c]}")
+                if 0 <= e < (3 if DUREES_COURSES[c] <= 150 else 5): p(i, f"muscu {e} jours avant {COURSES[c]}")
     # 15. Jours : jeudi repos, samedi muscu ou repos (sauf veille de course)
     JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
     if s['jours'][REPOS]['t'] not in ('repos',) and i > 0: p(i, f"{JOURS[REPOS]} n'est pas un repos")  # la 1re semaine du fichier peut être déjà commencée

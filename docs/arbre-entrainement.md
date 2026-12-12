@@ -6,7 +6,7 @@ d'entraîneur de l'appli). Référence à consulter avant toute modification du 
 
 Sources entre crochets : [Étude …] recherche publiée · [Relecteur] relecteur scientifique · [CPA] · [Baptiste] · [Kevin] ·
 [Invité] bike fitter ou capteurs · [Methodic] · [Antonin] · [Choix] choix d'entraîneur de l'appli sans étude qui le fixe.
-Version du 1er décembre 2026.
+Version du 1er décembre 2026, complétée le 12 décembre 2026 (courses FFC Access, partie 23).
 
 
 ## 1. Les principes de base
@@ -382,6 +382,7 @@ Version du 1er décembre 2026.
 - Après une course : pas de séance dure avant 3 jours (≤ 2 h) ou 4 jours (plus longue, repos le lendemain) [Choix] [Étude Stanley 2013 ; Rodrigues 2016]
 - Plusieurs pics dans la saison : peu étudiés [Étude Pyne 2009]
 - Une course à moins de 10 jours de la A, ou pendant la reprise, compte comme une C [Friel]
+- Courses FFC Access (60-80 km, 1 h 30-2 h, très hachées) : voir la partie 23 [Choix] [Relecteur]
 
 ## 12. L'affûtage et la semaine de course
 
@@ -396,6 +397,7 @@ Version du 1er décembre 2026.
 - Repos à J-2, ouverture la veille (3 × 1′ un peu au-dessus de la CP et 2 sprints) [Choix]
 - Échauffement de course (efforts courts et très durs) : effort préalable dur + au moins 10 min faciles avant le départ [Étude Bailey 2009 ; Burnley 2005 ; Jones 2003]
 - Musculation avant une course A : dernière séance 5 à 7 jours avant, rien dans les 4 derniers jours [Étude Pritchard 2015]
+- Arrêter la force 3,5 ou 5,5 jours avant donne le même résultat (la force est même un peu meilleure) [Étude Pritchard 2018] ; la force ne bouge presque pas jusqu'à 3 semaines sans muscu [Étude McMaster 2013] ; une séance de force gêne l'endurance pendant 24 à 72 h [Étude Doma 2017]
 - Récupération après la course A : 1 semaine à 60 %, sans intensité [Choix]
 
 ## 13. Les tests
@@ -710,8 +712,39 @@ Construite étape par étape avec « structurer une saison en 8 étapes » (CPA)
 - Après une course : 3 jours sans vélo, puis des sorties courtes et faciles ; écouter son corps [CPA]
 - Tests : 3′ + 12′ le 1/11 (fait, home trainer) et le 26/03 dehors ; les courses servent de test ; efforts repères à fond (10″, 30″, 1′) une fois par bloc [CPA]
 - Polarité : 80 % ± 5 du temps sous le 1er seuil chaque semaine [Choix]
-- Muscu 1 fois par semaine (le samedi, le mercredi en spécifique), jamais dans les 10 jours avant une course [CPA] [Étude Pritchard 2015]
+- Muscu 1 fois par semaine (le samedi, le mercredi en spécifique), jamais dans les 10 jours avant une course [CPA] [Étude Pritchard 2015] ; assoupli le 12/12/2026 (partie 23) : 5 jours avant une cyclo, 3 jours avant une course FFC
 - Dehors et dedans : mêmes watts en plage, le cœur et le ressenti tranchent dehors ; deux jeux de watts si le test dehors montre plus de 10 W d'écart [Methodic] [Choix]
 - En saison, on peut reprendre l'ordre seuil → lactate → VO2max en blocs plus courts [CPA]
 - Plus tard : coupure de 1 à 2 semaines, blocs de compétition (2-3 par saison), test été/fin de saison [CPA]
 
+## 23. Courses FFC Access : décisions de Titouan (12/12/2026)
+
+Licence FFC Access 1 prise en décembre 2026 ; les courses Access comptent autant que la Flèche et les 3 Ballons, mais
+ne demandent pas le même engagement du corps : 60-80 km, 1 h 30-2 h, beaucoup d'efforts courts au-dessus de la CP. Relu
+par le relecteur scientifique le 12/12/2026 [Choix] [Relecteur] :
+
+- Ce qui fait gagner une course en ligne : le sprint et la puissance de 1 à 5 min après beaucoup de travail accumulé
+  [Étude van Erp, Sanders & Lamberts 2021 ; Sanders & van Erp 2021] ; une heure d'effort très variable fait baisser le
+  sprint de 30 s d'environ 5 % [Étude Etxebarria 2019] ; rien de solide sur les courses amateurs ou les critériums
+- La course FFC est la 2e séance dure de sa semaine (on y roule plus fort qu'à l'entraînement) [Étude Metcalfe 2017 ;
+  Sanders 2019] [Baptiste]
+- Préparation d'une course FFC (affûtage court) : semaine à environ −1/3 de volume, mêmes watts, une seule séance dure,
+  le mercredi (3 jours au moins après la course d'avant), repos ou très facile à J-2, ouverture courte la veille ; couper le
+  volume en gardant l'intensité marche dès 7 jours [Étude Wang 2023 ; Neary 2003 ; Spilsbury 2015] ; rien n'est testé
+  sur 2-3 jours ; l'ouverture la veille : petit gain surtout sur la vitesse, preuves faibles en endurance [Étude Wang 2026]
+  [Choix]
+- Cyclos (Flèche, 3 Ballons) : affûtage de 2 semaines inchangé (partie 12) ; pas de course FFC dans la semaine avant
+  [Friel] [Choix]
+- Muscu : 1 fois par semaine en saison, jamais supprimée (arrêter fait perdre les gains, Rønnestad 2010, 2016) ; entretien
+  (2 séries) au moins 3 jours avant une course FFC [Étude Doma 2017] ; dernière séance 5 à 7 jours avant une cyclo
+  [Étude Pritchard 2015, 2018 ; McMaster 2013]
+- Après une course : 3 jours sans intensité, le feu du jour tranche [Étude Stanley 2013] [Choix]
+- Combien de courses : 3 week-ends de course d'affilée au plus, puis une semaine d'entraînement normale ; blocs de
+  compétition d'environ un mois (2-3 par saison) [CPA] ; aucune étude ne fixe ce nombre [Relecteur]
+- Février (avant les premières courses, début mars dans le nord, avril-mai en Franche-Comté en 2026) : une des deux
+  séances dures avec des 30/15 (intervalles courts meilleurs que les longs chez des cyclistes entraînés, Rønnestad 2021),
+  4 sprints de 8″ en fin de sortie longue (justifié par van Erp 2021, pas testé) ; pas de 3e séance dure [Choix] [Relecteur]
+- Ordre de la saison gardé (la CP sert aux deux types de courses ; à charge égale l'ordre change peu, Sylta 2016) : les
+  courses de mars-avril apportent elles-mêmes la haute intensité, les seuils et les cols de mai préparent les 3 Ballons [Choix]
+- Les dates sont ajoutées au fur et à mesure : à chaque course, seule sa semaine et ses voisines sont réécrites, puis
+  vérifiées (outils/saison-fixe/verifier.py) [Choix]

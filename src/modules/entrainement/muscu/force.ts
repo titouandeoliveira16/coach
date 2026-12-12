@@ -12,7 +12,8 @@
  *    répétitions), puis entretien 1 fois par semaine, 2 séries à la même charge (garde les gains : Rønnestad, Hansen &
  *    Raastad 2010, Eur J Appl Physiol ; ne pas arrêter en saison : Rønnestad 2016) ; semaine allégée : mêmes charges,
  *    2 séries ; course A : dernière séance 5 à 7 jours avant, rien dans les 4 derniers jours, reprise 3 jours après au
- *    plus tôt (Pritchard 2015, extrapolé de la force maximale : choix d'entraîneur) ;
+ *    plus tôt (Pritchard 2015 et 2018, extrapolé de la force maximale : choix d'entraîneur) ; course FFC courte :
+ *    entretien au moins 3 jours avant (Doma 2017, 12/12/2026) ;
  *  - placée un jour sans vélo, sinon le soir d'une séance dure à 3 h au moins (Schumann 2022), jamais la veille d'une
  *    séance clé. Durées, progression et repos : choix d'entraîneur.
  */
