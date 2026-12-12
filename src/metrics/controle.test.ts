@@ -203,3 +203,21 @@ it('dérive de la Z2 : seulement ses blocs, ni la mise en route ni les récupér
   expect(c.deriveZ2).toBe(0)
   expect(c.lignes[0]).toMatchObject({ libelle: 'Z2', w: 155, fc: 130 })
 })
+
+it('dérive de la Z2 : sans les Z2 courtes entre les sprints, où le cœur reste monté (12/12/2026)', () => {
+  const z2: Etape = { w: 155, wMin: 145, wMax: 165, libelle: 'Z2', controle: 'Z2', debutSec: 0, dureeSec: 540 }
+  const etapes: Etape[] = [
+    { w: 140, libelle: 'Mise en route', debutSec: 0, dureeSec: 300 },
+    { ...z2, debutSec: 300, dureeSec: 540 },
+    { w: 115, libelle: 'Souple', debutSec: 840, dureeSec: 60 },
+    { ...z2, debutSec: 900, dureeSec: 360 },
+    { w: 155, libelle: '4 × (8″ à fond + 2′52)', debutSec: 1260, dureeSec: 720, repetition: { fois: 4, etapes: [{ libelle: 'Sprint à fond', controle: 'Sprints', debutSec: 0, dureeSec: 8 }, { ...z2, dureeSec: 172 }] } },
+    { ...z2, debutSec: 1980, dureeSec: 540 },
+    { w: 140, libelle: 'Retour au calme', debutSec: 2520, dureeSec: 180 },
+  ]
+  const w = simuler(etapes, 0)
+  // Cœur stable à 130 sur les vrais blocs, 150 pendant la Z2 entre les sprints
+  const fc = w.map((_, t) => (t >= 1260 && t < 1980 ? 150 : 130))
+  const c = controlerSeance({ etapes, famille: 'z2', w1Hz: w, fc1Hz: fc, cpW: 235 })!
+  expect(c.deriveZ2).toBe(0)
+})

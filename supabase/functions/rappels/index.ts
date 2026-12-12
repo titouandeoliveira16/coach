@@ -169,10 +169,24 @@ async function seancesRemontees(userId: string, date: string) {
   const depuis = new Date(Date.parse(`${date}T12:00:00Z`) - 2 * 86_400_000).toISOString().slice(0, 10)
   const r = await fetch(`https://intervals.icu/api/v1/athlete/${c.athlete_id}/activities?oldest=${depuis}&newest=${date}`, { headers: { Authorization: `Basic ${btoa(`API_KEY:${cle}`)}` }, signal: AbortSignal.timeout(8000) })
   if (!r.ok) return []
-  const activites = ((await r.json()) as { id: string; name?: string; type?: string; moving_time?: number; distance?: number; icu_joules?: number }[]).filter((a) => a.id)
+  const activites = ((await r.json()) as { id: string; name?: string; type?: string; start_date?: string; moving_time?: number; elapsed_time?: number; distance?: number; icu_joules?: number }[]).filter((a) => a.id)
   const etat = (await ligne(userId, 'reglages', 'notif-seances'))?.valeur as { vus?: string[] } | undefined
   const vus = new Set(etat?.vus ?? [])
-  const nouvelles = etat ? activites.filter((a) => !vus.has(String(a.id))) : []
+  // Même séance vue par Zwift et par la montre (12/12/2026) : une seule notification, celle de Zwift (sinon la plus longue),
+  // et rien si une version de cette séance a déjà été annoncée. Même séance = elles se chevauchent sur au moins la moitié
+  // de la plus courte (comme la fusion des doublons dans l'appli).
+  type Act = (typeof activites)[number]
+  const plage = (a: Act) => { const d = Date.parse(a.start_date ?? ''); return [d, d + (a.elapsed_time ?? a.moving_time ?? 0) * 1000] }
+  const memeSeance = (a: Act, b: Act) => {
+    const [a0, a1] = plage(a), [b0, b1] = plage(b)
+    if (!a0 || !b0) return false
+    return Math.min(a1, b1) - Math.max(a0, b0) >= 0.5 * Math.min(a1 - a0, b1 - b0)
+  }
+  const annoncees = activites.filter((a) => vus.has(String(a.id)))
+  const candidates = (etat ? activites.filter((a) => !vus.has(String(a.id))) : [])
+    .sort((a, b) => Number(!!b.type?.startsWith('Virtual')) - Number(!!a.type?.startsWith('Virtual')) || (b.moving_time ?? 0) - (a.moving_time ?? 0))
+  const nouvelles: Act[] = []
+  for (const a of candidates) if (![...annoncees, ...nouvelles].some((b) => memeSeance(a, b))) nouvelles.push(a)
   if (!etat || nouvelles.length) {
     const tous = [...new Set([...(etat?.vus ?? []), ...activites.map((a) => String(a.id))])].slice(-60)
     await admin.from('donnees').upsert({ user_id: userId, table_nom: 'reglages', cle: 'notif-seances', valeur: { id: 'notif-seances', valeur: { vus: tous } }, supprime: false, modifie_le: new Date().toISOString() }, { onConflict: 'user_id,table_nom,cle' })

@@ -41,6 +41,8 @@ export interface Controle {
 
 /** Temps de Z2 minimal pour mesurer la dérive sur ses blocs. */
 const DERIVE_Z2_MIN_SEC = 20 * 60
+/** Bloc de Z2 le plus court compté dans la dérive. */
+const DERIVE_BLOC_MIN_SEC = 5 * 60
 
 /** Durée minimale d'un bloc pour le chercher dans les tours ; pause tolérée dans un tour (il dure alors plus longtemps). */
 const BLOC_TOUR_MIN_SEC = 180
@@ -421,7 +423,9 @@ export function controlerSeance(o: {
     for (const e of z2) {
       const w = fenetre(e.debutSec, e.dureeSec, W)
       for (let i = 30; i <= w.length; i++) if (moyenne(w.slice(i - 30, i)) > limite) auDessusSeuil1++
-      if (FC?.length) {
+      // Seulement les vrais blocs de Z2 (5 min ou plus, 12/12/2026) : la Z2 courte entre deux sprints garde le cœur
+      // monté par le sprint et ferait croire à une dérive
+      if (FC?.length && e.dureeSec >= DERIVE_BLOC_MIN_SEC) {
         const f = fenetre(e.debutSec, e.dureeSec, FC)
         const n = Math.min(w.length, f.length)
         wZ2.push(...w.slice(0, n))

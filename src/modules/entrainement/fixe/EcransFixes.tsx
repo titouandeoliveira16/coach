@@ -159,14 +159,14 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
                   <span className="block truncate text-sm font-semibold">{p.titre.replace(/ \(fait\)$/, '').replace(sousMuscu.length ? / \+ muscu\b.*$/i : /$^/, '')}</span>
                   {jf && jf.seg.length > 0 && jf.t !== 'muscu' && jf.t !== 'fait' && p.sport === 'velo' && <MiniProfil j={jf} cpRef={saison.cpRef} cpW={cpW} zones={r.zonesVelo} />}
                 </span>
-                <span className="shrink-0 text-xs">{faite ? <span className="font-semibold text-bon">faite ✓</span> : <span className="text-texte-2">{duree(p.dureeMin)}</span>}</span>
+                <span className="shrink-0 text-xs">{faite ? <span className="font-semibold text-bon">faite ✓</span> : p.statut === 'non-faite' ? <span className="text-texte-3">non faite</span> : <span className="text-texte-2">{duree(p.dureeMin)}</span>}</span>
               </button>
             )
           })}
           {sousMuscu.map((m) => (
             <button key={m.id} type="button" onClick={() => setChoisie(m)} className="presse ml-[3.75rem] flex w-[calc(100%-3.75rem)] items-center justify-between rounded-xl bg-surface px-3 py-1.5 text-left text-[13px]">
               <span className="text-muscu">+ {m.titre.replace(/ \(après la Z2\)$/, '')}</span>
-              {m.statut === 'faite' ? <span className="text-xs font-semibold text-bon">faite ✓</span> : <span className="text-xs text-texte-2">{/après la Z2/.test(m.titre) ? 'après la Z2' : duree(m.dureeMin)}</span>}
+              {m.statut === 'faite' ? <span className="text-xs font-semibold text-bon">faite ✓</span> : m.statut === 'non-faite' ? <span className="text-xs text-texte-3">non faite</span> : <span className="text-xs text-texte-2">{/après la Z2/.test(m.titre) ? 'après la Z2' : duree(m.dureeMin)}</span>}
             </button>
           ))}
           </div>
