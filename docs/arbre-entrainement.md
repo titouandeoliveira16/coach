@@ -225,7 +225,7 @@ Version du 1er décembre 2026, complétée le 13 décembre 2026 (courses FFC Acc
 
 - Sprints courts (≤ 7 s) : force et nerf avec peu de fatigue si au moins 3 min de récupération ; la phosphocréatine revient à ~90 % en 3 min [Étude Dawson 1997]
 - Methodic, transférer la force sur le vélo : sprints maximaux de 7 s à 30-60 s avec des récupérations très longues, pas du lactique (ex. 7 × 10 s avec 10 min de récup, 5 × 60 s avec 15 min) [Methodic]
-- 4 sprints, puis 6, puis 8 sur la saison, une fois par semaine [Choix] [Methodic] ; sprints de 30 s ajoutés à une sortie facile 1 fois par semaine : sprint de 30 s +8 % chez des élites, 20 min maintenu [Étude Almquist 2020]
+- 4 sprints, puis 6, puis 8 sur la saison, une fois par semaine [Choix] [Methodic] ; sprints de 30 s ajoutés à une sortie facile 1 fois par semaine : sprint de 30 s +8 % chez des élites, 20 min maintenu (pendant une coupure de 3 semaines à charge réduite ; 3 séries de 3 × 30″, 4′ entre) [Étude Almquist 2020]
 - Version Antonin : 6 à 10 sprints maximaux de 10 à 15 s, récupération complète ; puissance neuromusculaire, accélération, réponse aux attaques, maintien des fibres IIa et IIx [Antonin]
 - Répétitions de sprint (10 s / 50 s, 30 s / 4 min) : améliorent fortement angiogenèse et biogenèse mitochondriale, utiles à toutes les intensités, même jamais faites en cyclosportive [CPA]
 - Sprints de 30 s type Wingate : adaptations comparables à l'endurance classique chez des non-entraînés [Étude Gibala 2006] ; 12 × 30 s supramaximaux : contre-la-montre de 40 km +4,4 à 5,8 % chez des très entraînés [Étude Laursen 2002]
@@ -756,3 +756,14 @@ par le relecteur scientifique le 12/12/2026 [Choix] [Relecteur] :
   courses de mars-avril apportent elles-mêmes la haute intensité, les seuils et les cols de mai préparent les 3 Ballons [Choix]
 - Les dates sont ajoutées au fur et à mesure : à chaque course, seule sa semaine et ses voisines sont réécrites, puis
   vérifiées (outils/saison-fixe/verifier.py) [Choix]
+- Ajouts du 13/12/2026 (vidéo Methodic sur la prépa élite de Mathias, relue par le relecteur scientifique) [Choix] [Relecteur] :
+  - Sprints de 30″ à fond, 7′30 de Z2 entre, à la place des sprints courts du lundi sur 3 semaines (25/01, 1/02,
+    22/02 : 4, 5 puis 6) ; séance intermédiaire, pas une séance dure ; pas la veille d'une VO2 [Methodic] [Étude Almquist
+    2020, format d'entraîneur]
+  - Séance « course FFC » 2 fois dans les 2-3 semaines avant la 1re course Access (la dernière 6-7 jours avant), à la
+    place d'une séance dure, écrite quand la date est connue : échauffement 15′ + 2 × 10″ ; départ 4 × 1′ à 125-130 % de
+    la CP (1′ de Z2 entre) ; milieu 2 × 10′ à 85-90 % avec une relance de 10″ toutes les 2′ ; fin 2 × 3′ à 105-110 %,
+    2 × 1′ à ~130 %, un sprint de 15″ ; ~1 h 30. Pour l'Access, les efforts de 1′ et le sprint final comptent plus que les
+    longs efforts VO2 [Methodic] [Étude van Erp 2021 ; Spragg 2024 ; Mateo-March 2024 ; aucun essai sur les simulations]
+  - Semaine allégée : une intensité gardée pour l'instant ; Titouan verra avec les sensations s'il passe à une semaine
+    en Z2 seule (Methodic, CPA) [Choix]
