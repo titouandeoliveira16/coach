@@ -6,7 +6,7 @@ d'entraîneur de l'appli). Référence à consulter avant toute modification du 
 
 Sources entre crochets : [Étude …] recherche publiée · [Relecteur] relecteur scientifique · [CPA] · [Baptiste] · [Kevin] ·
 [Invité] bike fitter ou capteurs · [Methodic] · [Antonin] · [Choix] choix d'entraîneur de l'appli sans étude qui le fixe.
-Version du 1er décembre 2026, complétée le 12 décembre 2026 (courses FFC Access, partie 23).
+Version du 1er décembre 2026, complétée le 13 décembre 2026 (courses FFC Access, partie 23 ; prépa élite de Mathias, Methodic).
 
 
 ## 1. Les principes de base
@@ -238,6 +238,7 @@ Version du 1er décembre 2026, complétée le 12 décembre 2026 (courses FFC Acc
 - Vélocité (spin-ups) : exercice technique, effet sur la performance non démontré [Friel]
 - Moins de 4 h par semaine : pas de sprints en séries, les blocs longs font mieux [Étude Rosenblat 2020]
 - Efforts courts (10 s, 30 s, 1 min, 2 min max à fond) intégrés aux séances : on voit ses records progresser sans « gâcher » une séance en test [CPA]
+- Methodic (Mathias, prépa élite 2027) : en décembre, sprints de 30″ avec 9′50 de récupération : surtout la puissance maximale et l'aisance au sprint ; la capacité anaérobie (tenir la puissance plus longtemps : efforts lactiques répétés, récupérations courtes, travail en zone 6) vient en fin d'hiver, juste avant les courses, car c'est la qualité la plus spécifique et la plus rapide à développer [Methodic]
 
 ## 8. Séances mixtes, préfatigue, durabilité
 
@@ -252,6 +253,7 @@ Version du 1er décembre 2026, complétée le 12 décembre 2026 (courses FFC Acc
 - Ce qui est prouvé pour la durabilité, c'est la musculation : 5 min fait après 185 min de vélo : 372 → 399 W avec musculation, 385 → 380 W sans [Étude Rønnestad 2011, cité par CPA]
 - Cyclosportive : sortie longue + montées en fin de sortie (puissance dans les cols après des heures de selle) [Choix] [Étude Mateo-March 2022]
 - Test de durabilité : protocoles de recherche, pas encore validés pour le suivi [Étude Spragg 2024 ; van Erp 2021]
+- Methodic, séance « course FFC » (fin de prépa) : début à PMA (départ rapide, échappée), intervalles au tempo au milieu (fatigue accumulée), fin en efforts VO2 longs (s'extraire seul) ; pour un sprinteur, la fin devient des sprints longs (~1′30 à forte puissance : le placement avant un sprint massif) [Methodic]
 
 ## 9. La semaine type
 
@@ -273,6 +275,7 @@ Version du 1er décembre 2026, complétée le 12 décembre 2026 (courses FFC Acc
 - Repos passif quand le lendemain est une endurance ; repos actif quand le lendemain est intense, pour éviter une mauvaise remise en route (c'est pour ça que les pros roulent les jours de repos du Tour) [Methodic]
 - Créer sa routine entre vélo, travail, famille et repos : c'est la base de la progression à long terme [Methodic]
 - Débutant à 3 sorties : l'endurance reste facile (sinon 2 séances soutenues sur 3) [Choix]
+- Methodic (Rémi) : pendant un cycle, 2 séances qualitatives par semaine (home trainer en semaine ou dehors le week-end) ; tant qu'on roule moins de 5 fois par semaine, le reste en endurance ; à 3 sorties, endurance « appuyée » (pas de zone 1) pour rentabiliser le temps ; rappels d'autres intensités (PMA, VO2max) seulement à partir de 5-6 sorties ; quelques sprints ajoutés laissent peu de traces et servent surtout pour les courses FFC [Methodic]
 
 ### 9.2 Placer les séances
 
@@ -363,6 +366,10 @@ Version du 1er décembre 2026, complétée le 12 décembre 2026 (courses FFC Acc
 - À charge égale, l'ordre des blocs change peu les progrès [Étude Sylta 2016 ; Almquist 2022] ; 8 semaines de base puis 8 plus intenses ont donné de bons résultats [Étude Filipas 2022]
 - Blocs de 3-4 semaines finis par une allégée [Étude Issurin 2010]
 - Répartition polarisée : au moins aussi efficace que les autres ; léger avantage sur la VO2max seulement chez des très entraînés ; pyramidal à égalité ; plus de 90 % des pros WorldTour sont pyramidaux avant la saison [Étude Silva Oliveira 2024 ; Rosenblat 2019, 2025 ; Galán-Rioja 2023 ; Mateo-March 2026 ; Cove 2025]
+- Methodic, rétroplanning (Mathias, élite 2027, reprise mi-septembre après une coupure d'un mois) : partir de ce que demande la course ; plus on est loin de l'objectif, plus on travaille des qualités générales, plus on s'en approche, plus on est spécifique [Methodic]
+- Élite : la puissance de 10 à 30 min décide (la plupart des montées, même celles de 5-7 min) ; les capacités anaérobies (explosivité, résistance au lactique) font gagner et permettent de s'échapper [Methodic]
+- Son ordre : cycle 1er seuil (2 séances de 1er seuil + 1 VO2max par semaine, juste pour limiter la perte de VO2max après la coupure) → lactate shuttling (novembre, 5 séances, navettes entre les deux seuils contrôlées au lactate) → récupération → sweet spot + sprints à longue récupération (décembre) → récupération (Noël) → over-unders (janvier) → récupération → capacités anaérobies et séances « course » (février, avant les premières courses) ; une semaine de récupération en zone 2 seule entre chaque cycle [Methodic]
+- Pourquoi le sweet spot loin et les over-unders près : les over-unders sollicitent aussi la VO2max, qu'on veut stimuler en approchant des courses pour déclencher le pic de forme [Methodic]
 
 ### 11.3 La semaine allégée
 
@@ -587,6 +594,7 @@ Relecture du 6/12/2026 : une cible par séance, en grammes de glucides, jamais p
 - Entraîner son ventre : environ la moitié moins de troubles digestifs, réponses très variables [Étude Martinez 2023 ; Costa 2017 ; Cox 2010] ; rien de nouveau le jour J [Étude Jeukendrup 2017]
 - Palier de ventre de l'appli : départ 60 g/h, de 40 à 90 ; après chaque séance notée (grammes pris + ventre en 3 choix) : aucun souci à son palier avec au moins 90 % pris → +10 ; un peu gêné → pareil ; mal → −10 ; moins de 90 % ou rien → pareil ; jour de course longue : le palier, au moins 60 g/h [Choix]
 - Équipe Delko : un nutritionniste parmi les premiers à publier sur les 120 g de glucides par heure [Baptiste]
+- Methodic (Mathias) : ~100 g/h même sur une endurance de 3 h quand le volume est gros (5 h la veille) : ne pas vider ses réserves, et habituer le corps à la dose de course (s'entraîner à 60 g/h puis prendre 100 g/h en course : toléré peut-être, mais moins bien utilisé) [Methodic] ; l'entraînement du ventre augmente l'absorption [Étude Cox 2010] ; au-delà de 90 g/h, pas de gain prouvé [Étude Podlogar 2022]
 - Boire : 0,7 L/h sur home trainer, 0,6 L/h dehors à partir d'1 h 30, sinon selon la soif ; sel 500-700 mg/L dès 1 h 30 sur home trainer, au-delà de 2 h dehors [Étude Kenefick 2018 ; Sawka 2007] [Choix pour les seuils]
 - Short track : eau, rinçage de bouche facultatif [Étude Brietzke 2019] ; XCO : 60 g/h surtout en boisson + 1 gel [Choix]
 - Caféine les jours de course seulement : ~3 mg/kg 1 h avant, ou 100-200 mg 40 min avant la fin [Étude Guest 2021 ; Talanian 2016]
