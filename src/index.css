@@ -256,3 +256,11 @@ button, a, [role='button'], label, summary { touch-action: manipulation; }
    au-dessus d'une bande noire, puis ne réagissait plus dans Réglages). Élastique désactivé partout. */
 html { overscroll-behavior: none; }
 html.avec-pager .coquille { padding-bottom: 0; }
+
+/* Écran d'attente du nouvel élève (13/12/2026) : le point « en cours » respire */
+@keyframes attente-pouls {
+  0%, 100% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 30%, transparent); }
+  50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--color-accent) 0%, transparent); }
+}
+.attente-pouls { animation: attente-pouls 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .attente-pouls { animation: none; } }

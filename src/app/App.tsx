@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Suspense, useEffect, type CSSProperties } from 'react'
+import { Suspense, useEffect, useState, type CSSProperties } from 'react'
 import { FiletErreur } from '../core/ui/FiletErreur'
 import { aujourdhui } from '../core/dates'
 import { db } from '../core/db'
@@ -10,6 +10,7 @@ import { Reglages } from './Reglages'
 import { Entree } from './Entree'
 import { EcranInstallation } from './EcranInstallation'
 import { doitInstaller } from './installation'
+import { EcranInvitation, codeInvitation } from './EcranInvitation'
 import { useSynchro } from '../core/synchro'
 import { useReglage } from '../core/reglages'
 import type { ReglageCompte } from '../core/inscription'
@@ -24,6 +25,7 @@ function Coquille() {
   const { pathname } = useLocation()
   const { session, pret, local } = useSynchro()
   const [compte] = useReglage<ReglageCompte>('compte', {})
+  const [invitation, setInvitation] = useState(() => (APPLI_BUDGET ? undefined : codeInvitation()))
   const moduleActif = MODULES.find((m) => pathname.startsWith(m.chemin))
   // Deux applis (3/12/2026) : Budget n'a que le Budget, Cycle que l'Entraînement (plus d'accueil ni de Budget dans Cycle)
   const modules = MODULES.filter((m) => m.id === (APPLI_BUDGET ? 'budget' : 'entrainement'))
@@ -37,6 +39,8 @@ function Coquille() {
   // prendre la couleur du module (jaune dans le Budget, bleu dans la Révision), pas l'orange par défaut
   useEffect(() => { document.documentElement.style.setProperty('--accent', accent) }, [accent])
 
+  // Lien d'invitation d'un nouvel élève (13/12/2026) : il choisit son mot de passe, même dans Safari
+  if (invitation) return <EcranInvitation code={invitation} onFini={() => setInvitation(undefined)} />
   // Personne de connecté sur cet appareil : connexion, ou création du compte avec un code
   // iPhone dans Safari : on installe d'abord l'appli sur l'écran d'accueil (notifications, et pas de 2e connexion)
   if (doitInstaller()) return <EcranInstallation />

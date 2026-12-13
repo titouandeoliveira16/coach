@@ -1,4 +1,5 @@
 import { decalerJour } from '../../../core/dates'
+import type { QuestionnaireEnvoye } from '../arrivee/questions'
 
 /** Messages entre l'entraîneur et ses coachés (7/12/2026) : formes des données et calculs purs (testés). */
 
@@ -32,6 +33,8 @@ export interface Message {
   seance?: { date: string; titre: string } | null
   question?: { choix: { titre: string; detail?: string }[] } | null
   reponse?: { choix: string; le: string } | null
+  /** Questionnaire d'arrivée d'un nouvel élève (13/12/2026, sql/16) */
+  questionnaire?: QuestionnaireEnvoye | null
   cree_le: string
   lu_le?: string | null
   /** Seulement sur l'appareil : message en cours d'envoi, ou pas parti (pas de réseau) */

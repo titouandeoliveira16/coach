@@ -47,3 +47,13 @@ export async function exporterToutesMesDonnees() {
   lien.click()
   setTimeout(() => URL.revokeObjectURL(lien.href), 5000)
 }
+
+/** Entraîneur : crée le compte d'un élève et rend le lien d'invitation à lui envoyer (13/12/2026). */
+export const inviterEleve = (email: string, prenom: string) =>
+  appeler<{ lien: string; jours: number }>('inviter', { email, prenom }, true)
+
+/** Écran « Choisis ton mot de passe » : prénom et e-mail de l'invitation. */
+export const infosInvitation = (code: string) => appeler<{ prenom: string; email: string }>('infos', { code })
+
+/** L'élève pose son mot de passe (une seule fois par lien). */
+export const activerInvitation = (code: string, motDePasse: string) => appeler<{ email: string }>('activer', { code, motDePasse })

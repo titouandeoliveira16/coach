@@ -5,6 +5,7 @@ import { aujourdhui, jourCourt } from '../../../core/dates'
 import { Bouton } from '../../../core/ui/Bouton'
 import { Feuille } from '../../../core/ui/Feuille'
 import { accuse, cleLien, heureMessage, jourLocal, ligneEtat, nomAutre, nonLus, parJour, titreJour, type Lien, type Message } from './calculs'
+import { FicheQuestionnaire } from '../arrivee/FicheQuestionnaire'
 import { abandonner, envoyer, marquerLus, rafraichir, renvoyer, repondre, useMessagerie } from './messagerie'
 
 export const CHEMIN_MESSAGES = '/entrainement/messages'
@@ -156,7 +157,7 @@ function Bulle({ m, moi, nom, accuse }: { m: Message; moi: string; nom: string; 
       <div className={`max-w-[84%] rounded-[20px] px-3.5 py-2 text-[15px] leading-snug ${mien ? 'rounded-br-md bg-accent text-encre' : 'rounded-bl-md bg-surface-2'} ${m.envoi ? 'opacity-60' : ''}`}>
         {m.seance && <span className={`mb-0.5 block text-xs font-semibold ${mien ? 'opacity-75' : 'text-accent-clair'}`}>↳ {jourCourt(m.seance.date)} · {m.seance.titre}</span>}
         {m.question && <span className={`mb-0.5 block text-xs font-bold ${mien ? 'opacity-75' : 'text-accent-clair'}`}>Question</span>}
-        <p className="break-words whitespace-pre-wrap">{m.texte}</p>
+        {m.questionnaire ? <FicheQuestionnaire q={m.questionnaire} nom={nom} mien={mien} /> : <p className="break-words whitespace-pre-wrap">{m.texte}</p>}
         {m.question && <Choix m={m} mien={mien} />}
         <span className={`mt-0.5 block text-right text-[11px] ${mien ? 'opacity-60' : 'text-texte-3'}`}>{heureMessage(m)}</span>
       </div>

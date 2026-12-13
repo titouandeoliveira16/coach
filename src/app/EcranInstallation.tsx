@@ -8,7 +8,7 @@ import { APPLI_BUDGET, NOM_APPLI } from './appli'
  * et Safari ne partage pas sa mémoire avec l'appli installée (une connexion faite dans Safari serait à refaire).
  * Cet écran remplace donc tout le reste tant que l'appli est ouverte dans Safari.
  */
-export function EcranInstallation() {
+export function EcranInstallation({ email }: { email?: string } = {}) {
   const etape = (n: number, contenu: React.ReactNode) => (
     <li className="flex items-start gap-3">
       <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-2 text-sm font-bold">{n}</span>
@@ -22,6 +22,7 @@ export function EcranInstallation() {
         <h1 className="text-[30px] font-extrabold tracking-[.06em] [font-stretch:125%]">{NOM_APPLI.toUpperCase()}</h1>
       </div>
       <div className="mt-auto space-y-5 pt-10">
+        {email && <p className="rounded-xl bg-bon/15 px-3.5 py-2.5 text-sm"><b className="text-bon">Ton mot de passe est prêt.</b> Dernière étape avant ton questionnaire :</p>}
         <div>
           <h2 className="text-xl font-bold">Installe {NOM_APPLI} sur ton écran d’accueil</h2>
           <p className="mt-1 text-sm text-texte-2">{APPLI_BUDGET ? 'C’est là que l’appli s’utilise : en plein écran, avec le rappel du soir pour noter tes dépenses.' : 'C’est là que l’appli s’utilise : en plein écran, avec les notifications du matin et de tes séances.'}</p>
@@ -31,7 +32,7 @@ export function EcranInstallation() {
           {etape(2, <>Fais défiler, puis touche <b className="inline-flex items-center gap-1 text-texte">Sur l’écran d’accueil <SquarePlus className="inline size-4" strokeWidth={2.2} /></b>, puis <b className="text-texte">Ajouter</b>.</>)}
           {etape(3, <>Ferme Safari et ouvre <b className="text-texte">{NOM_APPLI}</b> depuis sa nouvelle icône.</>)}
         </ol>
-        <p className="text-xs text-texte-3">Tu te connecteras ensuite dans l’appli installée.</p>
+        <p className="text-xs text-texte-3">{email ? <>Connecte-toi ensuite dans l’appli installée avec <b className="text-texte-2">{email}</b> et ton mot de passe : ton questionnaire t’y attend.</> : 'Tu te connecteras ensuite dans l’appli installée.'}</p>
       </div>
     </div>
   )

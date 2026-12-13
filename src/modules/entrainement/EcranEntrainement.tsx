@@ -21,6 +21,9 @@ import { SaisonFixeEcran, SemaineFixe, useSaisonFixe } from './fixe/EcransFixes'
 import { CHEMIN_MESSAGES, EcranMessages } from './messages/EcranMessages'
 import { demarrerMessagerie, publierEtat, rafraichir, useMessagerie } from './messages/messagerie'
 import { nonLus } from './messages/calculs'
+import { Questionnaire, CLE_QUESTIONNAIRE, type EtatQuestionnaire } from './arrivee/Questionnaire'
+import { Attente } from './arrivee/Attente'
+import { useReglage } from '../../core/reglages'
 
 const ONGLETS = [
   { libelle: 'Aujourd’hui', vers: '/entrainement/aujourdhui', Icone: Sun },
@@ -68,7 +71,11 @@ function AvecOnglets() {
   const { moi, liens, messages } = useMessagerie()
   const onglets = liens.length ? [...ONGLETS, { libelle: 'Messages', vers: CHEMIN_MESSAGES, Icone: MessageCircle, pastille: moi ? nonLus(messages, moi) : 0 }] : ONGLETS
   const onglet = useOngletActif(onglets)
+  // Nouvel élève (13/12/2026) : pas encore de saison → le questionnaire, puis l'écran d'attente sur Aujourd'hui
+  const [questionnaire] = useReglage<EtatQuestionnaire>(CLE_QUESTIONNAIRE, { reponses: {} })
+  const lienEleve = fixe === null ? liens.find((l) => l.athlete_id === moi) : undefined
   if (fixe === undefined) return null
+  if (lienEleve && !questionnaire.envoyeLe) return <Questionnaire lien={lienEleve} />
   const date = new Date(`${aujourdhui()}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
   return (
     <>
@@ -76,7 +83,7 @@ function AvecOnglets() {
         <Onglets onglets={onglets} />
       </EnTete>
       <Pager pages={[
-        { vers: '/entrainement/aujourdhui', element: <Aujourdhui /> },
+        { vers: '/entrainement/aujourdhui', element: lienEleve ? <Attente /> : <Aujourdhui /> },
         { vers: '/entrainement/semaine', element: fixe ? <SemaineFixe saison={fixe} /> : <SaisonAVenir /> },
         { vers: '/entrainement/saison', element: fixe ? <SaisonFixeEcran saison={fixe} /> : <SaisonAVenir /> },
         { vers: '/entrainement/progres', element: <Progres /> },

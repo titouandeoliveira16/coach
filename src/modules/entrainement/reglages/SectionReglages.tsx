@@ -15,6 +15,7 @@ import { SectionVelo } from './SectionVelo'
 import { ZonesVelo } from './ZonesVelo'
 import { Calculateurs } from '../analyse/Calculateurs'
 import { useProfil } from '../../../core/profil'
+import { InviterEleve } from './InviterEleve'
 
 /**
  * Réglages du module Entraînement, en encarts courts qu'on ouvre et qu'on réduit :
@@ -38,6 +39,7 @@ export function SectionReglagesEntrainement() {
       <SectionIgpsport />
       <div className="flex flex-col"><Tuile titre="Google Agenda" ouvert={agenda} onClick={() => setAgenda(!agenda)} /></div>
       {agenda && <SectionAgenda className="border-accent!" />}
+      <InviterEleve />
       <Groupe titre="Avancé" />
       <div className="flex flex-col"><Tuile titre="Zones et calculs" ouvert={avance} onClick={() => setAvance(!avance)} /></div>
       {avance && (

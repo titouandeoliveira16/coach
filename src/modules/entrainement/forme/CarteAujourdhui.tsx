@@ -1,4 +1,5 @@
 import { duree } from '../../../core/format'
+import { NoteSansMontre } from './NoteSansMontre'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { HeartPulse } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -208,6 +209,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
             </div>
           </div>
         )}
+        <NoteSansMontre />
         {malade && <p className="mt-2 text-xs text-texte-3">Noté pour aujourd'hui : la journée est marquée indisponible.</p>}
         {troisJours && (
           <p className="mt-2 rounded-xl border border-mauvais/40 bg-mauvais/10 p-3 text-sm">

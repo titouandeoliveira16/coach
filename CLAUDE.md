@@ -57,8 +57,12 @@ En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé
   Réglages → « Importer mes données » (`src/app/importDonnees.ts`) ou Budget → Réglages → « Importer des mouvements ».
 
 ## Comptes
-- Deux comptes : Titouan et son frère (données séparées par RLS), même appli. Plus d'inscription par code (tables des
-  codes supprimées le 7/12/2026) ; la fonction serveur `inscription` ne garde que la suppression de compte : à garder.
+- Comptes : Titouan, son frère et ses élèves (données séparées par RLS), même appli. Pas d'inscription libre : Titouan
+  invite un élève depuis Réglages → « Mes élèves » (`reglages/InviterEleve.tsx`, 13/12/2026) ; la fonction `inscription`
+  crée le compte et la ligne `coaching`, et rend un lien à code unique (table `invitations`, sql/16, 14 jours) que
+  Titouan envoie lui-même (aucun e-mail envoyé par Supabase). L'élève choisit son mot de passe (`app/EcranInvitation.tsx`),
+  installe l'appli, remplit le questionnaire d'arrivée (`entrainement/arrivee/`, réponses envoyées dans un message à
+  l'entraîneur, colonne `messages.questionnaire`), puis voit l'écran d'attente jusqu'au dépôt de sa saison.
 
 ## Commandes
 - `npm run dev` · `npm test` (Vitest) · `npx tsc -b` · `npm run lint` (oxlint) · `npm run build`

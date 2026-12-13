@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { signalerErreur } from '../../../core/erreurs'
 import { CLE_PUBLIQUE, URL_SUPABASE, supabase } from '../../../core/supabase'
 import { cleLien, nonLus, type EtatCoache, type Lien, type Message } from './calculs'
+import type { QuestionnaireEnvoye } from '../arrivee/questions'
 
 /**
  * Messagerie entraîneur ↔ coachés (7/12/2026). Les messages sont partagés entre deux comptes : ils ne passent donc pas
@@ -111,6 +112,18 @@ async function partir(b: Message) {
     return
   }
   remplacer(b.id, data as Message)
+  void notifier((data as Message).id)
+}
+
+/** Questionnaire d'arrivée (13/12/2026) : envoyé tout de suite, ou une erreur (pas de réseau) que l'écran affiche. */
+export async function envoyerQuestionnaire(lien: Lien, texte: string, questionnaire: QuestionnaireEnvoye) {
+  const { data, error } = await supabase.from('messages')
+    .insert({ coach_id: lien.coach_id, athlete_id: lien.athlete_id, texte, questionnaire }).select().single()
+  if (error || !data) {
+    if (navigator.onLine) signalerErreur(error ?? new Error('Questionnaire refusé'), 'messages')
+    throw new Error(navigator.onLine ? 'L’envoi a échoué : réessaie dans un moment.' : 'Pas de connexion internet : réessaie quand tu as du réseau.')
+  }
+  maj({ messages: [...etat.messages, data as Message] })
   void notifier((data as Message).id)
 }
 
