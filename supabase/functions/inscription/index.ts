@@ -4,6 +4,8 @@
 //                                              données, clé Intervals, rappels effacés en cascade
 //   /inscription/inviter (connecté, entraîneur) { email, prenom } → crée le compte de l'élève (sans mot de passe), la
 //                                              paire entraîneur / élève (coaching), et rend un lien à code unique (14 j)
+//   /inscription/inviter-serveur (en-tête secret « x-coach-cron », table secret_cron) { email, prenom, coach_id } → la
+//                                              même chose, lancée depuis le serveur (invitation envoyée par Claude)
 //   /inscription/infos { code }               → prénom et e-mail de l'invitation (écran « Choisis ton mot de passe »)
 //   /inscription/activer { code, motDePasse } → pose le mot de passe choisi par l'élève (une seule fois)
 // Le code n'est gardé que haché (sql/16, table invitations). Aucun e-mail n'est envoyé par Supabase : l'entraîneur
@@ -60,8 +62,13 @@ Deno.serve(async (req) => {
       if (error) throw error
       return json({ ok: true })
     }
-    if (route === 'inviter') {
-      const user = await utilisateur(req)
+    if (route === 'inviter' || route === 'inviter-serveur') {
+      let user: { id: string } | null = null
+      if (route === 'inviter-serveur') {
+        const { data: sc } = await admin.from('secret_cron').select('valeur').eq('id', 1).single()
+        if (!sc?.valeur || req.headers.get('x-coach-cron') !== sc.valeur) return json({ erreur: 'Refusé.' }, 401)
+        user = typeof corps.coach_id === 'string' ? { id: corps.coach_id } : null
+      } else user = await utilisateur(req)
       if (!user) return json({ erreur: 'Connecte-toi d’abord.' }, 401)
       // Seul un entraîneur (déjà relié à un élève) invite ; son prénom d'entraîneur est repris
       const { data: siens } = await admin.from('coaching').select('nom_coach').eq('coach_id', user.id).limit(1)
