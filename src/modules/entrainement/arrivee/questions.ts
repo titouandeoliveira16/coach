@@ -4,6 +4,8 @@
  * l'entraîneur (sql/16, colonne questionnaire). Définitions et calculs purs (testés).
  */
 
+import { naissancePlausible, type Profil } from '../../../core/profil'
+
 export type Valeur = string | number | string[] | Jours
 /** Durée possible par jour (lun → dim) : 0 = pas de vélo, sinon minutes (999 = plus de 2 h) ; longue = indice du jour */
 export interface Jours { min: number[]; longue?: number }
@@ -262,4 +264,17 @@ export function ficheCourte(q: QuestionnaireEnvoye) {
     ['Intervals', r.intervals === 'J’en ai un' ? 'Oui' : 'À créer'],
   ]
   return lignes.filter(([, v]) => v)
+}
+
+/** Profil rempli à partir du questionnaire (13/12/2026) : date de naissance, sexe, taille, poids et FC max, seulement là
+ *  où le profil est encore vide (l'élève n'a pas à tout retaper dans Réglages). */
+export function profilDepuis(r: Reponses, actuel: Profil): Partial<Profil> {
+  const p: Partial<Profil> = {}
+  const nombre = (v: Valeur | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
+  if (!actuel.naissance && typeof r.naissance === 'string' && naissancePlausible(r.naissance, new Date().toISOString().slice(0, 10))) p.naissance = r.naissance
+  if (!actuel.sexe && (r.sexe === 'Un homme' || r.sexe === 'Une femme')) p.sexe = r.sexe === 'Une femme' ? 'femme' : 'homme'
+  if (!actuel.tailleCm && nombre(r.taille)) p.tailleCm = nombre(r.taille)
+  if (!actuel.poidsKg && nombre(r.poids)) p.poidsKg = nombre(r.poids)
+  if (!actuel.fcMax && nombre(r.fcMax)) p.fcMax = nombre(r.fcMax)
+  return p
 }

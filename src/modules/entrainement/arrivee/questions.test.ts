@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ETAPES, JE_NE_SAIS_PAS, age, alertes, etatEtape, ficheCourte, premiereEtapeOuverte, preparerEnvoi, repondue, resumeJours, type Reponses } from './questions'
+import { ETAPES, JE_NE_SAIS_PAS, age, alertes, etatEtape, ficheCourte, premiereEtapeOuverte, preparerEnvoi, profilDepuis, repondue, resumeJours, type Reponses } from './questions'
 
 const complet: Reponses = {
   prenom: 'Léo', naissance: '2007-03-02', sexe: 'Un homme', taille: 178, poids: 68,
@@ -43,4 +43,11 @@ describe('questionnaire d’arrivée', () => {
     expect(age('2007-12-14', '2026-12-13')).toBe(18)
     expect(age('2007-12-13', '2026-12-13')).toBe(19)
   })
+})
+
+it('profil rempli depuis le questionnaire, seulement là où il est vide', () => {
+  const r = { naissance: '2000-06-15', sexe: 'Une femme', taille: 170, poids: 60, fcMax: JE_NE_SAIS_PAS }
+  expect(profilDepuis(r, {})).toEqual({ naissance: '2000-06-15', sexe: 'femme', tailleCm: 170, poidsKg: 60 })
+  expect(profilDepuis(r, { poidsKg: 62, naissance: '1999-01-01' })).toEqual({ sexe: 'femme', tailleCm: 170 })
+  expect(profilDepuis({ ...r, naissance: new Date().toISOString().slice(0, 10) }, {}).naissance).toBeUndefined()
 })

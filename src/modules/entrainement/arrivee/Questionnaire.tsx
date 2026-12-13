@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import { useReglage } from '../../../core/reglages'
+import { db } from '../../../core/db'
+import { enregistrer } from '../../../core/stockage'
+import type { Profil } from '../../../core/profil'
 import { Bouton } from '../../../core/ui/Bouton'
 import { Carte } from '../../../core/ui/Carte'
 import { lireNombre } from '../../../core/format'
 import type { Lien } from '../messages/calculs'
 import { envoyerQuestionnaire } from '../messages/messagerie'
 import {
-  DUREES_JOUR, ETAPES, JE_NE_SAIS_PAS, NOMS_JOURS, etatEtape, etapeFinie, libelleDuree, preparerEnvoi, premiereEtapeOuverte, resumeEtape,
+  DUREES_JOUR, ETAPES, JE_NE_SAIS_PAS, NOMS_JOURS, etatEtape, etapeFinie, libelleDuree, preparerEnvoi, premiereEtapeOuverte, profilDepuis, resumeEtape,
   texteReponse, type Jours, type Question, type Reponses, type Valeur,
 } from './questions'
 
@@ -91,6 +94,7 @@ export function Questionnaire({ lien }: { lien: Lien }) {
           const le = new Date().toISOString()
           await envoyerQuestionnaire(lien, `📋 Mon questionnaire est rempli : mes réponses sont dans la fiche.`, preparerEnvoi(r, etat.autre ?? '', le))
           await modifier({ envoyeLe: le, reponses: r })
+          await remplirProfil(r)
         } catch (e) {
           setErreur((e as Error).message)
         } finally {
@@ -252,4 +256,13 @@ function Champ({ q, valeur, onRepondre }: { q: Question; valeur: Valeur | undefi
       </div>
     </>
   )
+}
+
+/** Le profil (âge, sexe, taille, poids, FC max) est rempli avec les réponses, là où il est encore vide (13/12/2026) */
+async function remplirProfil(r: Reponses) {
+  await db.transaction('rw', db.reglages, db.suppressions, async () => {
+    const actuel = ((await db.reglages.get('profil'))?.valeur ?? {}) as Profil
+    const ajout = profilDepuis(r, actuel)
+    if (Object.keys(ajout).length) await enregistrer(db.reglages, { id: 'profil', valeur: { ...actuel, ...ajout } })
+  })
 }
