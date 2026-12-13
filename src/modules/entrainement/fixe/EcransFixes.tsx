@@ -181,7 +181,9 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
 
 /** Nom d'un bloc : spécifique et affûtage prennent le nom de la course qui les suit (« Spécifique Flèche », « Affûtage 3 Ballons »). */
 /** « COURSE A · FLÈCHE BISONTINE » → « Flèche Bisontine » */
-const nomCourse = (titre: string) => titre.replace(/^COURSE( A)? · /i, '').toLowerCase().split(' ').map((m) => m.charAt(0).toUpperCase() + m.slice(1)).join(' ')
+/** Sigles gardés en capitales (« Course FFC », pas « Course Ffc ») */
+const SIGLES = new Set(['FFC', 'UCI', 'XCO', 'VTT', 'UFOLEP', 'FSGT'])
+const nomCourse = (titre: string) => titre.replace(/^COURSE( A)? · /i, '').split(' ').map((m) => SIGLES.has(m.toUpperCase()) ? m.toUpperCase() : m.charAt(0).toUpperCase() + m.slice(1).toLowerCase()).join(' ')
 
 function nomBloc(saison: SaisonFixe, i: number) {
   const s = saison.semaines[i]
