@@ -46,9 +46,18 @@ export interface SaisonFixe {
 export const CLE_SAISON_FIXE = 'saison-fixe'
 const A_FOND_W = 600
 
+/** Repères 10″ · 30″ · 1′ : écrits avec des watts (pour la charge) mais ce sont des efforts à fond (audit du 13/12/2026) :
+ *  dans une séance « repères à fond », un effort d'une minute au plus au-dessus de 130 % de la CP s'affiche « à fond ». */
+export function normaliserSaison(s: SaisonFixe): SaisonFixe {
+  const aFond = (j: JourFixe): JourFixe => /repères à fond/i.test(j.titre)
+    ? { ...j, seg: j.seg.map(([m, w]) => (m <= 1 && w > 1.3 * s.cpRef && w < A_FOND_W ? [m, A_FOND_W + 50] : [m, w]) as [number, number]) }
+    : j
+  return { ...s, semaines: s.semaines.map((w) => ({ ...w, jours: w.jours.map(aFond) })) }
+}
+
 async function lireSaisonFixe() {
   const v = (await db.reglages.get(CLE_SAISON_FIXE))?.valeur as SaisonFixe | undefined
-  return v?.semaines?.length ? v : undefined
+  return v?.semaines?.length ? normaliserSaison(v) : undefined
 }
 
 /** Contrôle d'un fichier importé : lève une erreur lisible si quelque chose manque. */

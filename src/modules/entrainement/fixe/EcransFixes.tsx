@@ -9,7 +9,7 @@ import { Aide } from '../../../core/ui/Aide'
 import { Carte } from '../../../core/ui/Carte'
 import { AIDES } from '../aides'
 import { useReglagesEntrainement } from '../reglagesEntrainement'
-import { CLE_SAISON_FIXE, etapesDe, type JourFixe, type SaisonFixe, type SemaineFixe } from './saisonFixe'
+import { CLE_SAISON_FIXE, etapesDe, normaliserSaison, type JourFixe, type SaisonFixe, type SemaineFixe } from './saisonFixe'
 import { DetailSeance } from './DetailSeance'
 import { deplier } from '../../../metrics/programme'
 import { COULEUR_A_FOND, couleurW } from '../../../core/zones'
@@ -29,7 +29,7 @@ const court = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR
 export function useSaisonFixe() {
   return useLiveQuery(async () => {
     const v = (await db.reglages.get(CLE_SAISON_FIXE))?.valeur as SaisonFixe | undefined
-    return v?.semaines?.length ? v : null
+    return v?.semaines?.length ? normaliserSaison(v) : null
   })
 }
 
@@ -136,7 +136,8 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
             <div key={date} className={`flex items-center gap-2.5 rounded-xl px-3 py-1.5 ${estAuj ? 'bg-accent/10' : ''}`}>
               <span className="w-12 shrink-0 text-xs text-texte-3">{nomJ}</span>
               <span className="text-sm text-texte-3">
-                {j.t === 'repos' ? j.titre : 'Repos'}
+                {/* Séance de la saison passée sans trace (audit du 13/12/2026) : son titre « pas faite », pas un faux repos */}
+                {j.t === 'repos' ? j.titre : !partie && !annulee && date < auj ? <>{j.titre} · pas faite</> : 'Repos'}
                 {partie && <> · séance déplacée au {JOURS[(new Date(`${partie.date}T12:00:00`).getDay() + 6) % 7].toLowerCase()} {Number(partie.date.slice(8))}</>}
                 {annulee && ' · séance annulée'}
               </span>

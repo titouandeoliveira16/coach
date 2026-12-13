@@ -27,6 +27,9 @@ export function SaisieMatin({ existante, onTermine }: { existante?: MesureMatin;
   // Ta montre (profil sportif → Mes appareils), pas « ta Garmin » pour tout le monde
   const [ps] = useReglage<{ appareils?: string[] }>('profil-sportif', {})
   const montre = ps.appareils?.find((a) => MONTRES.includes(a))
+  // Pas de montre la nuit (questionnaire d'arrivée) : pas de case VFC, impossible à mesurer sans montre (audit du 13/12/2026)
+  const [questionnaire] = useReglage<{ reponses?: { montreNuit?: string } }>('questionnaire', {})
+  const sansVfc = questionnaire.reponses?.montreNuit !== undefined && questionnaire.reponses.montreNuit !== 'Oui' && m.vfcMs === undefined
 
   // Saisie plus courte (rapport designer du 3/12/2026) : une question à la fois ; celles déjà répondues tiennent sur
   // une ligne (toucher pour corriger) ; les chiffres de la montre déjà reçus aussi
@@ -63,9 +66,9 @@ export function SaisieMatin({ existante, onTermine }: { existante?: MesureMatin;
       ) : (
         <>
           <p className="mb-1 text-xs text-texte-3">
-            {montre === 'Garmin' || !montre ? 'Garmin Connect → Statut VFC (moyenne de la nuit) et FC au repos (ou l’appli de ta montre).' : `L'appli ${montre} → VFC de la nuit et FC au repos.`}
+            {sansVfc ? 'Pouls au repos : au réveil, encore allongé, 1 minute au calme (ceinture cardio, ou compte 30 secondes au poignet × 2).' : montre === 'Garmin' || !montre ? 'Garmin Connect → Statut VFC (moyenne de la nuit) et FC au repos (ou l’appli de ta montre).' : `L'appli ${montre} → VFC de la nuit et FC au repos.`}
           </p>
-          <ChampNombre libelle="VFC" unite="ms" decimales={0} min={10} max={250} valeur={m.vfcMs} onValider={(v) => changer({ vfcMs: v })} />
+          {!sansVfc && <ChampNombre libelle="VFC" unite="ms" decimales={0} min={10} max={250} valeur={m.vfcMs} onValider={(v) => changer({ vfcMs: v })} />}
           <ChampNombre libelle="Pouls au repos" unite="bpm" decimales={0} min={30} max={110} valeur={m.fcRepos} onValider={(v) => changer({ fcRepos: v })} />
           <ChampHeures libelle="Durée de sommeil" valeur={m.sommeilH} onValider={(v) => changer({ sommeilH: v })} />
         </>

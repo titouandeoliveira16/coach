@@ -7,7 +7,7 @@ import { adapterDuJour, raccourcirFixe } from '../plan/adaptation'
 import type { SeancePrevue } from '../types'
 import { controlerSeance } from '../../../metrics/controle'
 import { deplier, type Etape } from '../../../metrics/programme'
-import { CLE_SAISON_FIXE, appliquerSaisonFixe, etapesDe, muscuDe, prevuesDeLaSaison, verifierSaisonFixe, sv1DeLaSaison, zonesAvecSv1, type JourFixe, type SaisonFixe } from './saisonFixe'
+import { CLE_SAISON_FIXE, appliquerSaisonFixe, etapesDe, muscuDe, normaliserSaison, prevuesDeLaSaison, verifierSaisonFixe, sv1DeLaSaison, zonesAvecSv1, type JourFixe, type SaisonFixe } from './saisonFixe'
 
 // Saison d'exemple (valeurs fictives, CP de référence 200 W)
 const z2: JourFixe = { t: 'z2', titre: 'Endurance Z2', min: 60, kj: 470, det: ['Z2'], seg: [[5, 120], [9, 130], [1, 100], [9, 130], [1, 100], [9, 130], [1, 100], [9, 130], [1, 100], [9, 130], [1, 100], [2, 130], [3, 120]] }
@@ -235,5 +235,15 @@ describe('feu orange : chaque type de séance (10/12/2026)', () => {
     expect(adapterDuJour(c, 'orange')).toMatchObject({ modifiee: false, texte: expect.stringMatching(/course maintenue/) })
     expect(adapterDuJour(c, 'rouge')).toMatchObject({ modifiee: false })
     expect(adapterDuJour(c, 'rouge', true).texte).toMatch(/pas de départ/)
+  })
+})
+
+describe('normaliserSaison', () => {
+  it('repères 10″ · 30″ · 1′ : les efforts courts au-dessus de 130 % de la CP passent « à fond »', () => {
+    const j = { t: 'z2' as const, titre: 'Endurance Z2 + repères à fond (10″, 30″, 1′)', min: 60, kj: 0, det: [], seg: [[15, 160], [0.5, 455], [1, 385], [4, 160]] as [number, number][] }
+    const autre = { ...j, titre: 'VO2max · 5 × 3′', seg: [[3, 265], [1, 385]] as [number, number][] }
+    const s = normaliserSaison({ cpRef: 240, semaines: [{ lundi: '2026-12-14', bloc: 'b', type: 'chargee', jours: [j, autre, j, j, j, j, j] }] } as never)
+    expect(s.semaines[0].jours[0].seg.map(([, w]) => w)).toEqual([160, 650, 650, 160])
+    expect(s.semaines[0].jours[1].seg.map(([, w]) => w)).toEqual([265, 385])
   })
 })
