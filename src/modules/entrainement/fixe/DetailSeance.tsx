@@ -67,10 +67,12 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
       <p className={`text-sm text-texte-2 ${p.realiseDifferent ? 'line-through' : ''}`}>{duree(p.dureeMin)}{p.kjPrevu ? ` · ${p.kjPrevu} kJ` : ''}</p>
       {/* Une seule phrase courte : avec le déroulé, on retire ce qui répète les watts des blocs (rapport du 3/12/2026) */}
       {p.detail && (() => {
-        const t = p.velo?.etapes ? p.detail.split(' · ').map((x) => x.split(', ').filter((y) => !/\d\s?W\b/.test(y)).join(', ')).filter(Boolean).join(' · ') : p.detail
+        // Course (13/12/2026) : un seul bloc au déroulé, donc le texte garde ses watts (bosses, 1re heure)
+        const course = p.velo?.famille === 'course'
+        const t = p.velo?.etapes && !course ? p.detail.split(' · ').map((x) => x.split(', ').filter((y) => !/\d\s?W\b/.test(y)).join(', ')).filter(Boolean).join(' · ') : p.detail
         return t ? <p className="mt-2 text-sm">{t.charAt(0).toUpperCase() + t.slice(1)}</p> : null
       })()}
-      {p.velo?.etapes && <Deroule etapes={p.velo.etapes} />}
+      {p.velo?.etapes && p.velo.famille !== 'course' && <Deroule etapes={p.velo.etapes} />}
       {p.velo?.etapes && p.statut === 'prevue' && p.date >= aujourdhui() && <BoutonsEnvoi p={p} etapes={p.velo.etapes} />}
       {nutrition && <NutritionSeance p={p} />}
       {p.velo?.pourquoi && <p className="mt-2 text-xs text-texte-3">Pourquoi cette séance : {p.velo.pourquoi}</p>}
