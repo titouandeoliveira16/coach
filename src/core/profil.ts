@@ -34,3 +34,6 @@ export const estMineur = (profil: Profil, jour: string) => !!profil.naissance &&
 export const objectifPermis = (profil: Profil, jour: string) => (estMineur(profil, jour) ? 'maintien' : profil.objectif ?? 'maintien')
 
 export const useProfil = () => useReglage<Profil>('profil', PROFIL_DEFAUT)
+
+/** Date de naissance plausible (10 à 100 ans) : refuse la date du jour qu'iPhone met dans le champ à son ouverture */
+export const naissancePlausible = (d: string, jour: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && ageAu(d, jour) >= 10 && ageAu(d, jour) <= 100

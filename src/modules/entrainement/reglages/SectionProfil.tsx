@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { formatDate, formatNombre } from '../../../core/format'
 import { fcMaxObservee } from '../forme/fcMax'
-import { useProfil } from '../../../core/profil'
+import { naissancePlausible, useProfil } from '../../../core/profil'
+import { aujourdhui } from '../../../core/dates'
 import { Repliable } from '../../../core/ui/Repliable'
 import { ChampNombre } from '../../../core/ui/ChampNombre'
 
@@ -30,10 +32,20 @@ export function SectionProfil() {
       {!profil.naissance && (
         <label className="flex items-center justify-between py-1.5">
           <span className="text-attention">Date de naissance</span>
-          <input type="date" onChange={(e) => e.target.value && modifierProfil({ naissance: e.target.value })}
-            className="rounded-lg border border-bordure bg-surface-2 px-2 py-2" />
+          <ChampNaissance onValider={(naissance) => modifierProfil({ naissance })} />
         </label>
       )}
     </Repliable>
+  )
+}
+
+/** Sur iPhone, la roue de date donne la date du jour dès qu'on l'ouvre et change à chaque cran : on n'enregistre qu'en
+ *  quittant le champ, et jamais une date qui donnerait un âge impossible (bug du 13/12/2026). */
+function ChampNaissance({ onValider }: { onValider: (naissance: string) => void }) {
+  const [valeur, setValeur] = useState('')
+  const valider = () => { if (naissancePlausible(valeur, aujourdhui())) onValider(valeur) }
+  return (
+    <input type="date" value={valeur} onChange={(e) => setValeur(e.target.value)} onBlur={valider}
+      className="rounded-lg border border-bordure bg-surface-2 px-2 py-2" />
   )
 }
