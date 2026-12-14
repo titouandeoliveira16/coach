@@ -328,3 +328,92 @@ describe('compte joint (14/12/2026)', () => {
     expect(dejaSaisi(a, '2026-11', { mouvements: [virement], categories: [] })).toBe(false)
   })
 })
+
+describe('audit du 14/12/2026', () => {
+  const sal = cat('salaire', { genre: 'revenu' })
+  const cats = [...categories.filter((c) => c.id !== 'salaire'), sal, cat('abo')]
+  const base = (extra: Partial<Donnees>): Donnees => ({ comptes, mouvements: [], categories: cats, plafonds: [], releves: [], ...extra })
+  const abo = (id: string, extra: Partial<Abonnement> = {}): Abonnement =>
+    ({ id, nom: id, montant: 1099, categorieId: 'abo', compteId: 'courant', jour: 5, actif: true, depuis: '2026-10-01', ...extra })
+
+  it('salaire du 28 versé en avance le 24 : compté une seule fois, pour le mois suivant', () => {
+    const salaire = abo('salaire', { categorieId: 'salaire', montant: 150000, jour: 28 })
+    const d = base({
+      abonnements: [salaire],
+      mouvements: [
+        mvt({ type: 'revenu', montant: 150000, date: '2026-10-28', compteId: 'courant', categorieId: 'salaire' }),
+        mvt({ type: 'revenu', montant: 150000, date: '2026-11-24', compteId: 'courant', categorieId: 'salaire' }),
+      ],
+    })
+    expect(resumeMois(d, '2026-11').revenus).toBe(150000)
+    expect(resumeMois(d, '2026-12').revenus).toBe(150000)
+    // Le 26/11, il est retiré du reste à vivre comme un salaire du 28
+    expect(resteAVivre(d, '2026-11-26').pourMoisSuivant).toBe(150000)
+  })
+
+  it('« Investir » depuis un livret : sort des livrets, compté une seule fois', () => {
+    const d = base({ mouvements: [mvt({ type: 'investissement', montant: 30000, date: '2026-11-03', compteId: 'livret', versCompteId: 'pea' })] })
+    expect(verseEpargneDuMois(d, '2026-11')).toBe(-30000)
+    expect(resumeMois(d, '2026-11').investi).toBe(30000)
+  })
+
+  it('compte ajouté pendant le mois avec son argent : pas un gain du mois', () => {
+    const d = base({ comptes: [...comptes, compte('vieux-pea', 'investissement', 500000, '2026-11-15')] })
+    const b = bilanMois(d, '2026-11')
+    expect(b.patrimoineFin - b.patrimoineDebut!).toBe(0)
+  })
+
+  it('compte joint : changer son versement ne réécrit pas sa part de l’argent déjà là ; le solde ajoute le versement de l’autre', async () => {
+    const { soldeJointAu, figerPartDepart } = await import('./calculs')
+    const j: Compte = { ...compte('joint', 'joint', 400000, '2026-10-01'), joint: { avec: 'X', toi: 20000, autre: 20000 } }
+    expect(valeurPropre(j, [], [], '2026-11-01')).toBe(200000)
+    const change: Compte = { ...j, joint: { ...j.joint!, toi: 40000, ...figerPartDepart(j, '2026-11-01') } }
+    expect(valeurPropre(change, [], [], '2026-11-01')).toBe(200000)
+    // Relevé avec la part du moment : elle reste
+    const releves = [{ id: 'joint|2026-11-02', compteId: 'joint', date: '2026-11-02', valeur: 450000, part: 0.5 }]
+    expect(valeurPropre(change, [], releves, '2026-11-03')).toBe(225000)
+    // Deux versements de l'autre (le 5/11 et le 5/12) depuis le relevé
+    expect(soldeJointAu(change, [], releves, '2026-12-10', 5)).toBe(450000 + 2 * 20000)
+  })
+
+  it('abonnement payé depuis un livret : pas retiré du reste à vivre', () => {
+    const d = base({ abonnements: [abo('livret-abo', { compteId: 'livret', jour: 20 })] })
+    expect(resteAVivre(d, '2026-11-10').abonnements).toBe(0)
+  })
+
+  it('une saisie à la main ne règle qu’un seul abonnement', async () => {
+    const { abonnementsAVenir } = await import('./calculs')
+    const d = base({
+      abonnements: [abo('a1', { jour: 5 }), abo('a2', { jour: 6 })],
+      mouvements: [mvt({ type: 'depense', montant: 1099, date: '2026-11-05', compteId: 'courant', categorieId: 'abo' })],
+    })
+    expect(abonnementsAVenir(d, '2026-11-10').map((a) => a.id)).toEqual(['a2'])
+    expect(dejaSaisi(abo('a1'), '2026-11', d)).toBe(true)
+  })
+
+  it('échéance oubliée depuis deux mois : encore redemandée', async () => {
+    const { abonnementsAVerifier } = await import('./calculs')
+    const d = base({ abonnements: [abo('a1', { jour: 5 })] })
+    expect(abonnementsAVerifier(d, '2026-12-10').map((x) => x.mois)).toEqual(['2026-10', '2026-11', '2026-12'])
+  })
+
+  it('dividende noté en revenu sur le PEA : un gain, pas de l’argent versé', () => {
+    const pea = comptes[2]
+    expect(verseAu(pea, [mvt({ type: 'revenu', montant: 10000, date: '2026-11-03', compteId: 'pea', categorieId: 'salaire' })], '2026-11-30')).toBe(200000)
+  })
+
+  it('premier mois suivi sans revenu : pas dans la moyenne des revenus', () => {
+    const d = base({
+      comptes: comptes.map((c) => ({ ...c, dateDepart: '2026-10-01' })),
+      mouvements: [mvt({ type: 'revenu', montant: 150000, date: '2026-11-10', compteId: 'courant', categorieId: 'salaire' })],
+    })
+    expect(moyennesMensuelles(d, '2026-12-05')).toMatchObject({ mois: 1, revenus: 150000 })
+  })
+
+  it('calculateur : les trois postes tombent pile sur le revenu', () => {
+    for (const revenu of [100500, 133300]) {
+      const r = regle503020(revenu)
+      expect(r.besoins + r.loisirs + r.epargne).toBe(revenu)
+    }
+  })
+})

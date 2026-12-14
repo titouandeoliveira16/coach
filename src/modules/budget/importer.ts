@@ -2,6 +2,7 @@ import { aujourdhui } from '../../core/dates'
 import { db } from '../../core/db'
 import { enregistrer } from '../../core/stockage'
 import { dernierReleve, soldeAu } from './calculs'
+import { CLE_IMPORTS_SUPPRIMES, cleImport, empreinte } from './donnees'
 import type { Mouvement, TypeMouvement } from './types'
 
 /**
@@ -60,42 +61,68 @@ export function lireImport(texte: string): FichierImport {
   return f
 }
 
-/** Empreinte courte d'un texte (FNV-1a) : identifiants courts même avec une longue note. */
-const empreinte = (t: string) => {
-  let h = 0x811c9dc5
-  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193)
-  return (h >>> 0).toString(36)
-}
-
 /**
- * Identifiants stables : réimporter le même fichier n'ajoute rien en double. Deux lignes identiques du fichier
- * (deux cafés le même jour) gardent chacune la leur (-2, -3…). Toujours moins de 200 caractères (limite du serveur).
+ * Identifiants stables, toujours moins de 200 caractères (limite du serveur). Ni la catégorie (audit du 14/12/2026 :
+ * corriger une catégorie puis réimporter changeait l'identifiant et créait un doublon), ni le libellé en clair (une
+ * empreinte). Deux lignes identiques du fichier (deux cafés le même jour) gardent chacune la leur (-2, -3…).
  */
 function identifiants(f: FichierImport): string[] {
   const vus = new Map<string, number>()
   return f.mouvements.map((m) => {
     if (m.id) return m.id.slice(0, 190)
-    let id = `import-${m.date}-${m.type}-${m.categorie ?? m.vers ?? ''}-${Math.round(m.montant * 100)}-${m.note ?? ''}`
-    if (id.length > 150) id = `import-${m.date}-${m.type}-${Math.round(m.montant * 100)}-${empreinte(id)}`
+    const id = `import-${m.date}-${m.type}-${Math.round(m.montant * 100)}-${empreinte(`${m.compte ?? ''}|${m.vers ?? ''}|${m.note ?? ''}`)}`
     const n = (vus.get(id) ?? 0) + 1
     vus.set(id, n)
     return n > 1 ? `${id}-${n}` : id
   })
 }
 
-/** Lignes du fichier qui ressemblent à un mouvement déjà là (même jour, même type, même montant) mais pas importé : saisi à la main ? */
-export async function ressemblants(f: FichierImport) {
+const centimesDe = (m: FichierImport['mouvements'][number]) => Math.round(m.montant * 100)
+const cleLigne = (m: FichierImport['mouvements'][number]) => cleImport({ date: m.date, type: m.type, montant: centimesDe(m), note: m.note?.slice(0, 500) })
+
+/**
+ * Lignes déjà importées : même identifiant, ou même contenu qu'un mouvement importé (même avec une catégorie corrigée,
+ * ou importé avec les anciens identifiants), ou importées puis supprimées (elles ne reviennent pas). Chaque mouvement
+ * déjà là ne vaut que pour une ligne (deux cafés identiques).
+ */
+async function dejaLa(f: FichierImport): Promise<boolean[]> {
   const ids = identifiants(f)
-  const existants = await db.mouvements.toArray()
-  let n = 0
+  const restant = new Map<string, number>()
+  const ajouter = (k: string) => restant.set(k, (restant.get(k) ?? 0) + 1)
+  for (const m of await db.mouvements.toArray()) if (m.id.startsWith('import-')) ajouter(cleImport(m))
+  for (const k of ((await db.reglages.get(CLE_IMPORTS_SUPPRIMES))?.valeur as string[] | undefined) ?? []) ajouter(k)
+  const res: boolean[] = []
   for (const [i, m] of f.mouvements.entries()) {
-    if (await db.mouvements.get(ids[i])) continue
-    if (existants.some((x) => x.date === m.date && x.type === m.type && x.montant === Math.round(m.montant * 100))) n++
+    const k = cleLigne(m)
+    const n = restant.get(k) ?? 0
+    if (n > 0) restant.set(k, n - 1)
+    res.push(n > 0 || !!(await db.mouvements.get(ids[i])))
   }
-  return n
+  return res
 }
 
-export async function importer(f: FichierImport) {
+/** Écart entre deux jours, en jours */
+const ecart = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000
+
+/**
+ * Lignes du fichier (indices) qui ressemblent à un mouvement saisi à la main ou confirmé : même type, même montant, à
+ * 3 jours près (audit du 14/12/2026 : la banque passe souvent une ligne 1 à 2 jours après l'abonnement confirmé).
+ */
+export async function ressemblants(f: FichierImport): Promise<number[]> {
+  const deja = await dejaLa(f)
+  const libres = (await db.mouvements.toArray()).filter((x) => !x.id.startsWith('import-'))
+  const pris = new Set<string>()
+  const res: number[] = []
+  for (const [i, m] of f.mouvements.entries()) {
+    if (deja[i]) continue
+    const x = libres.find((x) => !pris.has(x.id) && x.type === m.type && x.montant === centimesDe(m) && ecart(x.date, m.date) <= 3)
+    if (x) { pris.add(x.id); res.push(i) }
+  }
+  return res
+}
+
+/** Ajoute les lignes du fichier qui ne sont pas déjà là (sauf les indices de `sauf` : lignes en double écartées). */
+export async function importer(f: FichierImport, sauf: ReadonlySet<number> = new Set()) {
   const categories = new Set((await db.categories.toArray()).map((c) => c.id))
   const comptes = new Set((await db.comptes.toArray()).map((c) => c.id))
   // Tout est vérifié avant la première écriture : pas d'import à moitié fait
@@ -104,10 +131,13 @@ export async function importer(f: FichierImport) {
     if (m.vers && !comptes.has(m.vers)) throw new Error(`Ligne ${i + 1} : compte d’arrivée « ${m.vers} » inconnu.`)
   })
   const ids = identifiants(f)
+  const deja = await dejaLa(f)
   let ajoutes = 0
+  let ecartes = 0
   for (const [i, m] of f.mouvements.entries()) {
     const id = ids[i]
-    if (await db.mouvements.get(id)) continue
+    if (deja[i]) continue
+    if (sauf.has(i)) { ecartes++; continue }
     const compteId = m.compte ?? 'courant'
     const mouvement: Mouvement = {
       id, type: m.type, montant: Math.round(m.montant * 100), date: m.date, compteId,
@@ -130,7 +160,7 @@ export async function importer(f: FichierImport) {
     if (releve) await enregistrer(db.releves, { ...releve, valeur: releve.valeur + ecart })
     else await enregistrer(db.comptes, { ...c, soldeInitial: c.soldeInitial + ecart })
   }
-  return { ajoutes, deja: f.mouvements.length - ajoutes }
+  return { ajoutes, deja: f.mouvements.length - ajoutes - ecartes, ecartes }
 }
 
 /** Résumé avant import : nombre de lignes, dépenses et revenus. */

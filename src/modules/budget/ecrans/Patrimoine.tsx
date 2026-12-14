@@ -7,7 +7,7 @@ import { Carte } from '../../../core/ui/Carte'
 import { Repliable } from '../../../core/ui/Repliable'
 import { Feuille } from '../../../core/ui/Feuille'
 import { GraphiqueLignes } from '../../../core/ui/graphiques'
-import { ageReleve, dernierReleve, derniersMois, interetsNetsAn, moisCourt, moisDe, partJoint, patrimoineAu, patrimoineParMois, soldeAu, valeurPropre, verseAu, type Donnees } from '../calculs'
+import { ageReleve, dernierReleve, derniersMois, figerPartDepart, interetsNetsAn, moisCourt, moisDe, partJoint, patrimoineAu, patrimoineParMois, soldeAu, soldeJointAu, valeurPropre, verseAu, type Donnees } from '../calculs'
 import { ChampSolde } from '../ChampSolde'
 import { enregistrerAbonnement, enregistrerCompte, enregistrerReleve, nouvelId, supprimerAbonnement, supprimerReleve, useBudget } from '../donnees'
 import type { Abonnement, Compte, Joint, TypeCompte } from '../types'
@@ -24,6 +24,12 @@ const NOMS_TYPES: Record<TypeCompte, string> = { courant: 'Courant', epargne: '�
 const champ = 'w-full rounded-lg border border-bordure bg-surface-2 px-3 py-2.5 outline-none focus:border-accent'
 const centimes = (t: string) => Math.round((lireNombre(t) ?? 0) * 100)
 const texteEuros = (c: number) => String(c / 100).replace('.', ',')
+
+/** Solde affiché d'un compte : pour un compte joint, avec le versement de l'autre depuis le dernier relevé (audit du 14/12/2026). */
+const soldeAffiche = (c: Compte, d: Donnees, jour: string) => (c.type === 'joint'
+  ? soldeJointAu(c, d.mouvements, d.releves, jour, d.abonnements?.find((a) => a.versCompteId === c.id)?.jour)
+  : soldeAu(c, d.mouvements, d.releves, jour))
+
 
 /** Comptes, épargne de précaution, patrimoine total et son évolution. */
 export function Patrimoine() {
@@ -79,7 +85,7 @@ export function Patrimoine() {
 }
 
 function LigneCompte({ c, d, jour, onToucher }: { c: Compte; d: Donnees; jour: string; onToucher: () => void }) {
-  const valeur = soldeAu(c, d.mouvements, d.releves, jour)
+  const valeur = soldeAffiche(c, d, jour)
   const invest = c.type === 'investissement'
   const joint = c.type === 'joint'
   const plusValue = invest ? valeur - verseAu(c, d.mouvements, jour) : 0
@@ -114,8 +120,10 @@ function NouveauCompte({ ordre, d, onFermer }: { ordre: number; d: Donnees; onFe
   const [nom, setNom] = useState('')
   const [type, setType] = useState<TypeCompte>('epargne')
   const [solde, setSolde] = useState('')
+  const [verse, setVerse] = useState('')
   const [joint, setJoint] = useState<ChampsJoint>({ avec: '', toi: '', autre: '', taux: '', jour: '' })
   const estJoint = type === 'joint'
+  const invest = type === 'investissement'
   return (
     <Feuille titre="Nouveau compte" onFermer={onFermer}>
       <div className="space-y-2">
@@ -125,9 +133,16 @@ function NouveauCompte({ ordre, d, onFermer }: { ordre: number; d: Donnees; onFe
         </select>
         <ChampSolde valeur={solde} onChanger={setSolde} placeholder={estJoint ? 'Solde total du compte aujourd’hui (€)' : 'Solde ce matin, avant tes dépenses du jour (€)'} />
         {estJoint && <ChampsCompteJoint v={joint} onChanger={setJoint} />}
+        {/* Placement déjà ouvert : sans ce qui a été versé, la plus-value démarrait à 0 (audit du 14/12/2026) */}
+        {invest && (
+          <label className="block text-sm text-texte-2">Dont argent versé de ta poche (€)
+            <input value={verse} onChange={(e) => setVerse(e.target.value)} inputMode="decimal" placeholder="Laisse vide s'il vient d'être ouvert" className={champ} />
+          </label>
+        )}
         <Bouton disabled={!nom.trim() || (estJoint && !joint.avec.trim())} onClick={async () => {
           const id = nouvelId()
-          await enregistrerCompte({ id, nom: nom.trim(), type, soldeInitial: centimes(solde), dateDepart: aujourdhui(), ordre, ...(estJoint ? { joint: versJoint(joint) } : {}) })
+          const verseInitial = invest && lireNombre(verse) !== undefined ? { verseInitial: centimes(verse) } : {}
+          await enregistrerCompte({ id, nom: nom.trim(), type, soldeInitial: centimes(solde), dateDepart: aujourdhui(), ordre, ...verseInitial, ...(estJoint ? { joint: versJoint(joint) } : {}) })
           if (estJoint) await majVirementJoint(id, nom.trim(), joint, d)
           onFermer()
         }}>Ajouter</Bouton>
@@ -149,7 +164,8 @@ function FicheCompte({ c, d, onFermer }: { c: Compte; d: Donnees; onFermer: () =
   const [soldeInitial, setSoldeInitial] = useState(texteEuros(c.soldeInitial))
   const [verseInitial, setVerseInitial] = useState(texteEuros(c.verseInitial ?? c.soldeInitial))
   const [avance, setAvance] = useState(false)
-  const valeur = soldeAu(c, d.mouvements, d.releves, jour)
+  const [archiver, setArchiver] = useState(false)
+  const valeur = soldeAffiche(c, d, jour)
   const verse = verseAu(c, d.mouvements, jour)
   const releves = d.releves.filter((r) => r.compteId === c.id).sort((a, b) => b.date.localeCompare(a.date))
   const modifier = (changements: Partial<Compte>) => enregistrerCompte({ ...c, ...changements })
@@ -202,30 +218,56 @@ function FicheCompte({ c, d, onFermer }: { c: Compte; d: Donnees; onFermer: () =
             <input value={nom} onChange={(e) => setNom(e.target.value)} onBlur={() => nom.trim() && nom !== c.nom && modifier({ nom: nom.trim() })} className={champ} />
           </label>
           <label className="block text-sm text-texte-2">Solde au départ ({formatDate(c.dateDepart)}), en €
-            <input value={soldeInitial} inputMode="decimal" onChange={(e) => setSoldeInitial(e.target.value)} onBlur={() => modifier({ soldeInitial: centimes(soldeInitial) })} className={champ} />
+            <input value={soldeInitial} inputMode="decimal" onChange={(e) => setSoldeInitial(e.target.value)} onBlur={() => garderSiValide(soldeInitial, c.soldeInitial, setSoldeInitial, (v) => modifier({ soldeInitial: v }))} className={champ} />
           </label>
           {joint && (
             <>
               <ChampsCompteJoint v={champsJoint} onChanger={setChampsJoint} />
               <Bouton variante="secondaire" disabled={!champsJoint.avec.trim()} onClick={async () => {
-                await modifier({ joint: versJoint(champsJoint) })
+                await modifier({ joint: { ...versJoint(champsJoint), ...figerPartDepart(c, jour) } })
                 await majVirementJoint(c.id, c.nom, champsJoint, d)
               }}>Enregistrer les versements et le taux</Bouton>
             </>
           )}
           {invest && (
             <label className="block text-sm text-texte-2">Dont argent versé de ta poche, en €
-              <input value={verseInitial} inputMode="decimal" onChange={(e) => setVerseInitial(e.target.value)} onBlur={() => modifier({ verseInitial: centimes(verseInitial) })} className={champ} />
+              <input value={verseInitial} inputMode="decimal" onChange={(e) => setVerseInitial(e.target.value)} onBlur={() => garderSiValide(verseInitial, c.verseInitial ?? c.soldeInitial, setVerseInitial, (v) => modifier({ verseInitial: v }))} className={champ} />
             </label>
           )}
-          <Bouton variante="secondaire" onClick={async () => { await modifier({ archive: !c.archive }); onFermer() }}>
-            {c.archive ? 'Réactiver le compte' : 'Archiver le compte'}
-          </Bouton>
-          {!c.archive && <p className="text-xs text-texte-3">Archiver cache le compte de la saisie ; son historique reste.</p>}
+          {archiver ? (
+            // Un compte archivé qui garde de l'argent restait compté dans le patrimoine sans être visible (audit du 14/12/2026)
+            <div className="rounded-xl bg-surface-2 p-3 text-sm">
+              <p>Il reste {formatEuros(valeur)} sur ce compte. L'archiver le met à 0 € aujourd'hui. Si l'argent est parti sur un autre compte, note d'abord ce virement.</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setArchiver(false)} className="min-h-11 rounded-lg border border-bordure py-2 font-semibold">Annuler</button>
+                <button type="button" onClick={async () => { await enregistrerReleve(c.id, jour, 0); await modifier({ archive: true }); onFermer() }}
+                  className="min-h-11 rounded-lg bg-accent py-2 font-semibold text-encre">Archiver à 0 €</button>
+              </div>
+            </div>
+          ) : (
+            <Bouton variante="secondaire" onClick={async () => {
+              if (!c.archive && valeur !== 0) return setArchiver(true)
+              await modifier({ archive: !c.archive })
+              onFermer()
+            }}>
+              {c.archive ? 'Réactiver le compte' : 'Archiver le compte'}
+            </Bouton>
+          )}
+          {!c.archive && !archiver && <p className="text-xs text-texte-3">Archiver cache le compte de la saisie ; son historique reste.</p>}
         </div>
       )}
     </Feuille>
   )
+}
+
+/**
+ * Champ en euros enregistré en quittant le champ, seulement s'il est lisible et a changé (audit du 14/12/2026 : vider le
+ * champ pour retaper puis toucher ailleurs remettait le compte à 0 €). Sinon la valeur d'avant revient.
+ */
+function garderSiValide(texte: string, avant: number, remettre: (t: string) => void, enregistrerValeur: (v: number) => void) {
+  const v = lireNombre(texte)
+  if (v === undefined) return remettre(texteEuros(avant))
+  if (Math.round(v * 100) !== avant) enregistrerValeur(Math.round(v * 100))
 }
 
 // ---------- Compte joint (14/12/2026) ----------

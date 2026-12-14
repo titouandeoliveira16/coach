@@ -48,7 +48,8 @@ export function Saisie({ initial, onFermer }: { initial?: Partial<Mouvement>; on
   const [toutes, setToutes] = useState(false)
   if (!d) return null
 
-  const actifs = d.comptes.filter((c) => !c.archive)
+  // En modification, le compte d'origine reste proposé même archivé (audit du 14/12/2026 : il basculait en silence sur le courant)
+  const actifs = d.comptes.filter((c) => !c.archive || (!!initial?.id && (c.id === initial.compteId || c.id === initial.versCompteId)))
   const courant = actifs.find((c) => c.type === 'courant')?.id ?? actifs[0]?.id
   const investissements = actifs.filter((c) => c.type === 'investissement')
   // Comptes proposés selon le type ; le compte courant est pré-rempli
@@ -94,7 +95,8 @@ export function Saisie({ initial, onFermer }: { initial?: Partial<Mouvement>; on
       ...(note.trim() ? { note: note.trim() } : {}),
       ...(initial?.abonnementId ? { abonnementId: initial.abonnementId } : {}),
     }
-    derniereDate = { date, a: Date.now() }
+    // Mode rattrapage : seulement pour une nouvelle saisie (modifier un vieux mouvement ne date pas la suivante)
+    if (!initial?.id) derniereDate = { date, a: Date.now() }
     const alerte = await enregistrerMouvement(m)
     onFermer(alerte ?? (initial?.id ? 'Mouvement modifié ✓' : `${formatEuros(montant)} enregistré ✓`))
   }

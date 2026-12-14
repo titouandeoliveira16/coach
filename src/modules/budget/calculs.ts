@@ -44,19 +44,25 @@ export function effet(m: Mouvement, compteId: string): number {
  * on y ajoute les mouvements qui suivent.
  */
 export function soldeAu(compte: Compte, mouvements: Mouvement[], releves: Releve[], jour: string): number {
-  const releve = releves
-    .filter((r) => r.compteId === compte.id && r.date <= jour && r.date >= compte.dateDepart)
-    .reduce<Releve | undefined>((d, r) => (!d || r.date > d.date ? r : d), undefined)
+  const releve = releveAu(compte, releves, jour)
   const base = releve ? releve.valeur : compte.soldeInitial
   const apres = (m: Mouvement) => (releve ? m.date > releve.date : m.date >= compte.dateDepart) && m.date <= jour
   return base + mouvements.reduce((s, m) => s + (apres(m) ? effet(m, compte.id) : 0), 0)
 }
 
-/** Investissement : argent versé (départ + versements − retraits). */
+/**
+ * Investissement : argent versé (départ + versements − retraits). Seuls les virements et les investissements comptent :
+ * un dividende noté en revenu est un gain, pas de l'argent sorti de ta poche (audit du 14/12/2026).
+ */
 export function verseAu(compte: Compte, mouvements: Mouvement[], jour: string): number {
   const debut = compte.verseInitial ?? compte.soldeInitial
-  return debut + mouvements.reduce((s, m) => s + (m.date >= compte.dateDepart && m.date <= jour ? effet(m, compte.id) : 0), 0)
+  return debut + mouvements.reduce((s, m) => s + ((m.type === 'virement' || m.type === 'investissement') && m.date >= compte.dateDepart && m.date <= jour ? effet(m, compte.id) : 0), 0)
 }
+
+/** Dernier relevé d'un compte à cette date, depuis son départ (ou undefined). */
+const releveAu = (c: Compte, releves: Releve[], jour: string) => releves
+  .filter((r) => r.compteId === c.id && r.date <= jour && r.date >= c.dateDepart)
+  .reduce<Releve | undefined>((d, r) => (!d || r.date > d.date ? r : d), undefined)
 
 /** Dernier relevé d'un compte (ou undefined). */
 export const dernierReleve = (compteId: string, releves: Releve[]) =>
@@ -71,16 +77,48 @@ export function partJoint(c: Compte): number {
 
 /**
  * Ce qui t'appartient sur un compte. Compte joint : ta part du dernier relevé (ou du solde de départ), plus tes
- * versements depuis (ils sont à toi en entier). Autre compte : son solde.
+ * versements depuis (ils sont à toi en entier). La part est celle du moment du relevé (audit du 14/12/2026 : changer
+ * ton versement ne réécrit pas ta part de l'argent déjà là). Autre compte : son solde.
  */
 export function valeurPropre(c: Compte, mouvements: Mouvement[], releves: Releve[], jour: string): number {
   if (c.type !== 'joint') return soldeAu(c, mouvements, releves, jour)
-  const releve = releves
-    .filter((r) => r.compteId === c.id && r.date <= jour && r.date >= c.dateDepart)
-    .reduce<Releve | undefined>((d, r) => (!d || r.date > d.date ? r : d), undefined)
+  const releve = releveAu(c, releves, jour)
   const base = releve ? releve.valeur : c.soldeInitial
+  const part = releve ? (releve.part ?? partJoint(c)) : (c.joint?.partDepart ?? partJoint(c))
   const apres = (m: Mouvement) => (releve ? m.date > releve.date : m.date >= c.dateDepart) && m.date <= jour
-  return Math.round(base * partJoint(c)) + mouvements.reduce((s, m) => s + (apres(m) ? effet(m, c.id) : 0), 0)
+  return Math.round(base * part) + mouvements.reduce((s, m) => s + (apres(m) ? effet(m, c.id) : 0), 0)
+}
+
+/**
+ * Ta part de départ d'un compte joint à garder quand ses versements changent (audit du 14/12/2026) : la part actuelle,
+ * figée, sauf le jour de sa création (on corrige encore une faute de frappe).
+ */
+export function figerPartDepart(c: Compte, jour: string): { partDepart?: number } {
+  if (!c.joint) return {}
+  if (c.joint.partDepart !== undefined) return { partDepart: c.joint.partDepart }
+  return c.dateDepart < jour ? { partDepart: partJoint(c) } : {}
+}
+
+/** Valeur de départ d'un compte qui t'appartient (ta part pour un compte joint). */
+const valeurDepart = (c: Compte) => (c.type === 'joint' ? Math.round(c.soldeInitial * (c.joint?.partDepart ?? partJoint(c))) : c.soldeInitial)
+
+/**
+ * Compte joint : solde total estimé entre deux relevés (audit du 14/12/2026). Tes virements sont notés ; celui de
+ * l'autre ne l'est pas : on l'ajoute chaque mois, le jour de ton virement (le 1er sans virement régulier).
+ */
+export function soldeJointAu(c: Compte, mouvements: Mouvement[], releves: Releve[], jour: string, jourVersement = 1): number {
+  const s = soldeAu(c, mouvements, releves, jour)
+  const autre = c.joint?.autre ?? 0
+  if (c.type !== 'joint' || autre <= 0) return s
+  const releve = releveAu(c, releves, jour)
+  // Le solde de départ est celui du début du jour de départ : un versement ce jour-là compte
+  const depuis = releve ? releve.date : decalerJour(c.dateDepart, -1)
+  let n = 0
+  for (let m = moisDe(depuis); m <= moisDe(jour); m = decalerMois(m, 1)) {
+    const ech = `${m}-${String(Math.min(jourVersement, joursDansMois(m))).padStart(2, '0')}`
+    if (ech > depuis && ech <= jour) n++
+  }
+  return s + n * autre
 }
 
 /** Flat tax sur les intérêts d'un compte rémunéré en 2026 : 12,8 % d'impôt + 18,6 % de prélèvements sociaux. */
@@ -188,34 +226,68 @@ export interface Donnees {
 /** Jour d'échéance d'un abonnement pour un mois ("2026-11-05"), ramené au dernier jour pour les mois courts. */
 export const echeance = (a: Abonnement, mois: string) => `${mois}-${String(Math.min(a.jour, joursDansMois(mois))).padStart(2, '0')}`
 
+const JOUR_MS = 86_400_000
+
 /**
- * Échéance déjà réglée sans passer par la carte : un mouvement de cet abonnement ce mois-là, ou un mouvement
- * saisi à la main dans la même catégorie (principale) pour un montant proche (± 10 %).
+ * Abonnements dont l'échéance d'un mois est déjà réglée sans passer par la carte : un mouvement de cet abonnement
+ * ce mois-là, ou un mouvement saisi à la main dans la même catégorie (principale) pour un montant proche (± 10 %).
+ * Une saisie à la main ne règle qu'un seul abonnement, celui dont l'échéance est la plus proche (audit du 14/12/2026 :
+ * deux abonnements à 10,99 € de la même catégorie étaient réglés par une seule saisie).
  */
-export function dejaSaisi(a: Abonnement, mois: string, d: Pick<Donnees, 'mouvements' | 'categories'>) {
+export function reglesDuMois(abonnements: Abonnement[], mois: string, d: Pick<Donnees, 'mouvements' | 'categories'>): Set<string> {
   // Audit du 18/11/2026 : la même catégorie, ou sa catégorie principale saisie telle quelle (avant, n'importe quelle
   // sous-catégorie : Apple à 9,99 € passait pour le téléphone à 10 €), et un paiement à 10 jours de l'échéance, même le mois d'après (un abonnement du 30 payé le 2)
-  const ech = echeance(a, mois)
-  const proche = (date: string) => Math.abs(Date.parse(date) - Date.parse(ech)) <= 10 * 86_400_000
-  // Virement régulier (part du compte joint) : un virement vers ce compte, à 10 jours de l'échéance, même montant à 10 % près
-  if (a.versCompteId) return d.mouvements.some((m) => m.type === 'virement' && m.versCompteId === a.versCompteId
-    && (m.abonnementId === a.id ? moisDe(m.date) === mois || proche(m.date) : !m.abonnementId && proche(m.date) && Math.abs(m.montant - a.montant) <= a.montant * 0.1))
-  return d.mouvements.some((m) => (m.type === 'depense' || m.type === 'revenu')
-    && (m.abonnementId === a.id ? moisDe(m.date) === mois || proche(m.date)
-      : !m.abonnementId && proche(m.date) && (m.categorieId === a.categorieId || m.categorieId === racine(a.categorieId, d.categories)) && Math.abs(m.montant - a.montant) <= a.montant * 0.1))
+  const ecart = (a: Abonnement, date: string) => Math.abs(Date.parse(date) - Date.parse(echeance(a, mois)))
+  const regles = new Set<string>()
+  const attente: Abonnement[] = []
+  for (const a of abonnements) {
+    // Mouvement créé en confirmant cet abonnement
+    const virementOk = (m: Mouvement) => (a.versCompteId ? m.type === 'virement' && m.versCompteId === a.versCompteId : m.type === 'depense' || m.type === 'revenu')
+    if (d.mouvements.some((m) => m.abonnementId === a.id && virementOk(m) && (moisDe(m.date) === mois || ecart(a, m.date) <= 10 * JOUR_MS))) regles.add(a.id)
+    else attente.push(a)
+  }
+  // Saisies à la main : chacune règle au plus un abonnement, le plus proche en date d'abord
+  const candidats = attente.flatMap((a) => d.mouvements
+    .filter((m) => !m.abonnementId && ecart(a, m.date) <= 10 * JOUR_MS && Math.abs(m.montant - a.montant) <= a.montant * 0.1
+      && (a.versCompteId
+        // Virement régulier (part du compte joint) : un virement vers ce compte
+        ? m.type === 'virement' && m.versCompteId === a.versCompteId
+        : (m.type === 'depense' || m.type === 'revenu') && (m.categorieId === a.categorieId || m.categorieId === racine(a.categorieId, d.categories))))
+    .map((m) => ({ a, m, e: ecart(a, m.date) })))
+    .sort((x, y) => x.e - y.e)
+  const utilises = new Set<string>()
+  for (const { a, m } of candidats) {
+    if (regles.has(a.id) || utilises.has(m.id)) continue
+    regles.add(a.id)
+    utilises.add(m.id)
+  }
+  return regles
 }
 
-/** Abonnements du mois de `jour` pas encore payés ni sautés (y compris ceux en retard) : comptés d'avance. */
-export function abonnementsAVenir(d: Donnees, jour: string) {
-  const mois = moisDe(jour)
-  return (d.abonnements ?? []).filter((a) => a.actif && echeance(a, mois) >= a.depuis && !d.etatsAbonnements?.[`${a.id}|${mois}`]?.statut && !dejaSaisi(a, mois, d))
+/** Échéance d'un abonnement déjà réglée sans passer par la carte (voir `reglesDuMois`). */
+export const dejaSaisi = (a: Abonnement, mois: string, d: Pick<Donnees, 'mouvements' | 'categories'>) => reglesDuMois([a], mois, d).has(a.id)
+
+/** Abonnements actifs, pas encore payés ni sautés ni saisis, pour un mois. */
+function nonReglesDuMois(d: Donnees, mois: string) {
+  const dus = (d.abonnements ?? []).filter((a) => a.actif && echeance(a, mois) >= a.depuis && !d.etatsAbonnements?.[`${a.id}|${mois}`]?.statut)
+  const regles = reglesDuMois(dus, mois, d)
+  return dus.filter((a) => !regles.has(a.id))
 }
 
-/** Échéances du mois précédent jamais traitées (ni payées, ni sautées, ni saisies) : on les redemande. */
-export function abonnementsEnRetard(d: Donnees, jour: string) {
-  const mois = decalerMois(moisDe(jour), -1)
-  return (d.abonnements ?? []).filter((a) => a.actif && echeance(a, mois) >= a.depuis && !d.etatsAbonnements?.[`${a.id}|${mois}`]?.statut && !dejaSaisi(a, mois, d))
+/** Abonnements du mois de `jour` pas encore payés ni sautés : comptés d'avance. */
+export const abonnementsAVenir = (d: Donnees, jour: string) => nonReglesDuMois(d, moisDe(jour))
+
+/** Mois en arrière où l'on redemande une échéance jamais traitée (audit du 14/12/2026 : avant, seulement le mois d'avant). */
+const MOIS_DE_RETARD = 2
+
+/** Échéances des mois précédents jamais traitées (ni payées, ni sautées, ni saisies) : on les redemande, avec leur mois. */
+export function retardsAbonnements(d: Donnees, jour: string): { a: Abonnement; mois: string }[] {
+  return Array.from({ length: MOIS_DE_RETARD }, (_, i) => decalerMois(moisDe(jour), -MOIS_DE_RETARD + i))
+    .flatMap((mois) => nonReglesDuMois(d, mois).map((a) => ({ a, mois })))
 }
+
+/** Abonnements en retard (une ligne par mois en retard). */
+export const abonnementsEnRetard = (d: Donnees, jour: string) => retardsAbonnements(d, jour).map((x) => x.a)
 
 /** Abonnements à faire confirmer aujourd'hui (avec leur mois) : échéance passée, pas encore traités, pas remis à plus tard. */
 export function abonnementsAVerifier(d: Donnees, jour: string): { a: Abonnement; mois: string }[] {
@@ -224,9 +296,8 @@ export function abonnementsAVerifier(d: Donnees, jour: string): { a: Abonnement;
     const relance = d.etatsAbonnements?.[`${a.id}|${m}`]?.relance
     return echeance(a, m) <= jour && (!relance || relance <= jour)
   }
-  const precedent = decalerMois(mois, -1)
   return [
-    ...abonnementsEnRetard(d, jour).filter((a) => pret(a, precedent)).map((a) => ({ a, mois: precedent })),
+    ...retardsAbonnements(d, jour).filter((x) => pret(x.a, x.mois)),
     ...abonnementsAVenir(d, jour).filter((a) => pret(a, mois)).map((a) => ({ a, mois })),
   ]
 }
@@ -241,6 +312,22 @@ const sommeAbonnements = (l: Abonnement[]) => l.reduce((s, a) => s + a.montant, 
 export const JOUR_REVENU_MOIS_SUIVANT = 25
 export const moisDuRevenu = (date: string) => (Number(date.slice(8)) >= JOUR_REVENU_MOIS_SUIVANT ? decalerMois(moisDe(date), 1) : moisDe(date))
 
+/**
+ * Mois que sert un revenu, avec ses revenus réguliers (audit du 14/12/2026) : un revenu régulier prévu à partir du 25
+ * (salaire du 28) compte pour le mois qui suit son échéance, même versé quelques jours plus tôt (le 24, avant un
+ * week-end). Sinon, la règle du 25.
+ */
+export function moisServi(m: Mouvement, d: Pick<Donnees, 'abonnements' | 'categories'>): string {
+  const proche = (a: Abonnement, mois: string) => Math.abs(Date.parse(m.date) - Date.parse(echeance(a, mois))) <= 10 * JOUR_MS
+  const attendus = (d.abonnements ?? []).filter((a) => !a.versCompteId && a.jour >= JOUR_REVENU_MOIS_SUIVANT && estRevenuAttendu(a, d)
+    && (m.abonnementId ? m.abonnementId === a.id
+      : (m.categorieId === a.categorieId || m.categorieId === racine(a.categorieId, d.categories)) && Math.abs(m.montant - a.montant) <= a.montant * 0.1))
+  for (const a of attendus)
+    for (const mois of [-1, 0, 1].map((n) => decalerMois(moisDe(m.date), n)))
+      if (proche(a, mois)) return decalerMois(mois, 1)
+  return moisDuRevenu(m.date)
+}
+
 /** Abonnement de revenu (catégorie de revenu) : un revenu régulier attendu (salaire, bourse…). */
 export const estRevenuAttendu = (a: Abonnement, d: Pick<Donnees, 'categories'>) => d.categories.find((c) => c.id === a.categorieId)?.genre === 'revenu'
 
@@ -254,7 +341,8 @@ export function aVenir(d: Donnees, jour: string) {
   const tous = [...abonnementsEnRetard(d, jour), ...l].filter((a) => !estRevenuAttendu(a, d))
   // Virements réguliers (14/12/2026) : à part des abonnements ; seuls ceux qui quittent le courant ou les espèces pèsent sur le reste à vivre
   const disponible = (id?: string) => ['courant', 'especes'].includes(d.comptes.find((c) => c.id === id)?.type ?? '')
-  const depenses = tous.filter((a) => !a.versCompteId)
+  // Un abonnement ne sort que du compte courant (14/12/2026) : un ancien réglé sur un livret ne pèse pas sur le reste à vivre
+  const depenses = tous.filter((a) => !a.versCompteId && disponible(a.compteId))
   const virements = tous.filter((a) => a.versCompteId && disponible(a.compteId) && !disponible(a.versCompteId))
   return { depenses, revenus, virements }
 }
@@ -292,7 +380,7 @@ export function resumeMois(d: Donnees, mois: string): ResumeMois {
   const du = d.mouvements.filter(duMois(mois))
   const typeDe = (id?: string) => d.comptes.find((c) => c.id === id)?.type
   // Revenus : ceux qui servent à ce mois (un salaire du 30 compte pour le mois suivant)
-  const revenus = d.mouvements.filter((m) => m.type === 'revenu' && !estRemboursement(m) && moisDuRevenu(m.date) === mois).reduce((s, m) => s + m.montant, 0)
+  const revenus = d.mouvements.filter((m) => m.type === 'revenu' && !estRemboursement(m) && moisServi(m, d) === mois).reduce((s, m) => s + m.montant, 0)
   const depenses = [...depensesParCategorie(d.mouvements, d.categories, mois).values()].reduce((s, v) => s + v, 0)
   const investi = du.reduce((s, m) => {
     const vers = typeDe(m.versCompteId) === 'investissement', de = typeDe(m.compteId) === 'investissement'
@@ -322,7 +410,7 @@ export function resteAVivre(d: Donnees, jour: string) {
   const revenusAttendus = sommeAbonnements(v.revenus)
   const ids = new Set(disponibles.map((c) => c.id))
   const pourMoisSuivant = d.mouvements
-    .filter((m) => m.type === 'revenu' && !estRemboursement(m) && moisDe(m.date) === mois && m.date <= jour && moisDuRevenu(m.date) !== mois && ids.has(m.compteId))
+    .filter((m) => m.type === 'revenu' && !estRemboursement(m) && moisDe(m.date) === mois && m.date <= jour && moisServi(m, d) > mois && ids.has(m.compteId))
     .reduce((s, m) => s + m.montant, 0)
   return {
     courant, especes, fixesRestantes, abonnements, virements, revenusAttendus, pourMoisSuivant,
@@ -379,6 +467,9 @@ export function bilanMois(d: Donnees, mois: string): Bilan {
     .filter((x) => x.plafond > 0 && x.depense > x.plafond)
   const finPrecedent = dernierJour(decalerMois(mois, -1))
   const debut = debutSuivi(d.comptes)
+  // Un compte ajouté pendant le mois avec l'argent qu'il avait déjà (un PEA ouvert depuis longtemps) n'est pas un gain
+  // du mois : sa valeur de départ compte aussi au début (audit du 14/12/2026)
+  const ajouts = d.comptes.filter((c) => c.dateDepart > finPrecedent && c.dateDepart <= dernierJour(mois)).reduce((s, c) => s + valeurDepart(c), 0)
   return {
     mois,
     resume,
@@ -386,7 +477,7 @@ export function bilanMois(d: Donnees, mois: string): Bilan {
     hausses: ecarts.filter((e) => e.ecart > 0).sort((a, b) => b.ecart - a.ecart).slice(0, 3),
     baisses: ecarts.filter((e) => e.ecart < 0).sort((a, b) => a.ecart - b.ecart).slice(0, 3),
     depassees,
-    patrimoineDebut: debut && debut <= finPrecedent ? patrimoineAu(d.comptes, d.mouvements, d.releves, finPrecedent) : undefined,
+    patrimoineDebut: debut && debut <= finPrecedent ? patrimoineAu(d.comptes, d.mouvements, d.releves, finPrecedent) + ajouts : undefined,
     patrimoineFin: patrimoineAu(d.comptes, d.mouvements, d.releves, dernierJour(mois)),
   }
 }
@@ -440,9 +531,14 @@ export function moisComplets(d: Pick<Donnees, 'comptes'>, jour: string, n = 3) {
 
 /** Moyenne des dépenses (nettes) et des revenus des derniers mois complets ; undefined sans mois complet. */
 export function moyennesMensuelles(d: Donnees, jour: string, n = 3) {
-  const mois = moisComplets(d, jour, n)
+  let mois = moisComplets(d, jour, n)
+  let r = mois.map((m) => resumeMois(d, m))
+  // Premier mois suivi sans aucun revenu (audit du 14/12/2026) : le salaire de la fin du mois d'avant était déjà dans le
+  // solde de départ ; ce mois-là diviserait la moyenne des revenus
+  const debut = debutSuivi(d.comptes)
+  const premierComplet = debut && (premierJour(moisDe(debut)) === debut ? moisDe(debut) : decalerMois(moisDe(debut), 1))
+  if (mois[0] === premierComplet && r[0].revenus === 0) { mois = mois.slice(1); r = r.slice(1) }
   if (!mois.length) return undefined
-  const r = mois.map((m) => resumeMois(d, m))
   const moy = (f: (x: ResumeMois) => number) => Math.round(r.reduce((s, x) => s + f(x), 0) / r.length)
   return { mois: mois.length, depenses: moy((x) => x.depenses), revenus: moy((x) => x.revenus) }
 }
@@ -452,14 +548,15 @@ export const moisDePrecaution = (precaution: number, depensesMoyennes: number) =
   depensesMoyennes > 0 ? Math.round((precaution / depensesMoyennes) * 10) / 10 : undefined
 
 /**
- * Versé sur l'épargne disponible (livrets) pendant un mois : virements vers un compte « épargne » depuis un compte qui
- * n'en est pas un, moins ce qui en sort (vers le courant, ou vers un placement : compté alors dans « investi », pas deux fois).
- * C'est l'argent mis de côté « pour de vrai », lisible dès le début du mois.
+ * Versé sur l'épargne (livrets et compte joint) pendant un mois : virements vers un de ces comptes depuis un compte qui
+ * n'en est pas un, moins ce qui en sort (vers le courant, ou vers un placement, par virement ou par « Investir » :
+ * compté alors dans « investi », pas deux fois). C'est l'argent mis de côté « pour de vrai », lisible dès le début du mois.
+ * Le compte joint compte ici (ton versement est de l'épargne), mais pas dans l'épargne de précaution.
  */
 export function verseEpargneDuMois(d: Pick<Donnees, 'comptes' | 'mouvements'>, mois: string) {
-  const type = (id?: string) => d.comptes.find((c) => c.id === id)?.type
-  return d.mouvements.filter((m) => m.type === 'virement' && moisDe(m.date) === mois).reduce((s, m) => {
-    const vers = type(m.versCompteId) === 'epargne', de = type(m.compteId) === 'epargne'
+  const epargne = (id?: string) => ['epargne', 'joint'].includes(d.comptes.find((c) => c.id === id)?.type ?? '')
+  return d.mouvements.filter((m) => (m.type === 'virement' || m.type === 'investissement') && moisDe(m.date) === mois).reduce((s, m) => {
+    const vers = epargne(m.versCompteId), de = epargne(m.compteId)
     return s + (vers && !de ? m.montant : de && !vers ? -m.montant : 0)
   }, 0)
 }
@@ -472,6 +569,9 @@ export function verseEpargneDuMois(d: Pick<Donnees, 'comptes' | 'mouvements'>, m
 export function regle503020(revenu: number, matelasMois?: number, parts: [number, number, number] = [50, 30, 20]) {
   const euro = (c: number) => Math.round(c / 100) * 100
   const epargne = euro((revenu * parts[2]) / 100)
+  const besoins = euro((revenu * parts[0]) / 100)
+  // Les loisirs prennent ce qui reste : les trois arrondis tombent pile sur le revenu (audit du 14/12/2026 : 1 005 € donnait 1 006 €)
+  const loisirs = parts[0] + parts[1] + parts[2] === 100 ? euro(revenu) - besoins - epargne : euro((revenu * parts[1]) / 100)
   const versPrecaution = matelasMois === undefined || matelasMois < 3 ? epargne : matelasMois < 6 ? euro(epargne / 2) : 0
-  return { besoins: euro((revenu * parts[0]) / 100), loisirs: euro((revenu * parts[1]) / 100), epargne, precaution: versPrecaution, investissement: epargne - versPrecaution }
+  return { besoins, loisirs, epargne, precaution: versPrecaution, investissement: epargne - versPrecaution }
 }

@@ -39,12 +39,16 @@ export function Demarrage() {
             </label>
             {g.comptes.map((c) => (
               <ChampNombre key={c.id} libelle={c.nom} unite="€" decimales={2} valeur={soldes[c.id] !== undefined ? soldes[c.id] / 100 : undefined}
-                onValider={(v) => setSoldes({ ...soldes, [c.id]: Math.round((v ?? 0) * 100) })} />
+                onValider={(v) => {
+                  const { [c.id]: _ancien, ...autres } = soldes
+                  setSoldes(v === undefined ? autres : { ...autres, [c.id]: Math.round(v * 100) })
+                }} />
             ))}
           </Carte>
         ))}
-        <p className="text-xs text-texte-3">Laisse vide un compte à 0 €. PEA, CTO et Bricks : leur valeur à cette date. Une date plus ancienne pour l'épargne et les placements permet de voir leur évolution dès le premier relevé.</p>
-        <Bouton disabled={occupe} onClick={async () => { setOccupe(true); await demarrer(soldes, jour, jourEpargne) }}>C'est parti</Bouton>
+        <p className="text-xs text-texte-3">Laisse vide un compte que tu n'as pas : il ne sera pas créé (tape 0 pour un compte vide). PEA, CTO et Bricks : leur valeur à cette date. Une date plus ancienne pour l'épargne et les placements permet de voir leur évolution dès le premier relevé.</p>
+        {/* Pendant la synchronisation, tes comptes d'un autre appareil peuvent arriver : ne pas les écraser (audit du 14/12/2026) */}
+        <Bouton disabled={occupe || (!!session && statut === 'en-cours')} onClick={async () => { setOccupe(true); await demarrer(soldes, jour, jourEpargne) }}>C'est parti</Bouton>
       </div>
     </>
   )

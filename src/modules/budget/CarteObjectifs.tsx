@@ -40,7 +40,7 @@ export function CarteEpargne({ d }: { d: Donnees }) {
       <Carte titre="Objectifs du mois">
         {objectifs ? (
           <div className="space-y-3">
-            {!!r.objectifEpargne && <Ligne nom="Mis sur tes livrets" fait={verse} objectif={r.objectifEpargne} />}
+            {!!r.objectifEpargne && <Ligne nom={d.comptes.some((c) => c.type === 'joint' && !c.archive) ? 'Mis sur tes livrets et le joint' : 'Mis sur tes livrets'} fait={verse} objectif={r.objectifEpargne} />}
             {!!r.objectifInvest && <Ligne nom="Investi" fait={investi} objectif={r.objectifInvest} />}
           </div>
         ) : (

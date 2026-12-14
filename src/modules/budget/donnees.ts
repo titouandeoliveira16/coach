@@ -4,7 +4,7 @@ import { aujourdhui, decalerJour } from '../../core/dates'
 import { db } from '../../core/db'
 import { useReglage } from '../../core/reglages'
 import { enregistrer, supprimer } from '../../core/stockage'
-import { depensesParCategorie, echeance, moisDe, plafondDe, racine, seuilFranchi, type Donnees } from './calculs'
+import { decalerMois, depensesParCategorie, echeance, moisDe, partJoint, plafondDe, premierJour, racine, seuilFranchi, type Donnees } from './calculs'
 import { installerCategories, migrerCategoriesV4 } from './categoriesDepart'
 import type { Abonnement, Categorie, Compte, EtatAbonnement, Mouvement, Plafond, Releve, TypeCompte } from './types'
 
@@ -46,19 +46,24 @@ async function noterEtat(a: Abonnement, mois: string, etat: EtatAbonnement) {
   await ecrireAbonnements({ ...v, etatsAbonnements: { ...v.etatsAbonnements, [`${a.id}|${mois}`]: etat } })
 }
 
-/** « Oui, c'est passé » (avec le vrai montant si différent) : le mouvement est enregistré à la date d'échéance. */
+/**
+ * « Oui, c'est passé » (avec le vrai montant si différent) : le mouvement est enregistré à la date d'échéance.
+ * Un seul mouvement par abonnement et par mois (identifiant fixe, audit du 14/12/2026) : un double toucher, ou une
+ * confirmation sur deux appareils, ne le compte pas deux fois.
+ */
 export async function confirmerAbonnement(a: Abonnement, mois: string, montant = a.montant) {
   const jour = aujourdhui()
   const date = echeance(a, mois) <= jour ? echeance(a, mois) : jour
+  const id = `abonnement-${a.id}-${mois}`
   if (a.versCompteId) {
     // Virement régulier (ta part du compte joint) : de l'épargne, pas une dépense
-    await enregistrerMouvement({ id: nouvelId(), type: 'virement', montant, date, compteId: a.compteId, versCompteId: a.versCompteId, note: a.nom, abonnementId: a.id })
+    await enregistrerMouvement({ id, type: 'virement', montant, date, compteId: a.compteId, versCompteId: a.versCompteId, note: a.nom, abonnementId: a.id })
     await noterEtat(a, mois, { statut: 'paye' })
     return
   }
   // Abonnement d'une catégorie de revenu = revenu régulier attendu (salaire, bourse…)
   const type = (await db.categories.get(a.categorieId))?.genre === 'revenu' ? 'revenu' : 'depense'
-  await enregistrerMouvement({ id: nouvelId(), type, montant, date, compteId: a.compteId, categorieId: a.categorieId, note: a.nom, abonnementId: a.id })
+  await enregistrerMouvement({ id, type, montant, date, compteId: a.compteId, categorieId: a.categorieId, note: a.nom, abonnementId: a.id })
   await noterEtat(a, mois, { statut: 'paye' })
 }
 /** « Pas ce mois-ci » : rien n'est enregistré, l'abonnement reste pour les mois suivants. */
@@ -110,15 +115,26 @@ export const COMPTES_DEPART: { id: string; nom: string; type: TypeCompte }[] = [
   { id: 'pea', nom: 'PEA', type: 'investissement' },
 ]
 
-/** Crée les comptes de départ (avec leurs soldes) et les catégories toutes faites. */
+/**
+ * Crée les comptes de départ et les catégories toutes faites. Seuls le compte courant et les comptes remplis sont créés
+ * (audit du 14/12/2026 : avant, les 7, avec des relevés demandés chaque mois pour des placements qu'on n'a pas).
+ * Rien n'est « à faire » le premier jour : le contrôle du solde vient d'être fait (les soldes tapés) et il n'y a pas de bilan.
+ */
 export async function demarrer(soldes: Record<string, number>, jour = aujourdhui(), jourEpargne = jour) {
   for (const [i, c] of COMPTES_DEPART.entries()) {
+    if (c.id !== 'courant' && soldes[c.id] === undefined) continue
     const dateDepart = c.type === 'epargne' || c.type === 'investissement' ? jourEpargne : jour
     await enregistrer(db.comptes, { ...c, soldeInitial: soldes[c.id] ?? 0, dateDepart, ordre: i })
   }
   await installerCategories()
+  const actuel = moisDe(aujourdhui())
+  const depart = jour < jourEpargne ? jour : jourEpargne
   // Les mises à jour uniques ne concernent pas un nouveau départ
-  await noterVersion(VERSION)
+  await noterVersion(VERSION, {
+    dernierControle: aujourdhui(),
+    // Départ dans le mois : pas de bilan du mois d'avant à montrer
+    ...(depart >= premierJour(actuel) ? { bilanVu: decalerMois(actuel, -1) } : {}),
+  })
 }
 
 /**
@@ -132,9 +148,9 @@ export async function remettreAZero() {
   await enregistrer(db.reglages, { id: 'budget', valeur: { rappelActif: false, rappelHeure: '21:00', ...reste, version: VERSION } })
 }
 
-async function noterVersion(version: number) {
+async function noterVersion(version: number, autres: Partial<ReglagesBudget> = {}) {
   const actuel = (await db.reglages.get('budget'))?.valeur as object | undefined
-  await enregistrer(db.reglages, { id: 'budget', valeur: { rappelActif: false, rappelHeure: '21:00', ...actuel, version } })
+  await enregistrer(db.reglages, { id: 'budget', valeur: { rappelActif: false, rappelHeure: '21:00', ...actuel, ...autres, version } })
 }
 
 /** Numéro des mises à jour uniques déjà faites (réglage « budget ») */
@@ -170,7 +186,8 @@ export async function enregistrerMouvement(m: Mouvement): Promise<string | undef
   const mois = moisDe(m.date)
   const cat = racine(m.categorieId, categories)
   if (!cat) return
-  const avant = depensesParCategorie(avantTout.filter((x) => x.id !== m.id), categories, mois).get(cat) ?? 0
+  // « Avant » garde l'ancienne version d'un mouvement modifié : changer la note d'une dépense ne relance pas l'alerte
+  const avant = depensesParCategorie(avantTout, categories, mois).get(cat) ?? 0
   const apres = depensesParCategorie([...avantTout.filter((x) => x.id !== m.id), m], categories, mois).get(cat) ?? 0
   const plafond = plafondDe(cat, mois, plafonds)
   const seuil = seuilFranchi(avant, apres, plafond)
@@ -179,7 +196,31 @@ export async function enregistrerMouvement(m: Mouvement): Promise<string | undef
   if (seuil === 90) return `${c?.nom} : 90 % du plafond du mois`
 }
 
-export const supprimerMouvement = (id: string) => supprimer(db.mouvements, id)
+/**
+ * Supprime un mouvement. Un mouvement importé d'un relevé est retenu (date, type, montant, empreinte du libellé) :
+ * il ne revient pas au prochain import d'un relevé qui couvre les mêmes jours (audit du 14/12/2026).
+ */
+export async function supprimerMouvement(id: string) {
+  const m = await db.mouvements.get(id)
+  if (m && id.startsWith('import-')) {
+    const v = (await db.reglages.get(CLE_IMPORTS_SUPPRIMES))?.valeur as string[] | undefined
+    await enregistrer(db.reglages, { id: CLE_IMPORTS_SUPPRIMES, valeur: [...(v ?? []), cleImport(m)].slice(-2000) })
+  }
+  await supprimer(db.mouvements, id)
+}
+
+/** Réglage synchronisé : mouvements importés puis supprimés (clés `cleImport`). */
+export const CLE_IMPORTS_SUPPRIMES = 'budget-imports-supprimes'
+
+/** Empreinte courte d'un texte (FNV-1a). */
+export const empreinte = (t: string) => {
+  let h = 0x811c9dc5
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193)
+  return (h >>> 0).toString(36)
+}
+
+/** Contenu d'un mouvement importé : même jour, même type, même montant, même libellé (la catégorie peut avoir été corrigée). */
+export const cleImport = (m: Pick<Mouvement, 'date' | 'type' | 'montant' | 'note'>) => `${m.date}|${m.type}|${m.montant}|${empreinte(m.note ?? '')}`
 
 export const enregistrerCompte = (c: Compte) => enregistrer(db.comptes, c)
 export const enregistrerCategorie = (c: Categorie) => enregistrer(db.categories, c)
@@ -189,7 +230,10 @@ export const fixerPlafond = (categorieId: string, mois: string, montant: number 
   enregistrer(db.plafonds, { id: `${categorieId}|${mois}`, categorieId, mois, montant } satisfies Plafond)
 
 export async function enregistrerReleve(compteId: string, date: string, valeur: number, ajustement?: Pick<Releve, 'ecart' | 'note'>) {
-  await enregistrer(db.releves, { id: `${compteId}|${date}`, compteId, date, valeur, ...ajustement } satisfies Releve)
+  // Compte joint : la part du moment est gardée avec le relevé (elle ne change plus si les versements changent)
+  const c = await db.comptes.get(compteId)
+  const part = c?.type === 'joint' ? { part: partJoint(c) } : {}
+  await enregistrer(db.releves, { id: `${compteId}|${date}`, compteId, date, valeur, ...ajustement, ...part } satisfies Releve)
   await alignerDepartsSurReleves()
 }
 
@@ -202,7 +246,10 @@ export async function alignerDepartsSurReleves() {
   const releves = await db.releves.toArray()
   for (const c of await db.comptes.toArray()) {
     const premier = releves.filter((r) => r.compteId === c.id && r.date < c.dateDepart).sort((a, b) => a.date.localeCompare(b.date))[0]
-    if (premier) await enregistrer(db.comptes, { ...c, dateDepart: premier.date, soldeInitial: premier.valeur })
+    if (premier) await enregistrer(db.comptes, {
+      ...c, dateDepart: premier.date, soldeInitial: premier.valeur,
+      ...(c.joint && premier.part !== undefined ? { joint: { ...c.joint, partDepart: premier.part } } : {}),
+    })
   }
 }
 export const supprimerReleve = (id: string) => supprimer(db.releves, id)

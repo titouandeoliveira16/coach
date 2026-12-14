@@ -15,6 +15,8 @@ export interface Joint {
   autre: number
   /** Taux brut annuel en % (ex. 2.5), avant la flat tax */
   taux?: number
+  /** Ta part (0 à 1) du solde de départ, gardée quand les versements changent (sinon celle des versements actuels) */
+  partDepart?: number
 }
 
 export interface Compte {
@@ -116,6 +118,8 @@ export interface Releve {
   compteId: string
   date: string
   valeur: number
+  /** Compte joint : ta part (0 à 1) au moment du relevé */
+  part?: number
   /** Anciennes versions (avant 14.7) : ajustement après le contrôle du solde (écart en centimes = banque − appli) et sa justification */
   ecart?: number
   note?: string

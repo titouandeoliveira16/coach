@@ -5,7 +5,7 @@ import { Bouton } from '../../../core/ui/Bouton'
 import { Repliable } from '../../../core/ui/Repliable'
 import { Feuille } from '../../../core/ui/Feuille'
 import { enregistrerAbonnement, enregistrerCompte, nouvelId, supprimerAbonnement } from '../donnees'
-import { estRevenuAttendu, type Donnees } from '../calculs'
+import { estRevenuAttendu, figerPartDepart, type Donnees } from '../calculs'
 import type { Abonnement } from '../types'
 
 const champ = 'w-full rounded-lg border border-bordure bg-surface-2 px-3 py-2.5 outline-none focus:border-accent'
@@ -94,7 +94,7 @@ function FicheVirement({ initial, d, existe, onFermer }: { initial: Abonnement; 
           const vc = d.comptes.find((c) => c.id === a.versCompteId)
           await enregistrerAbonnement({ ...a, categorieId: '', nom: `Virement vers ${vc?.nom ?? '?'}`, montant: centimes })
           // Compte joint : la fiche du compte suit (ta part se calcule sur ton versement)
-          if (vc?.type === 'joint' && vc.joint && vc.joint.toi !== centimes) await enregistrerCompte({ ...vc, joint: { ...vc.joint, toi: centimes } })
+          if (vc?.type === 'joint' && vc.joint && vc.joint.toi !== centimes) await enregistrerCompte({ ...vc, joint: { ...vc.joint, toi: centimes, ...figerPartDepart(vc, aujourdhui()) } })
           onFermer()
         }}>Enregistrer</Bouton>
         {existe && (
@@ -134,7 +134,8 @@ function FicheAbonnement({ initial, d, existe, onFermer }: { initial: Abonnement
           </select></label>
         <label className="block text-sm text-texte-2">{revenu ? 'Versé sur' : 'Payé avec'}
           <select value={a.compteId} onChange={(e) => setA({ ...a, compteId: e.target.value })} className={champ}>
-            {d.comptes.filter((c) => !c.archive).map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
+            {/* Un abonnement ou un revenu régulier passe par le compte courant (14/12/2026) */}
+            {d.comptes.filter((c) => c.type === 'courant' && (!c.archive || c.id === a.compteId)).map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
           </select></label>
         <label className="flex items-center justify-between"><span className="text-texte-2">Actif</span>
           <input type="checkbox" checked={a.actif} onChange={(e) => setA({ ...a, actif: e.target.checked })} className="h-6 w-6 accent-[#facc15]" /></label>

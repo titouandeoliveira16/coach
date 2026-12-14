@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { aujourdhui } from '../../../core/dates'
+import { useJour } from '../../../core/useJour'
 import { formatEuros } from '../../../core/format'
 import { Carte } from '../../../core/ui/Carte'
 import { Feuille } from '../../../core/ui/Feuille'
@@ -21,8 +21,8 @@ export function Analyses() {
   const d = useBudget()
   const [periode, setPeriode] = useState<(typeof PERIODES)[number]>('6 mois')
   const [bilan, setBilan] = useState<string>()
+  const jour = useJour()
   if (!d) return null
-  const jour = aujourdhui()
   const actuel = moisDe(jour)
   const debut = moisDe(debutSuivi(d.comptes) ?? jour)
   // On ne montre pas les mois d'avant le début du suivi

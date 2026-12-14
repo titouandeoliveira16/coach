@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { aujourdhui, decalerJour, ecartJours } from '../../../core/dates'
+import { decalerJour, ecartJours } from '../../../core/dates'
+import { useJour } from '../../../core/useJour'
 import { formatDate, formatEuros } from '../../../core/format'
 import { Aide } from '../../../core/ui/Aide'
 import { Carte } from '../../../core/ui/Carte'
@@ -25,9 +26,12 @@ export function Mois() {
   const d = useBudget()
   const [reglages, modifierReglages] = useReglagesBudget()
   const ouvrirSaisie = useOuvrirSaisie()
-  const jour = aujourdhui()
+  // Le jour suit l'horloge : appli restée ouverte d'un mois à l'autre (audit du 14/12/2026), on revient au nouveau mois
+  const jour = useJour()
   const actuel = moisDe(jour)
   const [mois, setMois] = useState(actuel)
+  const [moisVu, setMoisVu] = useState(actuel)
+  if (moisVu !== actuel) { setMoisVu(actuel); setMois(actuel) }
   const [voirReste, setVoirReste] = useState(false)
   const [voirBilan, setVoirBilan] = useState(false)
   if (!d) return null
@@ -57,12 +61,14 @@ export function Mois() {
     : []
   // Remboursements d'avant la 14.7 (ou importés) sans catégorie : comptés comme revenus tant qu'ils ne sont pas rattachés
   const aRattacher = enCours ? d.mouvements.filter((m) => m.type === 'revenu' && m.categorieId === 'remboursement' && !m.rembourse && m.date >= premierJour(precedent)) : []
+  // Mouvements « À catégoriser » (relevé importé) : ils faussent les jauges tant qu'ils ne sont pas classés (audit du 14/12/2026)
+  const aClasser = enCours ? d.mouvements.filter((m) => m.type === 'depense' && m.categorieId === 'divers' && m.date >= premierJour(precedent)) : []
   // Rien noté à la main depuis plusieurs jours : le reste à vivre est sans doute faux
   const derniereSaisie = d.mouvements.find((m) => !m.abonnementId && m.date <= jour)?.date
   // Un contrôle du solde sans écart, ou « C'est à jour », vaut une saisie : le compte est à jour ce jour-là (14/12/2026)
   const aJour = [derniereSaisie, reglages.dernierControle, reglages.aJourLe].filter((x): x is string => !!x).sort().at(-1)
   const enRetard = enCours && !!aJour && ecartJours(aJour, jour) >= JOURS_SANS_SAISIE
-  const aFaire = bilanAMontrer || controle || aVerifier > 0 || aReleverCeMois.length > 0 || aRattacher.length > 0 || enRetard
+  const aFaire = bilanAMontrer || controle || aVerifier > 0 || aReleverCeMois.length > 0 || aRattacher.length > 0 || aClasser.length > 0 || enRetard
 
   const v = enCours ? aVenir(d, jour) : undefined
   const section = 'border-t border-bordure pt-3 first:border-t-0 first:pt-0'
@@ -121,7 +127,7 @@ export function Mois() {
       {enCours && (objectifs ? (
         // Objectifs du mois (3/12/2026) : livrets et placements, réglés dans Patrimoine
         <Link to="/budget/patrimoine" className="flex justify-between gap-2 whitespace-nowrap rounded-[14px] bg-surface px-4 py-2.5 text-sm text-texte-2">
-          {!!reglages.objectifEpargne && <span>Livrets <b className="chiffre text-texte">{formatEuros(verseEpargneDuMois(d, mois))}</b> / {formatEuros(reglages.objectifEpargne)}</span>}
+          {!!reglages.objectifEpargne && <span>{d.comptes.some((c) => c.type === 'joint' && !c.archive) ? 'Livrets et joint' : 'Livrets'} <b className="chiffre text-texte">{formatEuros(verseEpargneDuMois(d, mois))}</b> / {formatEuros(reglages.objectifEpargne)}</span>}
           {!!reglages.objectifInvest && <span>Investi <b className="chiffre text-texte">{formatEuros(r.investi)}</b> / {formatEuros(reglages.objectifInvest)}</span>}
         </Link>
       ) : (r.investi > 0 || Number(jour.slice(8)) >= 20) && (
@@ -150,6 +156,14 @@ export function Mois() {
                 <p className="font-semibold">Remboursements à rattacher</p>
                 <p className="text-sm text-texte-2">Dis ce qu'on t'a remboursé : ça viendra en moins de cette dépense au lieu de compter comme un revenu.</p>
                 {aRattacher.map((m) => <LigneMouvement key={m.id} m={m} categories={d.categories} comptes={d.comptes} onToucher={() => ouvrirSaisie(m)} avecDate />)}
+              </div>
+            )}
+            {aClasser.length > 0 && (
+              <div className={section}>
+                <p className="font-semibold">{aClasser.length} mouvement{aClasser.length > 1 ? 's' : ''} à classer</p>
+                <p className="text-sm text-texte-2">Donne-leur une catégorie : l'appli retiendra ton choix pour les prochains relevés.</p>
+                {aClasser.slice(0, 5).map((m) => <LigneMouvement key={m.id} m={m} categories={d.categories} comptes={d.comptes} onToucher={() => ouvrirSaisie(m)} avecDate />)}
+                {aClasser.length > 5 && <Link to="/budget/mouvements" className="mt-1 block text-sm font-semibold text-accent">Et {aClasser.length - 5} autre{aClasser.length > 6 ? 's' : ''} dans la Liste ›</Link>}
               </div>
             )}
             {controle && <div className={section}><Controle d={d} /></div>}

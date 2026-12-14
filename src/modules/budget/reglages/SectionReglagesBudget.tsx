@@ -60,6 +60,8 @@ export function SectionReglagesBudget() {
         <p className="text-xs text-texte-3">Pas de rappel de saisie si tu as déjà saisi quelque chose ce jour-là. Les notifications ne montrent jamais de montant. Le 1er du mois, tu reçois aussi l'annonce de ton bilan. Les notifications doivent être activées une fois pour toute l'appli : Accueil → Réglages.</p>
       </Repliable>
 
+      {/* L'import du relevé, geste du mois, remonte sous les rappels (audit du 14/12/2026) */}
+      <CarteImport />
       <CarteAbonnements d={d} />
       <CarteExport d={d} />
 
@@ -98,7 +100,6 @@ export function SectionReglagesBudget() {
         </Repliable>
       )}
 
-      <CarteImport />
       <CarteRemiseAZero />
 
       {ouverte && <FicheCategorie initiale={ouverte} toutes={d.categories} nouvelle={nouvelle} onFermer={() => setOuverte(undefined)} />}

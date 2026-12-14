@@ -32,7 +32,10 @@ it('remise à zéro : comptes et mouvements effacés, catégories gardées', asy
   await demarrer({ courant: 12345, 'livret-a': 50000 }, '2026-11-01', '2026-10-01')
   expect(await db.comptes.get('courant')).toMatchObject({ soldeInitial: 12345, dateDepart: '2026-11-01' })
   expect(await db.comptes.get('livret-a')).toMatchObject({ soldeInitial: 50000, dateDepart: '2026-10-01' })
-  expect(await db.comptes.get('pea')).toMatchObject({ soldeInitial: 0, nom: 'PEA' })
+  // Audit du 14/12/2026 : seuls le compte courant et les comptes remplis sont créés
+  expect(await db.comptes.get('pea')).toBeUndefined()
+  // Rien « à faire » le premier jour : le contrôle du solde vient d'être fait
+  expect((await db.reglages.get('budget'))?.valeur).toMatchObject({ dernierControle: expect.any(String) })
 })
 
 it('un relevé daté d’avant le départ d’un compte devient son point de départ', async () => {

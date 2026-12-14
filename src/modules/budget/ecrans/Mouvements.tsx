@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { aujourdhui } from '../../../core/dates'
+import { useJour } from '../../../core/useJour'
 import { formatEuros } from '../../../core/format'
 import { Puces } from '../../../core/ui/Puces'
 import { estRemboursement, moisDe, racine } from '../calculs'
@@ -17,8 +17,11 @@ const sansAccents = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu,
 /** Liste des mouvements, mois par mois (ou tout), avec filtres et recherche. */
 export function Mouvements() {
   const d = useBudget()
-  const actuel = moisDe(aujourdhui())
+  const actuel = moisDe(useJour())
   const [mois, setMois] = useState<string | undefined>(actuel)
+  // Nouveau mois pendant que l'appli était ouverte : la liste passe au mois en cours
+  const [moisVu, setMoisVu] = useState(actuel)
+  if (moisVu !== actuel) { setMoisVu(actuel); setMois(actuel) }
   const [type, setType] = useState<(typeof TYPES)[number]>()
   const [categorie, setCategorie] = useState('')
   const [compte, setCompte] = useState('')
