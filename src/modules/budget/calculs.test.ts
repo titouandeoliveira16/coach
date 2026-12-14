@@ -313,6 +313,15 @@ describe('compte joint (14/12/2026)', () => {
     expect(interetsNetsAn(1000000, 2.5)).toBe(17150)
   })
 
+  it('un virement régulier vers le compte joint est compté à part dans le reste à vivre', () => {
+    const a: Abonnement = { id: 'ab', nom: 'Virement vers joint', montant: 20000, categorieId: '', compteId: 'courant', versCompteId: 'joint', jour: 20, actif: true, depuis: '2026-10-01' }
+    const d: Donnees = { comptes: [compte('courant', 'courant', 100000), joint], mouvements: [], categories: [], plafonds: [], releves: [], abonnements: [a] }
+    const r = resteAVivre(d, '2026-10-10')
+    expect(r.virements).toBe(20000)
+    expect(r.abonnements).toBe(0)
+    expect(r.reste).toBe(80000)
+  })
+
   it('le virement du mois est reconnu, même saisi à la main', () => {
     const a: Abonnement = { id: 'ab', nom: 'Joint (ta part)', montant: 20000, categorieId: '', compteId: 'courant', versCompteId: 'joint', jour: 5, actif: true, depuis: '2026-10-01' }
     expect(dejaSaisi(a, '2026-10', { mouvements: [virement], categories: [] })).toBe(true)

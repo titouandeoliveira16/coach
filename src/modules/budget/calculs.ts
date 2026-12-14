@@ -251,8 +251,12 @@ export const estRevenuAttendu = (a: Abonnement, d: Pick<Donnees, 'categories'>) 
 export function aVenir(d: Donnees, jour: string) {
   const l = abonnementsAVenir(d, jour)
   const revenus = l.filter((a) => estRevenuAttendu(a, d) && a.jour < JOUR_REVENU_MOIS_SUIVANT)
-  const depenses = [...abonnementsEnRetard(d, jour), ...l].filter((a) => !estRevenuAttendu(a, d))
-  return { depenses, revenus }
+  const tous = [...abonnementsEnRetard(d, jour), ...l].filter((a) => !estRevenuAttendu(a, d))
+  // Virements réguliers (14/12/2026) : à part des abonnements ; seuls ceux qui quittent le courant ou les espèces pèsent sur le reste à vivre
+  const disponible = (id?: string) => ['courant', 'especes'].includes(d.comptes.find((c) => c.id === id)?.type ?? '')
+  const depenses = tous.filter((a) => !a.versCompteId)
+  const virements = tous.filter((a) => a.versCompteId && disponible(a.compteId) && !disponible(a.versCompteId))
+  return { depenses, revenus, virements }
 }
 
 /**
@@ -314,14 +318,15 @@ export function resteAVivre(d: Donnees, jour: string) {
   const fixesRestantes = fixesRestantesDuMois(d, mois)
   const v = aVenir(d, jour)
   const abonnements = sommeAbonnements(v.depenses)
+  const virements = sommeAbonnements(v.virements)
   const revenusAttendus = sommeAbonnements(v.revenus)
   const ids = new Set(disponibles.map((c) => c.id))
   const pourMoisSuivant = d.mouvements
     .filter((m) => m.type === 'revenu' && !estRemboursement(m) && moisDe(m.date) === mois && m.date <= jour && moisDuRevenu(m.date) !== mois && ids.has(m.compteId))
     .reduce((s, m) => s + m.montant, 0)
   return {
-    courant, especes, fixesRestantes, abonnements, revenusAttendus, pourMoisSuivant,
-    reste: courant + especes - fixesRestantes - abonnements + revenusAttendus - pourMoisSuivant,
+    courant, especes, fixesRestantes, abonnements, virements, revenusAttendus, pourMoisSuivant,
+    reste: courant + especes - fixesRestantes - abonnements - virements + revenusAttendus - pourMoisSuivant,
   }
 }
 

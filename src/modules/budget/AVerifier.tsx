@@ -29,7 +29,7 @@ function Ligne({ a, mois, revenu }: { a: Abonnement; mois: string; revenu: boole
   return (
     <div>
       <p className="text-sm">
-        <b>{a.nom}</b> · {formatEuros(a.montant)} (prévu le {depuisJour(echeance(a, mois)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}) : {revenu ? 'est-il arrivé sur ton compte ?' : 'est-ce passé sur ton compte ?'}
+        <b>{a.nom}</b> · {formatEuros(a.montant)} (prévu le {depuisJour(echeance(a, mois)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}) : {revenu ? 'est-il arrivé sur ton compte ?' : a.versCompteId ? 'est-il parti de ton compte ?' : 'est-ce passé sur ton compte ?'}
       </p>
       {autre ? (
         <div className="mt-2 flex gap-2">

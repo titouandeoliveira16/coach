@@ -252,7 +252,7 @@ async function majVirementJoint(compteId: string, nom: string, v: ChampsJoint, d
   const courant = d.comptes.find((c) => c.type === 'courant' && !c.archive)
   if (!courant) return
   await enregistrerAbonnement({
-    id: existant?.id ?? nouvelId(), nom: `${nom} (ta part)`, montant, jour, actif: true, depuis: existant?.depuis ?? aujourdhui(),
+    id: existant?.id ?? nouvelId(), nom: `Virement vers ${nom}`, montant, jour, actif: true, depuis: existant?.depuis ?? aujourdhui(),
     categorieId: '', compteId: existant?.compteId ?? courant.id, versCompteId: compteId,
   })
 }
@@ -278,7 +278,7 @@ function ChampsCompteJoint({ v, onChanger }: { v: ChampsJoint; onChanger: (v: Ch
           <input value={v.taux} onChange={ch('taux')} inputMode="decimal" placeholder="2,5" className={champ} />
         </label>
       </div>
-      <p className="text-xs text-texte-3">Ta part suit ce que chacun verse. Ton virement du mois t’est demandé le jour venu, comme un abonnement ; il compte comme de l’épargne. Ce compte ne compte pas dans ton épargne de précaution.</p>
+      <p className="text-xs text-texte-3">Ta part suit ce que chacun verse. Ton virement du mois t’est demandé le jour venu ; tu le retrouves aussi dans Réglages → Ce qui revient chaque mois → Virements réguliers. Ce compte ne compte pas dans ton épargne de précaution.</p>
     </div>
   )
 }

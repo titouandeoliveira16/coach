@@ -73,30 +73,31 @@ export function Mois() {
         <Carte className={voirReste ? 'border-accent!' : ''}>
           <p className="text-sm text-texte-2">
             Reste à vivre ce mois-ci
-            <Aide titre="Reste à vivre" texte="L'argent que tu as vraiment aujourd'hui (compte courant + espèces), moins ce qui doit encore sortir ce mois-ci (charges fixes pas encore payées, abonnements pas encore passés), plus les revenus réguliers attendus avant le 25. Un revenu reçu à partir du 25 (salaire de fin de mois) sert au mois suivant : il est retiré d'ici, même une fois arrivé. Ce que tu mets de côté sur un livret sort tout de suite de ton compte, donc du reste à vivre." />
+            <Aide titre="Reste à vivre" texte="L'argent que tu as vraiment aujourd'hui (compte courant + espèces), moins ce qui doit encore sortir ce mois-ci (charges fixes pas encore payées, abonnements pas encore passés, virements réguliers vers un livret ou un compte joint), plus les revenus réguliers attendus avant le 25. Un revenu reçu à partir du 25 (salaire de fin de mois) sert au mois suivant : il est retiré d'ici, même une fois arrivé. Ce que tu mets de côté sur un livret sort tout de suite de ton compte, donc du reste à vivre." />
           </p>
           <p className="chiffre text-5xl" style={{ color: reste.reste < 0 ? ETAT.rouge : undefined }}>{formatEuros(reste.reste)}</p>
           <p className="mt-1 text-sm text-texte-3">
             {formatEuros(reste.courant)} sur {d.comptes.filter((c) => c.type === 'courant' && !c.archive).length > 1 ? 'tes comptes courants' : 'ton compte'}{reste.especes ? ` ${reste.especes < 0 ? '−' : '+'} ${formatEuros(Math.abs(reste.especes))} en espèces` : ''}
             {reste.fixesRestantes > 0 && ` − ${formatEuros(reste.fixesRestantes)} de charges fixes à venir`}
             {reste.abonnements > 0 && ` − ${formatEuros(reste.abonnements)} d'abonnements à venir`}
+            {reste.virements > 0 && ` − ${formatEuros(reste.virements)} de virements prévus`}
             {reste.revenusAttendus > 0 && ` + ${formatEuros(reste.revenusAttendus)} de revenus attendus`}
             {reste.pourMoisSuivant > 0 && ` − ${formatEuros(reste.pourMoisSuivant)} déjà reçus pour ${nomMois(decalerMois(mois, 1)).split(' ')[0]}`}
           </p>
-          {(reste.fixesRestantes > 0 || reste.abonnements > 0 || reste.revenusAttendus > 0) && (
+          {(reste.fixesRestantes > 0 || reste.abonnements > 0 || reste.virements > 0 || reste.revenusAttendus > 0) && (
             <button type="button" onClick={() => setVoirReste(!voirReste)} className="mt-1 min-h-9 text-sm font-semibold text-accent">{voirReste ? 'Réduire ▴' : 'Voir le détail ›'}</button>
           )}
           {voirReste && v && (
             <ul className="mt-2 space-y-1 border-t border-bordure pt-2 text-sm">
               {detailFixesRestantes(d, mois).map((x) => (
-                <li key={x.categorie.id} className="flex justify-between gap-2"><span className="text-texte-2">{x.categorie.nom} <span className="text-xs text-texte-3">(charge fixe pas encore payée)</span></span><span className="tabular-nums">− {formatEuros(x.montant)}</span></li>
+                <li key={x.categorie.id} className="flex justify-between gap-2"><span className="text-texte-2">{x.categorie.nom} <span className="text-xs text-texte-3">(charge fixe pas encore payée)</span></span><span className="shrink-0 whitespace-nowrap tabular-nums">− {formatEuros(x.montant)}</span></li>
               ))}
-              {[...v.depenses, ...v.revenus].sort((a, b) => a.jour - b.jour).map((a) => {
+              {[...v.depenses, ...v.virements, ...v.revenus].sort((a, b) => a.jour - b.jour).map((a) => {
                 const revenu = v.revenus.includes(a)
                 return (
                   <li key={a.id} className="flex justify-between gap-2">
                     <span className="text-texte-2">{a.nom} <span className="text-xs text-texte-3">(prévu le {Number(echeance(a, mois).slice(8))})</span></span>
-                    <span className="tabular-nums" style={revenu ? { color: ETAT.vert } : undefined}>{revenu ? '+' : '−'} {formatEuros(a.montant)}</span>
+                    <span className="shrink-0 whitespace-nowrap tabular-nums" style={revenu ? { color: ETAT.vert } : undefined}>{revenu ? '+' : '−'} {formatEuros(a.montant)}</span>
                   </li>
                 )
               })}
