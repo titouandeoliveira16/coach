@@ -59,7 +59,9 @@ export function Mois() {
   const aRattacher = enCours ? d.mouvements.filter((m) => m.type === 'revenu' && m.categorieId === 'remboursement' && !m.rembourse && m.date >= premierJour(precedent)) : []
   // Rien noté à la main depuis plusieurs jours : le reste à vivre est sans doute faux
   const derniereSaisie = d.mouvements.find((m) => !m.abonnementId && m.date <= jour)?.date
-  const enRetard = enCours && !!derniereSaisie && ecartJours(derniereSaisie, jour) >= JOURS_SANS_SAISIE
+  // Un contrôle du solde sans écart, ou « C'est à jour », vaut une saisie : le compte est à jour ce jour-là (14/12/2026)
+  const aJour = [derniereSaisie, reglages.dernierControle, reglages.aJourLe].filter((x): x is string => !!x).sort().at(-1)
+  const enRetard = enCours && !!aJour && ecartJours(aJour, jour) >= JOURS_SANS_SAISIE
   const aFaire = bilanAMontrer || controle || aVerifier > 0 || aReleverCeMois.length > 0 || aRattacher.length > 0 || enRetard
 
   const v = enCours ? aVenir(d, jour) : undefined
@@ -134,9 +136,12 @@ export function Mois() {
           <div className="space-y-3">
             {enRetard && (
               <div className={section}>
-                <p className="font-semibold">Rien noté depuis le {formatDate(derniereSaisie!)}</p>
-                <p className="text-sm text-texte-2">Ton reste à vivre est sans doute trop haut. Ouvre ta banque et rattrape : la date que tu choisis reste la même d'une saisie à l'autre (Hier, Avant-hier ou une autre date).</p>
-                <button type="button" onClick={() => ouvrirSaisie({ date: decalerJour(derniereSaisie!, 1) })} className="mt-2 w-full rounded-xl bg-surface-2 py-2.5 font-semibold">Rattraper à partir du {formatDate(decalerJour(derniereSaisie!, 1))}</button>
+                <p className="font-semibold">Rien noté depuis le {formatDate(aJour!)}</p>
+                <p className="text-sm text-texte-2">Ouvre ta banque : s'il manque quelque chose, rattrape (la date que tu choisis reste la même d'une saisie à l'autre). Si tout y est, dis-le.</p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => ouvrirSaisie({ date: decalerJour(aJour!, 1) })} className="min-h-11 rounded-xl bg-surface-2 py-2.5 text-sm font-semibold">Rattraper</button>
+                  <button type="button" onClick={() => modifierReglages({ aJourLe: jour })} className="min-h-11 rounded-xl bg-accent py-2.5 text-sm font-semibold text-encre">C'est à jour</button>
+                </div>
               </div>
             )}
             {aVerifier > 0 && <div className={section}><AVerifier d={d} /></div>}

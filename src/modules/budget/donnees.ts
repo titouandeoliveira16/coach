@@ -80,6 +80,8 @@ export interface ReglagesBudget {
   rappelAbonnements?: boolean
   /** Jour du dernier contrôle du solde fait */
   dernierControle?: string
+  /** « C'est à jour » touché sur « Rien noté depuis… » (14/12/2026) : rien à rattraper jusqu'à ce jour */
+  aJourLe?: string
   /** Dernier bilan mensuel fermé ("2026-10") */
   bilanVu?: string
   /** Mises à jour uniques déjà faites */
