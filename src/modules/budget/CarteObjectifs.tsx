@@ -6,7 +6,7 @@ import { Bouton } from '../../core/ui/Bouton'
 import { Carte } from '../../core/ui/Carte'
 import { Feuille } from '../../core/ui/Feuille'
 import { moisDe, moisDePrecaution, moyennesMensuelles, regle503020, resumeMois, soldeAu, verseEpargneDuMois, type Donnees } from './calculs'
-import { useReglagesBudget } from './donnees'
+import { nomParts, PARTS_DEFAUT, useReglagesBudget, type Parts } from './donnees'
 import { ETAT, Jauge } from './ui'
 
 const champ = 'w-full rounded-lg border border-bordure bg-surface-2 px-3 py-2.5 outline-none focus:border-accent'
@@ -47,7 +47,7 @@ export function CarteEpargne({ d }: { d: Donnees }) {
           <p className="text-sm text-texte-2">Combien mettre de côté et investir chaque mois ? Le calculateur te le propose à partir de tes revenus.</p>
         )}
         <button type="button" onClick={() => setCalcul(true)} className="mt-3 block w-full text-center text-sm font-semibold text-accent">
-          {objectifs ? 'Modifier · calculateur 50/30/20 ›' : 'Calculer avec la règle 50/30/20 ›'}
+          {objectifs ? `Modifier · calculateur ${nomParts(r.parts)} ›` : `Calculer avec la règle ${nomParts(r.parts)} ›`}
         </button>
       </Carte>
 
@@ -72,20 +72,37 @@ function Calculateur({ revenuMoyen, matelasMois, onFermer }: { revenuMoyen?: num
   const [r, modifier] = useReglagesBudget()
   const [revenu, setRevenu] = useState(texteEuros(revenuMoyen))
   const c = centimes(revenu)
-  const regle = c ? regle503020(c, matelasMois) : undefined
+  // Tes propres % (14/12/2026) : besoins, loisirs, mis de côté ; le calcul n'est fait que si le total fait 100
+  const [parts, setParts] = useState<string[]>((r.parts ?? PARTS_DEFAUT).map(String))
+  const nombres = parts.map((t) => lireNombre(t) ?? NaN)
+  const total = nombres.reduce((s, n) => s + (Number.isFinite(n) ? n : 0), 0)
+  const p: Parts | undefined = nombres.every((n) => Number.isFinite(n) && n >= 0) && Math.abs(total - 100) < 0.01 ? (nombres as Parts) : undefined
+  const regle = c && p ? regle503020(c, matelasMois, p) : undefined
   const [epargne, setEpargne] = useState(texteEuros(r.objectifEpargne))
   const [invest, setInvest] = useState(texteEuros(r.objectifInvest))
   return (
-    <Feuille titre="Calculateur 50/30/20" onFermer={onFermer}>
+    <Feuille titre={`Calculateur ${p ? nomParts(p) : nomParts(r.parts)}`} onFermer={onFermer}>
       <label className="block text-sm text-texte-2">Ton revenu du mois (€)
         <input value={revenu} onChange={(e) => setRevenu(e.target.value)} inputMode="decimal" className={`${champ} mt-1`} placeholder="Ex. 1 200" />
       </label>
       {revenuMoyen !== undefined && <p className="mt-1 text-xs text-texte-3">Prérempli avec ta moyenne des derniers mois complets ({formatEuros(revenuMoyen)}).</p>}
+      <p className="mt-3 text-sm text-texte-2">Tes pourcentages</p>
+      <div className="mt-1 grid grid-cols-3 gap-2">
+        {['Besoins', 'Loisirs', 'Mis de côté'].map((nom, i) => (
+          <label key={nom} className="min-w-0 text-xs text-texte-3">{nom} (%)
+            <input value={parts[i]} inputMode="decimal" onChange={(e) => setParts(parts.map((x, j) => (j === i ? e.target.value : x)))} className={`${champ} mt-1 tabular-nums`} />
+          </label>
+        ))}
+      </div>
+      {!p && <p className="mt-1 text-xs text-attention">Total : {total.toLocaleString('fr-FR')} % : il faut 100 %.</p>}
+      {p && nomParts(p) !== nomParts(PARTS_DEFAUT) && (
+        <button type="button" onClick={() => setParts(PARTS_DEFAUT.map(String))} className="mt-1 min-h-9 text-xs font-semibold text-accent">Remettre 50/30/20</button>
+      )}
       {regle && (
         <div className="mt-3 rounded-xl bg-surface-2 p-3 text-sm">
-          <div className="flex justify-between"><span className="text-texte-2">50 % besoins (courses, voiture, santé…)</span><b className="tabular-nums">{formatEuros(regle.besoins)}</b></div>
-          <div className="mt-1 flex justify-between"><span className="text-texte-2">30 % loisirs (sorties, shopping…)</span><b className="tabular-nums">{formatEuros(regle.loisirs)}</b></div>
-          <div className="mt-1 flex justify-between"><span className="text-texte-2">20 % mis de côté</span><b className="tabular-nums">{formatEuros(regle.epargne)}</b></div>
+          <div className="flex justify-between"><span className="text-texte-2">{p![0]} % besoins (courses, voiture, santé…)</span><b className="tabular-nums">{formatEuros(regle.besoins)}</b></div>
+          <div className="mt-1 flex justify-between"><span className="text-texte-2">{p![1]} % loisirs (sorties, shopping…)</span><b className="tabular-nums">{formatEuros(regle.loisirs)}</b></div>
+          <div className="mt-1 flex justify-between"><span className="text-texte-2">{p![2]} % mis de côté</span><b className="tabular-nums">{formatEuros(regle.epargne)}</b></div>
           <p className="mt-2 border-t border-bordure pt-2 text-texte-2">
             {matelasMois === undefined ? 'Sans mois complet, on ne connaît pas encore ton matelas : tout va d’abord sur tes livrets.'
               : matelasMois < 3 ? `Ton matelas couvre ${matelasMois.toLocaleString('fr-FR')} mois de dépenses : d’abord le compléter jusqu’à 3 mois, tout sur tes livrets.`
@@ -106,8 +123,8 @@ function Calculateur({ revenuMoyen, matelasMois, onFermer }: { revenuMoyen?: num
           <input value={invest} onChange={(e) => setInvest(e.target.value)} inputMode="decimal" className={`${champ} mt-1`} />
         </label>
       </div>
-      <Bouton className="mt-3" onClick={async () => { await modifier({ objectifEpargne: centimes(epargne) || undefined, objectifInvest: centimes(invest) || undefined }); onFermer() }}>Enregistrer</Bouton>
-      <p className="mt-2 text-xs text-texte-3">Règle 50/30/20 (Elizabeth Warren) : un repère simple, pas une obligation. Ton budget réel se règle avec les plafonds.</p>
+      <Bouton className="mt-3" disabled={!p} onClick={async () => { await modifier({ objectifEpargne: centimes(epargne) || undefined, objectifInvest: centimes(invest) || undefined, ...(p ? { parts: nomParts(p) === nomParts(PARTS_DEFAUT) ? undefined : p } : {}) }); onFermer() }}>Enregistrer</Bouton>
+      <p className="mt-2 text-xs text-texte-3">Règle 50/30/20 (Elizabeth Warren) : un repère simple, pas une obligation ; adapte les % à ta vie (loyer élevé, études…). Ton budget réel se règle avec les plafonds.</p>
     </Feuille>
   )
 }

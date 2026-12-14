@@ -282,6 +282,8 @@ describe('épargne et objectifs (3/12/2026)', () => {
     expect(regle503020(150000, 1)).toEqual({ besoins: 75000, loisirs: 45000, epargne: 30000, precaution: 30000, investissement: 0 })
     expect(regle503020(150000, 4)).toMatchObject({ precaution: 15000, investissement: 15000 })
     expect(regle503020(150000, 7)).toMatchObject({ precaution: 0, investissement: 30000 })
+    // Tes propres % (14/12/2026) : 60/15/25
+    expect(regle503020(150000, 7, [60, 15, 25])).toMatchObject({ besoins: 90000, loisirs: 22500, epargne: 37500, investissement: 37500 })
   })
 })
 

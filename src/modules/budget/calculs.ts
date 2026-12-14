@@ -460,13 +460,13 @@ export function verseEpargneDuMois(d: Pick<Donnees, 'comptes' | 'mouvements'>, m
 }
 
 /**
- * Règle 50/30/20 (E. Warren) appliquée à un revenu mensuel : besoins, loisirs, épargne (arrondis à l'euro).
+ * Règle 50/30/20 (E. Warren), ou tes propres % (`parts`), appliquée à un revenu mensuel : besoins, loisirs, épargne (arrondis à l'euro).
  * L'épargne va d'abord au matelas de sécurité tant qu'il couvre moins de 3 mois de dépenses, moitié-moitié entre 3 et
  * 6 mois, puis tout en investissement (repère courant : 3 à 6 mois de dépenses de côté avant d'investir).
  */
-export function regle503020(revenu: number, matelasMois?: number) {
+export function regle503020(revenu: number, matelasMois?: number, parts: [number, number, number] = [50, 30, 20]) {
   const euro = (c: number) => Math.round(c / 100) * 100
-  const epargne = euro(revenu * 0.2)
+  const epargne = euro((revenu * parts[2]) / 100)
   const versPrecaution = matelasMois === undefined || matelasMois < 3 ? epargne : matelasMois < 6 ? euro(epargne / 2) : 0
-  return { besoins: euro(revenu * 0.5), loisirs: euro(revenu * 0.3), epargne, precaution: versPrecaution, investissement: epargne - versPrecaution }
+  return { besoins: euro((revenu * parts[0]) / 100), loisirs: euro((revenu * parts[1]) / 100), epargne, precaution: versPrecaution, investissement: epargne - versPrecaution }
 }

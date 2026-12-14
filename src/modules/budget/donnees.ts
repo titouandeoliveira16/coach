@@ -87,7 +87,13 @@ export interface ReglagesBudget {
   /** Objectifs mensuels (centimes, 3/12/2026) : versé sur les livrets, investi sur les placements */
   objectifEpargne?: number
   objectifInvest?: number
+  /** Règle du calculateur en % (besoins, loisirs, mis de côté ; total 100), 14/12/2026. Par défaut 50/30/20 */
+  parts?: Parts
 }
+/** Besoins, loisirs, mis de côté, en % */
+export type Parts = [number, number, number]
+export const PARTS_DEFAUT: Parts = [50, 30, 20]
+export const nomParts = (p: Parts = PARTS_DEFAUT) => p.join('/')
 export const useReglagesBudget = () => useReglage<ReglagesBudget>('budget', { rappelActif: false, rappelHeure: '21:00' })
 
 // ---------- Démarrage ----------

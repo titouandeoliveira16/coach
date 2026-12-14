@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatEuros } from '../../core/format'
 import { bilanMois, decalerMois, nomMois, repartition503020, type Donnees } from './calculs'
+import { nomParts, PARTS_DEFAUT, useReglagesBudget } from './donnees'
 
 /**
  * Bilan d'un mois en 3 lignes (revenus, dépenses, mis de côté) ; le détail (50/30/20, écarts avec le mois précédent,
@@ -16,6 +17,8 @@ export function Bilan({ d, mois, rituel = false }: { d: Donnees; mois: string; r
     <div className="flex justify-between py-0.5"><span className="text-texte-2">{libelle}</span><span className="font-semibold tabular-nums">{formatEuros(valeur, opts)}</span></div>
   )
   const rep = repartition503020(d, mois)
+  const [reglages] = useReglagesBudget()
+  const p = reglages.parts ?? PARTS_DEFAUT
   const pct = (v: number) => `${Math.round((v / rep.revenus) * 100)} %`
   const evolution = b.patrimoineDebut !== undefined ? b.patrimoineFin - b.patrimoineDebut : undefined
 
@@ -31,10 +34,10 @@ export function Bilan({ d, mois, rituel = false }: { d: Donnees; mois: string; r
 
       {detail && rep.revenus > 0 && (
         <div>
-          <p className="mb-1 text-[13px] font-semibold text-texte-2">Règle 50/30/20 (part des revenus)</p>
-          <p className="flex justify-between"><span className="text-texte-2">Besoins <span className="text-texte-3">(repère 50 %)</span></span><span className="font-semibold">{pct(rep.besoins)}</span></p>
-          <p className="flex justify-between"><span className="text-texte-2">Loisirs <span className="text-texte-3">(repère 30 %)</span></span><span className="font-semibold">{pct(rep.loisirs)}</span></p>
-          <p className="flex justify-between"><span className="text-texte-2">Mis de côté <span className="text-texte-3">(repère 20 %)</span></span><span className="font-semibold">{pct(rep.epargne)}</span></p>
+          <p className="mb-1 text-[13px] font-semibold text-texte-2">Règle {nomParts(p)} (part des revenus)</p>
+          <p className="flex justify-between"><span className="text-texte-2">Besoins <span className="text-texte-3">(repère {p[0]} %)</span></span><span className="font-semibold">{pct(rep.besoins)}</span></p>
+          <p className="flex justify-between"><span className="text-texte-2">Loisirs <span className="text-texte-3">(repère {p[1]} %)</span></span><span className="font-semibold">{pct(rep.loisirs)}</span></p>
+          <p className="flex justify-between"><span className="text-texte-2">Mis de côté <span className="text-texte-3">(repère {p[2]} %)</span></span><span className="font-semibold">{pct(rep.epargne)}</span></p>
           {rep.autres > 0 && <p className="flex justify-between"><span className="text-texte-2">À catégoriser</span><span className="font-semibold">{pct(rep.autres)}</span></p>}
         </div>
       )}
