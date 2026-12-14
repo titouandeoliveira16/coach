@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { formatEuros } from '../../core/format'
 import {
-  bilanMois, categoriesParUsage, couleurJauge, decalerMois, depensesParCategorie, dernierJour, patrimoineAu, plafondDe, repartition503020,
+  bilanMois, categoriesParUsage, dejaSaisi, interetsNetsAn, partJoint, valeurPropre, couleurJauge, decalerMois, depensesParCategorie, dernierJour, patrimoineAu, plafondDe, repartition503020,
   moisComplets, moisDePrecaution, moyennesMensuelles, regle503020, resteAVivre, resumeMois, seuilFranchi, soldeAu, verseAu, verseEpargneDuMois, type Donnees,
 } from './calculs'
-import type { Categorie, Compte, Mouvement } from './types'
+import type { Abonnement, Categorie, Compte, Mouvement } from './types'
 
 const compte = (id: string, type: Compte['type'], soldeInitial: number, dateDepart = '2026-10-01'): Compte =>
   ({ id, nom: id, type, soldeInitial, dateDepart, ordre: 0 })
@@ -282,5 +282,38 @@ describe('épargne et objectifs (3/12/2026)', () => {
     expect(regle503020(150000, 1)).toEqual({ besoins: 75000, loisirs: 45000, epargne: 30000, precaution: 30000, investissement: 0 })
     expect(regle503020(150000, 4)).toMatchObject({ precaution: 15000, investissement: 15000 })
     expect(regle503020(150000, 7)).toMatchObject({ precaution: 0, investissement: 30000 })
+  })
+})
+
+describe('compte joint (14/12/2026)', () => {
+  // Exemple fictif : 1 000 € au départ, toi 200 €/mois, l'autre 100 €/mois → ta part 2/3
+  const joint: Compte = { ...compte('joint', 'joint', 100000), joint: { avec: 'X', toi: 20000, autre: 10000, taux: 2.5 } }
+  const virement = mvt({ type: 'virement', montant: 20000, date: '2026-10-05', compteId: 'courant', versCompteId: 'joint' })
+
+  it('ta part suit les versements de chacun, moitié-moitié sans montants', () => {
+    expect(partJoint(joint)).toBeCloseTo(2 / 3)
+    expect(partJoint({ ...joint, joint: { avec: 'X', toi: 0, autre: 0 } })).toBe(0.5)
+  })
+
+  it('compte ta part du solde et tes versements en entier ; un relevé recale', () => {
+    expect(valeurPropre(joint, [virement], [], '2026-10-10')).toBe(Math.round(100000 * 2 / 3) + 20000)
+    expect(soldeAu(joint, [virement], [], '2026-10-10')).toBe(120000)
+    const releve = { id: 'joint|2026-11-05', compteId: 'joint', date: '2026-11-05', valeur: 150000 }
+    expect(valeurPropre(joint, [virement], [releve], '2026-11-10')).toBe(100000)
+  })
+
+  it('seule ta part compte dans le patrimoine', () => {
+    expect(patrimoineAu([joint], [], [], '2026-10-10')).toBe(Math.round(100000 * 2 / 3))
+  })
+
+  it('intérêts nets après la flat tax de 31,4 %', () => {
+    // 10 000 € à 2,5 % brut : 250 € bruts, 171,50 € nets
+    expect(interetsNetsAn(1000000, 2.5)).toBe(17150)
+  })
+
+  it('le virement du mois est reconnu, même saisi à la main', () => {
+    const a: Abonnement = { id: 'ab', nom: 'Joint (ta part)', montant: 20000, categorieId: '', compteId: 'courant', versCompteId: 'joint', jour: 5, actif: true, depuis: '2026-10-01' }
+    expect(dejaSaisi(a, '2026-10', { mouvements: [virement], categories: [] })).toBe(true)
+    expect(dejaSaisi(a, '2026-11', { mouvements: [virement], categories: [] })).toBe(false)
   })
 })

@@ -62,9 +62,36 @@ export function verseAu(compte: Compte, mouvements: Mouvement[], jour: string): 
 export const dernierReleve = (compteId: string, releves: Releve[]) =>
   releves.filter((r) => r.compteId === compteId).sort((a, b) => b.date.localeCompare(a.date))[0]
 
-/** Patrimoine total à la fin d'un jour (comptes déjà ouverts ce jour-là). */
+/** Compte joint : ta part (0 à 1), au prorata de ce que chacun verse par mois (moitié-moitié sans montants). */
+export function partJoint(c: Compte): number {
+  const j = c.joint
+  if (!j || j.toi + j.autre <= 0) return 0.5
+  return j.toi / (j.toi + j.autre)
+}
+
+/**
+ * Ce qui t'appartient sur un compte. Compte joint : ta part du dernier relevé (ou du solde de départ), plus tes
+ * versements depuis (ils sont à toi en entier). Autre compte : son solde.
+ */
+export function valeurPropre(c: Compte, mouvements: Mouvement[], releves: Releve[], jour: string): number {
+  if (c.type !== 'joint') return soldeAu(c, mouvements, releves, jour)
+  const releve = releves
+    .filter((r) => r.compteId === c.id && r.date <= jour && r.date >= c.dateDepart)
+    .reduce<Releve | undefined>((d, r) => (!d || r.date > d.date ? r : d), undefined)
+  const base = releve ? releve.valeur : c.soldeInitial
+  const apres = (m: Mouvement) => (releve ? m.date > releve.date : m.date >= c.dateDepart) && m.date <= jour
+  return Math.round(base * partJoint(c)) + mouvements.reduce((s, m) => s + (apres(m) ? effet(m, c.id) : 0), 0)
+}
+
+/** Flat tax sur les intérêts d'un compte rémunéré en 2026 : 12,8 % d'impôt + 18,6 % de prélèvements sociaux. */
+export const FLAT_TAX = 0.314
+
+/** Intérêts nets estimés sur un an pour un solde et un taux brut annuel (%), après la flat tax (centimes). */
+export const interetsNetsAn = (solde: number, tauxBrut: number) => Math.round(solde * (tauxBrut / 100) * (1 - FLAT_TAX))
+
+/** Patrimoine total à la fin d'un jour (comptes déjà ouverts ce jour-là ; d'un compte joint, seulement ta part). */
 export const patrimoineAu = (comptes: Compte[], mouvements: Mouvement[], releves: Releve[], jour: string) =>
-  comptes.filter((c) => c.dateDepart <= jour).reduce((s, c) => s + soldeAu(c, mouvements, releves, jour), 0)
+  comptes.filter((c) => c.dateDepart <= jour).reduce((s, c) => s + valeurPropre(c, mouvements, releves, jour), 0)
 
 /** Premier jour suivi (départ du plus ancien compte). */
 export const debutSuivi = (comptes: Compte[]) =>
@@ -170,6 +197,9 @@ export function dejaSaisi(a: Abonnement, mois: string, d: Pick<Donnees, 'mouveme
   // sous-catégorie : Apple à 9,99 € passait pour le téléphone à 10 €), et un paiement à 10 jours de l'échéance, même le mois d'après (un abonnement du 30 payé le 2)
   const ech = echeance(a, mois)
   const proche = (date: string) => Math.abs(Date.parse(date) - Date.parse(ech)) <= 10 * 86_400_000
+  // Virement régulier (part du compte joint) : un virement vers ce compte, à 10 jours de l'échéance, même montant à 10 % près
+  if (a.versCompteId) return d.mouvements.some((m) => m.type === 'virement' && m.versCompteId === a.versCompteId
+    && (m.abonnementId === a.id ? moisDe(m.date) === mois || proche(m.date) : !m.abonnementId && proche(m.date) && Math.abs(m.montant - a.montant) <= a.montant * 0.1))
   return d.mouvements.some((m) => (m.type === 'depense' || m.type === 'revenu')
     && (m.abonnementId === a.id ? moisDe(m.date) === mois || proche(m.date)
       : !m.abonnementId && proche(m.date) && (m.categorieId === a.categorieId || m.categorieId === racine(a.categorieId, d.categories)) && Math.abs(m.montant - a.montant) <= a.montant * 0.1))

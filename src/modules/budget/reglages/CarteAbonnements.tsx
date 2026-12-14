@@ -13,7 +13,8 @@ const champ = 'w-full rounded-lg border border-bordure bg-surface-2 px-3 py-2.5 
 /** Abonnements et revenus réguliers (salaire, bourse…) : comptés d'avance, confirmés à la main le jour où ils passent. */
 export function CarteAbonnements({ d }: { d: Donnees }) {
   const [ouvert, setOuvert] = useState<Abonnement>()
-  const liste = [...(d.abonnements ?? [])].sort((a, b) => a.jour - b.jour)
+  // Le virement vers un compte joint se règle depuis le compte (Patrimoine)
+  const liste = [...(d.abonnements ?? [])].filter((a) => !a.versCompteId).sort((a, b) => a.jour - b.jour)
   const nouveau = (): Abonnement => ({
     id: nouvelId(), nom: '', montant: 0, jour: Number(aujourdhui().slice(8)), actif: true, depuis: aujourdhui(),
     categorieId: d.categories.find((c) => c.genre === 'depense' && /abonnement/i.test(c.nom) && !c.parentId)?.id ?? '',

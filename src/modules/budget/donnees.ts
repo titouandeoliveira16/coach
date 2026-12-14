@@ -50,6 +50,12 @@ async function noterEtat(a: Abonnement, mois: string, etat: EtatAbonnement) {
 export async function confirmerAbonnement(a: Abonnement, mois: string, montant = a.montant) {
   const jour = aujourdhui()
   const date = echeance(a, mois) <= jour ? echeance(a, mois) : jour
+  if (a.versCompteId) {
+    // Virement régulier (ta part du compte joint) : de l'épargne, pas une dépense
+    await enregistrerMouvement({ id: nouvelId(), type: 'virement', montant, date, compteId: a.compteId, versCompteId: a.versCompteId, note: a.nom, abonnementId: a.id })
+    await noterEtat(a, mois, { statut: 'paye' })
+    return
+  }
   // Abonnement d'une catégorie de revenu = revenu régulier attendu (salaire, bourse…)
   const type = (await db.categories.get(a.categorieId))?.genre === 'revenu' ? 'revenu' : 'depense'
   await enregistrerMouvement({ id: nouvelId(), type, montant, date, compteId: a.compteId, categorieId: a.categorieId, note: a.nom, abonnementId: a.id })

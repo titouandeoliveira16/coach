@@ -1,6 +1,21 @@
 /** Données du module Budget. Tous les montants sont en centimes (entiers) : pas d'erreurs d'arrondi. */
 
-export type TypeCompte = 'courant' | 'epargne' | 'especes' | 'investissement'
+export type TypeCompte = 'courant' | 'epargne' | 'especes' | 'investissement' | 'joint'
+
+/**
+ * Compte joint (14/12/2026) : épargne à deux. Ta part suit ce que chacun verse par mois ; seule ta part compte dans ton
+ * patrimoine, et pas dans l'épargne de précaution. Le solde total se recale par un relevé chaque mois.
+ */
+export interface Joint {
+  /** Avec qui (prénom) */
+  avec: string
+  /** Ce que tu verses par mois (centimes) */
+  toi: number
+  /** Ce que l'autre verse par mois (centimes) */
+  autre: number
+  /** Taux brut annuel en % (ex. 2.5), avant la flat tax */
+  taux?: number
+}
 
 export interface Compte {
   id: string
@@ -14,6 +29,8 @@ export interface Compte {
   dateDepart: string
   archive?: boolean
   ordre: number
+  /** Compte joint : les deux versements et le taux */
+  joint?: Joint
 }
 
 export type TypeMouvement = 'depense' | 'revenu' | 'virement' | 'investissement'
@@ -48,8 +65,11 @@ export interface Abonnement {
   nom: string
   /** Centimes */
   montant: number
+  /** '' pour un virement régulier (versCompteId) */
   categorieId: string
   compteId: string
+  /** Virement régulier vers ce compte (ta part du compte joint) au lieu d'une dépense */
+  versCompteId?: string
   /** Jour du mois du prélèvement (1-31 ; ramené au dernier jour pour les mois courts) */
   jour: number
   actif: boolean

@@ -7,19 +7,20 @@ import { Carte } from '../../../core/ui/Carte'
 import { Repliable } from '../../../core/ui/Repliable'
 import { Feuille } from '../../../core/ui/Feuille'
 import { GraphiqueLignes } from '../../../core/ui/graphiques'
-import { ageReleve, dernierReleve, derniersMois, moisCourt, moisDe, patrimoineAu, patrimoineParMois, soldeAu, verseAu, type Donnees } from '../calculs'
+import { ageReleve, dernierReleve, derniersMois, interetsNetsAn, moisCourt, moisDe, partJoint, patrimoineAu, patrimoineParMois, soldeAu, valeurPropre, verseAu, type Donnees } from '../calculs'
 import { ChampSolde } from '../ChampSolde'
-import { enregistrerCompte, enregistrerReleve, nouvelId, supprimerReleve, useBudget } from '../donnees'
-import type { Compte, TypeCompte } from '../types'
+import { enregistrerAbonnement, enregistrerCompte, enregistrerReleve, nouvelId, supprimerAbonnement, supprimerReleve, useBudget } from '../donnees'
+import type { Abonnement, Compte, Joint, TypeCompte } from '../types'
 import { ETAT } from '../ui'
 import { CarteEpargne } from '../CarteObjectifs'
 
 const GROUPES: { types: TypeCompte[]; titre: string }[] = [
   { types: ['courant', 'especes'], titre: 'Au quotidien' },
   { types: ['epargne'], titre: 'Épargne disponible' },
+  { types: ['joint'], titre: 'Comptes joints' },
   { types: ['investissement'], titre: 'Investissements' },
 ]
-const NOMS_TYPES: Record<TypeCompte, string> = { courant: 'Courant', epargne: 'Épargne disponible', especes: 'Espèces', investissement: 'Investissement' }
+const NOMS_TYPES: Record<TypeCompte, string> = { courant: 'Courant', epargne: 'Épargne disponible', especes: 'Espèces', investissement: 'Investissement', joint: 'Compte joint' }
 const champ = 'w-full rounded-lg border border-bordure bg-surface-2 px-3 py-2.5 outline-none focus:border-accent'
 const centimes = (t: string) => Math.round((lireNombre(t) ?? 0) * 100)
 const texteEuros = (c: number) => String(c / 100).replace('.', ',')
@@ -40,7 +41,7 @@ export function Patrimoine() {
   return (
     <div className="space-y-3 pt-2">
       <Carte>
-        <p className="text-sm text-texte-2">Patrimoine total<Aide titre="Patrimoine" texte="Somme de tous tes comptes : solde calculé pour le courant, les livrets et les espèces ; dernière valeur connue (relevé + versements depuis) pour les investissements." /></p>
+        <p className="text-sm text-texte-2">Patrimoine total<Aide titre="Patrimoine" texte="Somme de tous tes comptes : solde calculé pour le courant, les livrets et les espèces ; dernière valeur connue (relevé + versements depuis) pour les investissements ; seulement ta part d'un compte joint." /></p>
         <p className="text-5xl font-bold tabular-nums">{formatEuros(total)}</p>
         {premier >= 0 && mois.length - premier >= 2 && (
           <div className="mt-3">
@@ -71,7 +72,7 @@ export function Patrimoine() {
         </Repliable>
       )}
 
-      {ouvert === 'nouveau' && <NouveauCompte ordre={d.comptes.length} onFermer={() => setOuvert(undefined)} />}
+      {ouvert === 'nouveau' && <NouveauCompte ordre={d.comptes.length} d={d} onFermer={() => setOuvert(undefined)} />}
       {ouvert && ouvert !== 'nouveau' && <FicheCompte c={d.comptes.find((x) => x.id === ouvert.id) ?? ouvert} d={d} onFermer={() => setOuvert(undefined)} />}
     </div>
   )
@@ -80,17 +81,19 @@ export function Patrimoine() {
 function LigneCompte({ c, d, jour, onToucher }: { c: Compte; d: Donnees; jour: string; onToucher: () => void }) {
   const valeur = soldeAu(c, d.mouvements, d.releves, jour)
   const invest = c.type === 'investissement'
+  const joint = c.type === 'joint'
   const plusValue = invest ? valeur - verseAu(c, d.mouvements, jour) : 0
-  const suivi = invest
+  const suivi = invest || joint
   const age = suivi ? ageReleve(c.id, d.releves, jour) : undefined
   return (
     <button type="button" onClick={onToucher} className="flex w-full items-center justify-between gap-3 py-2 text-left active:opacity-60">
       <span className="min-w-0">
-        <span className="block font-medium">{c.nom}</span>
+        <span className="block font-medium">{c.nom}{joint && c.joint?.avec ? <span className="font-normal text-texte-3"> · avec {c.joint.avec}</span> : null}</span>
         {suivi && <span className="block text-xs text-texte-3">{age === undefined ? 'Pas encore de relevé' : age === 0 ? "Relevé aujourd'hui" : `Relevé il y a ${age} j`}</span>}
       </span>
       <span className="shrink-0 text-right">
         <span className="block font-semibold tabular-nums">{formatEuros(valeur)}</span>
+        {joint && <span className="block text-xs tabular-nums text-texte-2">ta part {formatEuros(valeurPropre(c, d.mouvements, d.releves, jour))}</span>}
         {invest && plusValue !== 0 && <span className="block text-xs tabular-nums" style={{ color: plusValue > 0 ? ETAT.vert : ETAT.rouge }}>{formatEuros(plusValue, { signe: true })}</span>}
       </span>
     </button>
@@ -107,10 +110,12 @@ function SupprimerReleve({ id }: { id: string }) {
   )
 }
 
-function NouveauCompte({ ordre, onFermer }: { ordre: number; onFermer: () => void }) {
+function NouveauCompte({ ordre, d, onFermer }: { ordre: number; d: Donnees; onFermer: () => void }) {
   const [nom, setNom] = useState('')
   const [type, setType] = useState<TypeCompte>('epargne')
   const [solde, setSolde] = useState('')
+  const [joint, setJoint] = useState<ChampsJoint>({ avec: '', toi: '', autre: '', taux: '', jour: '' })
+  const estJoint = type === 'joint'
   return (
     <Feuille titre="Nouveau compte" onFermer={onFermer}>
       <div className="space-y-2">
@@ -118,9 +123,12 @@ function NouveauCompte({ ordre, onFermer }: { ordre: number; onFermer: () => voi
         <select value={type} onChange={(e) => setType(e.target.value as TypeCompte)} aria-label="Type de compte" className={champ}>
           {(Object.keys(NOMS_TYPES) as TypeCompte[]).map((t) => <option key={t} value={t}>{NOMS_TYPES[t]}</option>)}
         </select>
-        <ChampSolde valeur={solde} onChanger={setSolde} placeholder="Solde ce matin, avant tes dépenses du jour (€)" />
-        <Bouton disabled={!nom.trim()} onClick={async () => {
-          await enregistrerCompte({ id: nouvelId(), nom: nom.trim(), type, soldeInitial: centimes(solde), dateDepart: aujourdhui(), ordre })
+        <ChampSolde valeur={solde} onChanger={setSolde} placeholder={estJoint ? 'Solde total du compte aujourd’hui (€)' : 'Solde ce matin, avant tes dépenses du jour (€)'} />
+        {estJoint && <ChampsCompteJoint v={joint} onChanger={setJoint} />}
+        <Bouton disabled={!nom.trim() || (estJoint && !joint.avec.trim())} onClick={async () => {
+          const id = nouvelId()
+          await enregistrerCompte({ id, nom: nom.trim(), type, soldeInitial: centimes(solde), dateDepart: aujourdhui(), ordre, ...(estJoint ? { joint: versJoint(joint) } : {}) })
+          if (estJoint) await majVirementJoint(id, nom.trim(), joint, d)
           onFermer()
         }}>Ajouter</Bouton>
       </div>
@@ -131,7 +139,10 @@ function NouveauCompte({ ordre, onFermer }: { ordre: number; onFermer: () => voi
 function FicheCompte({ c, d, onFermer }: { c: Compte; d: Donnees; onFermer: () => void }) {
   const jour = aujourdhui()
   const invest = c.type === 'investissement'
-  const avecReleves = invest || c.type === 'epargne'
+  const joint = c.type === 'joint'
+  const avecReleves = invest || joint || c.type === 'epargne'
+  const virement = d.abonnements?.find((a) => a.versCompteId === c.id)
+  const [champsJoint, setChampsJoint] = useState<ChampsJoint>(depuisJoint(c.joint, virement))
   const [nom, setNom] = useState(c.nom)
   const [releveDate, setReleveDate] = useState(jour)
   const [releveValeur, setReleveValeur] = useState('')
@@ -153,10 +164,12 @@ function FicheCompte({ c, d, onFermer }: { c: Compte; d: Donnees; onFermer: () =
         </p>
       )}
 
+      {joint && <ResumeJoint c={c} d={d} valeur={valeur} jour={jour} />}
+
       {avecReleves && (
         <div className="mt-4">
           <p className="text-[13px] font-semibold text-texte-2">Nouveau relevé</p>
-          <p className="text-xs text-texte-3">{invest ? 'Regarde la valeur sur ton appli bancaire et note-la ici.' : 'Pas besoin chaque mois : tes virements suffisent. Utile une fois par an, quand les intérêts arrivent.'}</p>
+          <p className="text-xs text-texte-3">{invest ? 'Regarde la valeur sur ton appli bancaire et note-la ici.' : joint ? 'Chaque mois, note le solde total du compte (vos versements à tous les deux et les intérêts) : ta part se recale.' : 'Pas besoin chaque mois : tes virements suffisent. Utile une fois par an, quand les intérêts arrivent.'}</p>
           <div className="mt-1 flex gap-2">
             <input type="date" aria-label="Date du relevé" value={releveDate} max={jour} min={c.dateDepart} onChange={(e) => e.target.value && setReleveDate(e.target.value)} className={`${champ} w-auto`} />
             <input value={releveValeur} onChange={(e) => setReleveValeur(e.target.value)} aria-label="Valeur du relevé en euros" inputMode="decimal" placeholder="Valeur (€)" className={champ} />
@@ -191,6 +204,15 @@ function FicheCompte({ c, d, onFermer }: { c: Compte; d: Donnees; onFermer: () =
           <label className="block text-sm text-texte-2">Solde au départ ({formatDate(c.dateDepart)}), en €
             <input value={soldeInitial} inputMode="decimal" onChange={(e) => setSoldeInitial(e.target.value)} onBlur={() => modifier({ soldeInitial: centimes(soldeInitial) })} className={champ} />
           </label>
+          {joint && (
+            <>
+              <ChampsCompteJoint v={champsJoint} onChanger={setChampsJoint} />
+              <Bouton variante="secondaire" disabled={!champsJoint.avec.trim()} onClick={async () => {
+                await modifier({ joint: versJoint(champsJoint) })
+                await majVirementJoint(c.id, c.nom, champsJoint, d)
+              }}>Enregistrer les versements et le taux</Bouton>
+            </>
+          )}
           {invest && (
             <label className="block text-sm text-texte-2">Dont argent versé de ta poche, en €
               <input value={verseInitial} inputMode="decimal" onChange={(e) => setVerseInitial(e.target.value)} onBlur={() => modifier({ verseInitial: centimes(verseInitial) })} className={champ} />
@@ -203,5 +225,79 @@ function FicheCompte({ c, d, onFermer }: { c: Compte; d: Donnees; onFermer: () =
         </div>
       )}
     </Feuille>
+  )
+}
+
+// ---------- Compte joint (14/12/2026) ----------
+
+interface ChampsJoint { avec: string; toi: string; autre: string; taux: string; jour: string }
+const versJoint = (v: ChampsJoint): Joint => {
+  const taux = lireNombre(v.taux)
+  return { avec: v.avec.trim(), toi: centimes(v.toi), autre: centimes(v.autre), ...(taux !== undefined && taux > 0 ? { taux } : {}) }
+}
+const depuisJoint = (j: Joint | undefined, a: Abonnement | undefined): ChampsJoint => ({
+  avec: j?.avec ?? '', toi: j?.toi ? texteEuros(j.toi) : '', autre: j?.autre ? texteEuros(j.autre) : '',
+  taux: j?.taux ? String(j.taux).replace('.', ',') : '', jour: a ? String(a.jour) : '',
+})
+
+/** Ton versement du mois vers le compte joint : un virement régulier, confirmé d'un geste le jour venu (comme un abonnement). */
+async function majVirementJoint(compteId: string, nom: string, v: ChampsJoint, d: Donnees) {
+  const existant = d.abonnements?.find((a) => a.versCompteId === compteId)
+  const montant = centimes(v.toi)
+  const jour = Math.round(lireNombre(v.jour) ?? 0)
+  if (!montant || jour < 1 || jour > 31) {
+    if (existant) await supprimerAbonnement(existant.id)
+    return
+  }
+  const courant = d.comptes.find((c) => c.type === 'courant' && !c.archive)
+  if (!courant) return
+  await enregistrerAbonnement({
+    id: existant?.id ?? nouvelId(), nom: `${nom} (ta part)`, montant, jour, actif: true, depuis: existant?.depuis ?? aujourdhui(),
+    categorieId: '', compteId: existant?.compteId ?? courant.id, versCompteId: compteId,
+  })
+}
+
+function ChampsCompteJoint({ v, onChanger }: { v: ChampsJoint; onChanger: (v: ChampsJoint) => void }) {
+  const ch = (k: keyof ChampsJoint) => (e: { target: { value: string } }) => onChanger({ ...v, [k]: e.target.value })
+  return (
+    <div className="space-y-2">
+      <label className="block text-sm text-texte-2">Avec qui ?
+        <input value={v.avec} onChange={ch('avec')} placeholder="Prénom" className={champ} />
+      </label>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block text-sm text-texte-2">Toi, par mois (€)
+          <input value={v.toi} onChange={ch('toi')} inputMode="decimal" placeholder="150" className={champ} />
+        </label>
+        <label className="block text-sm text-texte-2">{v.avec.trim() || 'L’autre'}, par mois (€)
+          <input value={v.autre} onChange={ch('autre')} inputMode="decimal" placeholder="150" className={champ} />
+        </label>
+        <label className="block text-sm text-texte-2">Jour de ton virement
+          <input value={v.jour} onChange={ch('jour')} inputMode="numeric" placeholder="5" className={champ} />
+        </label>
+        <label className="block text-sm text-texte-2">Taux brut (%/an)
+          <input value={v.taux} onChange={ch('taux')} inputMode="decimal" placeholder="2,5" className={champ} />
+        </label>
+      </div>
+      <p className="text-xs text-texte-3">Ta part suit ce que chacun verse. Ton virement du mois t’est demandé le jour venu, comme un abonnement ; il compte comme de l’épargne. Ce compte ne compte pas dans ton épargne de précaution.</p>
+    </div>
+  )
+}
+
+function ResumeJoint({ c, d, valeur, jour }: { c: Compte; d: Donnees; valeur: number; jour: string }) {
+  const j = c.joint
+  const part = partJoint(c)
+  const tienne = valeurPropre(c, d.mouvements, d.releves, jour)
+  const interets = j?.taux ? interetsNetsAn(valeur, j.taux) : undefined
+  return (
+    <div className="mt-1 space-y-1 text-sm">
+      <p className="text-texte-2">Ta part : <b className="text-texte tabular-nums">{formatEuros(tienne)}</b> ({Math.round(part * 100)} %){j?.avec ? ` · avec ${j.avec}` : ''}</p>
+      {j && (j.toi > 0 || j.autre > 0) && <p className="text-texte-2">Chaque mois : toi {formatEuros(j.toi)} · {j.avec || 'l’autre'} {formatEuros(j.autre)}</p>}
+      {interets !== undefined && (
+        <p className="text-texte-2">
+          Intérêts ≈ {formatEuros(interets)} nets par an
+          <Aide titre="Intérêts estimés" texte={`Sur le solde total actuel, au taux brut de ${String(j!.taux).replace('.', ',')} % par an, moins la flat tax de 31,4 % (12,8 % d’impôt + 18,6 % de prélèvements sociaux depuis 2026) : environ ${(j!.taux! * (1 - 0.314)).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} % net. Le taux suit celui de la BCE et peut changer : mets-le à jour dans « Modifier le compte ». Le relevé du mois remet le solde pile.`} />
+        </p>
+      )}
+    </div>
   )
 }

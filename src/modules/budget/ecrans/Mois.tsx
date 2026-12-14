@@ -50,9 +50,9 @@ export function Mois() {
   const bilanAMontrer = enCours && reglages.bilanVu !== precedent && !!debut && debut < premierJour(actuel)
   const controle = enCours && reglages.rappelControle !== false && controleAFaire(reglages.dernierControle, jour)
   const aVerifier = enCours ? nbAVerifier(d) : 0
-  // À partir du 5 : placements sans relevé ce mois-ci (les livrets se suivent tout seuls avec les virements)
+  // À partir du 5 : placements et comptes joints sans relevé ce mois-ci (les livrets se suivent tout seuls avec les virements)
   const aReleverCeMois = enCours && Number(jour.slice(8)) >= 5
-    ? d.comptes.filter((c) => !c.archive && c.type === 'investissement' && c.dateDepart < premierJour(actuel)
+    ? d.comptes.filter((c) => !c.archive && (c.type === 'investissement' || c.type === 'joint') && c.dateDepart < premierJour(actuel)
       && !d.releves.some((r) => r.compteId === c.id && r.date >= premierJour(actuel)))
     : []
   // Remboursements d'avant la 14.7 (ou importés) sans catégorie : comptés comme revenus tant qu'ils ne sont pas rattachés
