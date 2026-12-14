@@ -3,6 +3,8 @@ import { enregistrer, supprimer } from '../../core/stockage'
 import type { Categorie } from './types'
 
 /** Couleurs proposées pour les catégories (lisibles sur fond sombre). */
+/** Gris de « À catégoriser » : à part des couleurs des vraies catégories (audit du 14/12/2026). */
+export const COULEUR_A_CLASSER = '#8e8e93'
 export const COULEURS = ['#60a5fa', '#4ade80', '#fb923c', '#facc15', '#e879f9', '#f87171', '#818cf8', '#f472b6', '#2dd4bf', '#a3e635', '#94a3b8', '#38bdf8', '#fbbf24']
 
 interface Modele {
@@ -69,7 +71,7 @@ export async function installerCategories() {
   }
   for (const [genre, liste] of [['depense', DEPENSES], ['revenu', REVENUS]] as const) {
     for (const [i, m] of liste.entries()) {
-      const couleur = genre === 'revenu' ? '#4ade80' : COULEURS[i % COULEURS.length]
+      const couleur = genre === 'revenu' ? '#4ade80' : m.id === 'divers' ? COULEUR_A_CLASSER : COULEURS[i % COULEURS.length]
       await ecrire({ id: m.id, nom: m.nom, emoji: m.emoji, couleur, genre, ordre: i, ...(m.nature ? { nature: m.nature } : {}) })
       for (const [j, [id, nom, nature]] of (m.sous ?? []).entries())
         await ecrire({ id: `${m.id}-${id}`, nom, emoji: m.emoji, couleur, genre, parentId: m.id, ordre: j, ...(nature ? { nature } : {}) })

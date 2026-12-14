@@ -33,7 +33,7 @@ export function decrireMouvement(m: Mouvement, categories: Categorie[], comptes:
     case 'virement':
       return { icone: ICONES_MOUVEMENT.virement, titre: `${nomCompte(m.compteId)} → ${nomCompte(m.versCompteId)}`, montant: formatEuros(m.montant), couleur: 'var(--color-texte-3)' }
     case 'investissement':
-      return { icone: ICONES_MOUVEMENT.investissement, titre: `Investi · ${nomCompte(m.versCompteId)}`, montant: formatEuros(m.montant), couleur: '#60a5fa' }
+      return { icone: ICONES_MOUVEMENT.investissement, titre: `Investi · ${nomCompte(m.versCompteId)}`, montant: formatEuros(m.montant), couleur: 'var(--color-investi)' }
   }
 }
 

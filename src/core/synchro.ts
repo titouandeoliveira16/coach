@@ -64,10 +64,15 @@ interface Curseurs {
   /** Version de la base locale à la dernière réception : une nouvelle version (nouvelle table) relit tout */
   schema?: number
 }
-const cleCurseurs = (userId: string) => `coach-synchro-${userId}`
+// Curseurs propres à l'appli Budget (audit du 14/12/2026) : elle ne reçoit que ses tables ; sur un ordinateur où les
+// deux applis partagent la même base, Cycle garde ainsi son propre curseur et ne saute aucune ligne
+const cleCurseurs = (userId: string) => `coach-synchro-${userId}${APPLI_BUDGET ? '-budget' : ''}`
+/** Tables reçues par l'appli Budget : pas les données vélo (audit du 14/12/2026). */
+const TABLES_BUDGET = ['reglages', 'comptes', 'mouvements', 'categories', 'plafonds', 'releves']
 function lireCurseurs(userId: string): Curseurs {
   try {
-    return JSON.parse(localStorage.getItem(cleCurseurs(userId)) ?? '{}')
+    // Budget installé avant la 16.30 : il reprend l'ancien curseur (sinon il croirait à une première synchro et renverrait tout)
+    return JSON.parse(localStorage.getItem(cleCurseurs(userId)) ?? (APPLI_BUDGET ? localStorage.getItem(`coach-synchro-${userId}`) : null) ?? '{}')
   } catch {
     return {}
   }
@@ -99,7 +104,7 @@ const cleDe = (table: ReturnType<typeof tableParNom>, ligne: object) =>
 /** Récupère les lignes arrivées sur le serveur depuis le dernier passage. */
 let colonneSeq = true
 
-async function recevoir(userId: string, curseurs: Curseurs) {
+async function recevoir(userId: string, curseurs: Curseurs, recus = new Set<string>()) {
   const PAGE = 500
   // Nouvelle version de la base (ex. une table ajoutée) : on relit tout depuis le début, sinon les lignes de cette
   // table reçues par l'ancienne version (ignorées) ne reviendraient jamais. Sans risque : la plus récente gagne.
@@ -114,6 +119,7 @@ async function recevoir(userId: string, curseurs: Curseurs) {
     let requete = colonneSeq
       ? supabase.from('donnees').select('*').order('seq').limit(PAGE).gt('seq', curseurs.recuSeq ?? 0)
       : supabase.from('donnees').select('*').order('synchro_le').limit(PAGE)
+    if (APPLI_BUDGET) requete = requete.in('table_nom', TABLES_BUDGET)
     if (!colonneSeq && curseurs.recu) requete = requete.gt('synchro_le', curseurs.recu)
     const { data, error } = await requete
     // Serveur pas encore mis à jour (colonne seq absente) : ancien curseur
@@ -135,7 +141,10 @@ async function recevoir(userId: string, curseurs: Curseurs) {
         if (dateLocale && dateLocale >= l.modifie_le) continue
         if (suppression) await db.suppressions.delete(suppression.id)
         if (l.supprime) await table.delete(l.cle)
-        else await table.put({ ...l.valeur, _modifie: l.modifie_le, _recu: true })
+        else {
+          await table.put({ ...l.valeur, _modifie: l.modifie_le, _recu: true })
+          recus.add(`${l.table_nom}|${l.cle}`)
+        }
         // Une modification faite ensuite ici sera datée après celle reçue (téléphone en retard sur l'autre appareil)
         noterHorodatage(l.modifie_le)
       }
@@ -176,7 +185,7 @@ function ecrireRefus(userId: string, refus: string[]) {
 /** Lignes refusées au dernier envoi : retentées à chaque synchro, sans bloquer les autres. */
 let refusesDernierEnvoi = 0
 
-async function envoyer(userId: string, curseurs: Curseurs, tout: boolean) {
+async function envoyer(userId: string, curseurs: Curseurs, tout: boolean, recus = new Set<string>()) {
   const aEnvoyer: Omit<LigneServeur, 'synchro_le'>[] = []
   const depuis = curseurs.envoye ?? ''
   // Date de coupure prise AVANT de lire (audit du 14/11/2026) : une écriture faite pendant la lecture des tables sera
@@ -194,7 +203,10 @@ async function envoyer(userId: string, curseurs: Curseurs, tout: boolean) {
         ligne._modifie = coupure
         await table.put(ligne)
       }
-      if (!tout && !refusAvant.has(`${table.name}|${cleDe(table, ligne)}`) && (ligne._recu || ligne._modifie < depuis)) continue  // « < » : une écriture faite à la même milliseconde que la coupure repart (sans risque : l'envoi est idempotent)
+      const k = `${table.name}|${cleDe(table, ligne)}`
+      // Première synchro : ce qui vient d'arriver du serveur n'y repart pas (audit du 14/12/2026 : tout le compte était renvoyé)
+      if (tout && recus.has(k)) continue
+      if (!tout && !refusAvant.has(k) && (ligne._recu || ligne._modifie < depuis)) continue  // « < » : une écriture faite à la même milliseconde que la coupure repart (sans risque : l'envoi est idempotent)
       const { _modifie, _recu, ...valeur } = ligne
       aEnvoyer.push({ table_nom: table.name, cle: cleDe(table, ligne), valeur, supprime: false, modifie_le: _modifie })
     }
@@ -311,8 +323,9 @@ export async function synchroniser(): Promise<void> {
       const curseurs = lireCurseurs(userId)
       // Première synchro de ce compte sur cet appareil : on envoie tout ce qu'il contient
       const toutEnvoyer = !curseurs.recu && !curseurs.envoye
-      await recevoir(userId, curseurs)
-      await envoyer(userId, curseurs, toutEnvoyer)
+      const recus = new Set<string>()
+      await recevoir(userId, curseurs, recus)
+      await envoyer(userId, curseurs, toutEnvoyer, recus)
       if (refusesDernierEnvoi) majEtat({ statut: 'erreur', erreur: `${refusesDernierEnvoi} donnée${refusesDernierEnvoi > 1 ? 's' : ''} refusée${refusesDernierEnvoi > 1 ? 's' : ''} par le serveur (nouvel essai à la prochaine synchro)`, derniereSynchro: new Date().toISOString() })
       else majEtat({ statut: 'ok', derniereSynchro: new Date().toISOString() })
       premiereFaite()
@@ -425,6 +438,8 @@ export async function seDeconnecter() {
       ? 'Pas de réseau : des saisies ne sont pas encore envoyées. Reconnecte-toi à internet puis réessaie.'
       : 'Des saisies ne sont pas encore envoyées sur ton compte. Réessaie dans un moment (Synchroniser maintenant).')
   const userId = etat.session?.user.id
+  // Plus de rappels sur ce téléphone une fois déconnecté (audit du 14/12/2026)
+  await (await import('./notifications')).desactiverRappels().catch(() => {})
   await supabase.auth.signOut()
   if (userId) {
     localStorage.removeItem(cleCurseurs(userId))

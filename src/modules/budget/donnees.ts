@@ -1,29 +1,54 @@
 import type { Table } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { createContext, useContext } from 'react'
 import { aujourdhui, decalerJour } from '../../core/dates'
 import { db } from '../../core/db'
 import { useReglage } from '../../core/reglages'
 import { enregistrer, supprimer } from '../../core/stockage'
 import { decalerMois, depensesParCategorie, echeance, moisDe, partJoint, plafondDe, premierJour, racine, seuilFranchi, type Donnees } from './calculs'
-import { installerCategories, migrerCategoriesV4 } from './categoriesDepart'
+import { COULEUR_A_CLASSER, installerCategories, migrerCategoriesV4 } from './categoriesDepart'
 import type { Abonnement, Categorie, Compte, EtatAbonnement, Mouvement, Plafond, Releve, TypeCompte } from './types'
+
+const lireTout = async (): Promise<Donnees> => ({
+  comptes: (await db.comptes.toArray()).sort((a, b) => a.ordre - b.ordre),
+  mouvements: (await db.mouvements.orderBy('date').reverse().toArray()),
+  categories: (await db.categories.toArray()).sort((a, b) => a.ordre - b.ordre),
+  plafonds: await db.plafonds.toArray(),
+  releves: await db.releves.toArray(),
+  ...(await lireAbonnements()),
+})
+
+/**
+ * Données partagées par l'écran du Budget (audit du 14/12/2026) : ses onglets et la saisie les reprennent au lieu de
+ * relire toute la base chacun de leur côté. `null` : pas d'écran du Budget autour (Réglages), lecture directe.
+ */
+export const ContexteBudget = createContext<Donnees | undefined | null>(null)
 
 /** Toutes les données du module, tenues à jour (undefined pendant le chargement). */
 export function useBudget(): Donnees | undefined {
-  return useLiveQuery(async () => ({
-    comptes: (await db.comptes.toArray()).sort((a, b) => a.ordre - b.ordre),
-    mouvements: (await db.mouvements.orderBy('date').reverse().toArray()),
-    categories: (await db.categories.toArray()).sort((a, b) => a.ordre - b.ordre),
-    plafonds: await db.plafonds.toArray(),
-    releves: await db.releves.toArray(),
-    ...(await lireAbonnements()),
-  }))
+  const partage = useContext(ContexteBudget)
+  const lu = useLiveQuery(() => (partage !== null ? undefined : lireTout()), [partage !== null])
+  return partage !== null ? partage : lu
+}
+
+/** Lecture propre à l'écran du Budget, à poser dans `ContexteBudget`. */
+export function useBudgetRacine(): Donnees | undefined {
+  return useLiveQuery(lireTout)
 }
 
 // ---------- Abonnements (réglage synchronisé « abonnements ») ----------
 
 const CLE_ABONNEMENTS = 'abonnements'
 interface ReglageAbonnements { abonnements: Abonnement[]; etatsAbonnements: Record<string, EtatAbonnement> }
+/**
+ * Avant de modifier ce réglage (un seul bloc pour tous les abonnements), on reprend d'abord la dernière version du
+ * serveur, au plus 3 secondes (audit du 14/12/2026) : avec deux appareils, une copie ancienne effaçait sinon une
+ * confirmation faite sur l'autre. Hors ligne : on écrit tout de suite.
+ */
+async function rafraichir() {
+  const attente = new Promise((fin) => setTimeout(fin, 3000))
+  await Promise.race([import('../../core/synchro').then((m) => m.synchroniser()).catch(() => {}), attente])
+}
 async function lireAbonnements(): Promise<ReglageAbonnements> {
   const v = (await db.reglages.get(CLE_ABONNEMENTS))?.valeur as Partial<ReglageAbonnements> | undefined
   return { abonnements: v?.abonnements ?? [], etatsAbonnements: v?.etatsAbonnements ?? {} }
@@ -31,17 +56,20 @@ async function lireAbonnements(): Promise<ReglageAbonnements> {
 const ecrireAbonnements = (v: ReglageAbonnements) => enregistrer(db.reglages, { id: CLE_ABONNEMENTS, valeur: v })
 
 export async function enregistrerAbonnement(a: Abonnement) {
+  await rafraichir()
   const v = await lireAbonnements()
   await ecrireAbonnements({ ...v, abonnements: [...v.abonnements.filter((x) => x.id !== a.id), a] })
 }
 
 /** Supprimer (résiliation) : plus rien de prévu ; les mouvements déjà enregistrés restent. */
 export async function supprimerAbonnement(id: string) {
+  await rafraichir()
   const v = await lireAbonnements()
   await ecrireAbonnements({ ...v, abonnements: v.abonnements.filter((x) => x.id !== id) })
 }
 
 async function noterEtat(a: Abonnement, mois: string, etat: EtatAbonnement) {
+  await rafraichir()
   const v = await lireAbonnements()
   await ecrireAbonnements({ ...v, etatsAbonnements: { ...v.etatsAbonnements, [`${a.id}|${mois}`]: etat } })
 }
@@ -154,7 +182,7 @@ async function noterVersion(version: number, autres: Partial<ReglagesBudget> = {
 }
 
 /** Numéro des mises à jour uniques déjà faites (réglage « budget ») */
-const VERSION = 4
+const VERSION = 5
 
 /**
  * Mises à jour uniques, une fois les comptes créés (numéro gardé dans le réglage « budget »).
@@ -166,6 +194,11 @@ export async function mettreAJour() {
   if ((r?.version ?? 0) >= VERSION || !(await db.comptes.count())) return
   if ((r?.version ?? 0) < 2) await installerCategories()
   if ((r?.version ?? 0) < 4) await migrerCategoriesV4()
+  // « À catégoriser » en gris (audit du 14/12/2026) : son jaune se confondait avec celui des abonnements
+  if ((r?.version ?? 0) < 5) {
+    const divers = await db.categories.get('divers')
+    if (divers && divers.couleur === '#fbbf24') await enregistrer(db.categories, { ...divers, couleur: COULEUR_A_CLASSER })
+  }
   await noterVersion(VERSION)
 }
 
@@ -197,14 +230,14 @@ export async function enregistrerMouvement(m: Mouvement): Promise<string | undef
 }
 
 /**
- * Supprime un mouvement. Un mouvement importé d'un relevé est retenu (date, type, montant, empreinte du libellé) :
+ * Supprime un mouvement. Un mouvement importé d'un relevé est retenu par une empreinte (rien de lisible sur le serveur) :
  * il ne revient pas au prochain import d'un relevé qui couvre les mêmes jours (audit du 14/12/2026).
  */
 export async function supprimerMouvement(id: string) {
   const m = await db.mouvements.get(id)
   if (m && id.startsWith('import-')) {
     const v = (await db.reglages.get(CLE_IMPORTS_SUPPRIMES))?.valeur as string[] | undefined
-    await enregistrer(db.reglages, { id: CLE_IMPORTS_SUPPRIMES, valeur: [...(v ?? []), cleImport(m)].slice(-2000) })
+    await enregistrer(db.reglages, { id: CLE_IMPORTS_SUPPRIMES, valeur: [...(v ?? []).map((k) => (k.includes('|') ? empreinte(k) : k)), cleImport(m)].slice(-2000) })
   }
   await supprimer(db.mouvements, id)
 }
@@ -220,7 +253,7 @@ export const empreinte = (t: string) => {
 }
 
 /** Contenu d'un mouvement importé : même jour, même type, même montant, même libellé (la catégorie peut avoir été corrigée). */
-export const cleImport = (m: Pick<Mouvement, 'date' | 'type' | 'montant' | 'note'>) => `${m.date}|${m.type}|${m.montant}|${empreinte(m.note ?? '')}`
+export const cleImport = (m: Pick<Mouvement, 'date' | 'type' | 'montant' | 'note'>) => empreinte(`${m.date}|${m.type}|${m.montant}|${empreinte(m.note ?? '')}`)
 
 export const enregistrerCompte = (c: Compte) => enregistrer(db.comptes, c)
 export const enregistrerCategorie = (c: Categorie) => enregistrer(db.categories, c)

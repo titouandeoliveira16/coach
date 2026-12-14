@@ -25,7 +25,7 @@ export function Plafonds() {
 
   return (
     <>
-      <EnTete titre="Plafonds" />
+      <EnTete titre="Plafonds" aDroite={<Link to="/budget/mois" className="inline-flex min-h-11 items-center font-semibold text-accent">‹ Mois</Link>} />
       <div className="space-y-3 px-4">
         <NavMois mois={mois} onChanger={(m) => setParams({ mois: m }, { replace: true })} />
         <p className="text-sm text-texte-2">

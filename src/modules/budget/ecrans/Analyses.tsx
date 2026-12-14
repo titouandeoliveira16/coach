@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { teinte } from '../teinte'
 import { useJour } from '../../../core/useJour'
 import { formatEuros } from '../../../core/format'
 import { Carte } from '../../../core/ui/Carte'
@@ -39,7 +40,7 @@ export function Analyses() {
   const seriesCat = [
     ...top.map((id) => {
       const c = d.categories.find((x) => x.id === id)
-      return { nom: c ? c.nom : 'Sans catégorie', couleur: c?.couleur ?? 'var(--color-texte-3)', valeurs: parMois.map((pm) => (pm.get(id) ?? 0) / 100) }
+      return { nom: c ? c.nom : 'Sans catégorie', couleur: c?.couleur ? teinte(c.couleur) : 'var(--color-texte-3)', valeurs: parMois.map((pm) => (pm.get(id) ?? 0) / 100) }
     }),
     ...(totaux.size > 5 ? [{ nom: 'Autres', couleur: 'var(--color-texte-3)', valeurs: parMois.map((pm) => [...pm].filter(([id]) => !top.includes(id)).reduce((s, [, v]) => s + v, 0) / 100) }] : []),
   ]
@@ -71,14 +72,15 @@ export function Analyses() {
 
       {courbes && (
         <Carte titre="Patrimoine">
-          <GraphiqueLignes etiquettes={etiquettes} format={eurosExacts} formatAxe={euros}
+          {/* L'axe part de 0 (audit du 14/12/2026) : une petite hausse n'a plus l'air énorme */}
+          <GraphiqueLignes etiquettes={etiquettes} zero format={eurosExacts} formatAxe={euros}
             series={[{ nom: 'Patrimoine', couleur: 'var(--color-argent)', valeurs: patrimoineParMois(d, mois, jour).map((v) => (v === undefined ? undefined : v / 100)) }]} />
         </Carte>
       )}
 
       {courbes && resumes.some((r) => r.investi) && (
         <Carte titre="Investi chaque mois">
-          <GraphiqueBarres etiquettes={etiquettes} format={eurosExacts} formatAxe={euros} series={[{ nom: 'Investi', couleur: 'var(--color-z2)', valeurs: resumes.map((r) => r.investi / 100) }]} />
+          <GraphiqueBarres etiquettes={etiquettes} format={eurosExacts} formatAxe={euros} series={[{ nom: 'Investi', couleur: 'var(--color-investi)', valeurs: resumes.map((r) => r.investi / 100) }]} />
         </Carte>
       )}
 

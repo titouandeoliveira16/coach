@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { pluriel } from '../../../core/format'
 import { aujourdhui } from '../../../core/dates'
 import { formatEuros, lireNombre } from '../../../core/format'
 import { Bouton } from '../../../core/ui/Bouton'
@@ -45,7 +46,7 @@ export function CarteAbonnements({ d }: { d: Donnees }) {
   )
   return (
     <Repliable titre="Ce qui revient chaque mois"
-      resume={`${abonnements.length} abonnement(s) · ${revenus.length} revenu(s) · ${virements.length} virement(s)`}>
+      resume={[abonnements.length && pluriel(abonnements.length, 'abonnement'), revenus.length && pluriel(revenus.length, 'revenu'), virements.length && pluriel(virements.length, 'virement')].filter(Boolean).join(' · ') || 'Rien pour l’instant'}>
       <p className="mb-3 text-xs text-texte-3">Comptés d'avance dans ton reste à vivre. Le jour prévu, l'appli te demande s'il est bien passé. Un revenu reçu à partir du 25 compte pour le mois suivant.</p>
       <div className="space-y-3">
         {groupe('Abonnements', 'sortent de ton compte', abonnements, (a) => a.nom, '+ Abonnement', nouveau)}

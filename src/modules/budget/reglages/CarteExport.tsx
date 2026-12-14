@@ -29,7 +29,7 @@ export function CarteExport({ d }: { d: Donnees }) {
   }
   return (
     <Repliable titre="Exporter mes mouvements" libelle="Ouvrir" resume="Un fichier pour comparer avec ta banque">
-      <p className="text-sm text-texte-2">Un fichier CSV avec tes comptes (solde du jour), tes contrôles et tous tes mouvements : pour comparer avec le relevé de ta banque.</p>
+      <p className="text-sm text-texte-2">Un fichier CSV avec tes comptes (solde du jour), tes contrôles et tous tes mouvements : pour comparer avec le relevé de ta banque. Il contient tout ton argent en clair : garde-le pour toi.</p>
       <Bouton className="mt-2" onClick={exporter}>Exporter (CSV)</Bouton>
       {message && <p className="mt-1 text-sm text-texte-3">{message}</p>}
     </Repliable>

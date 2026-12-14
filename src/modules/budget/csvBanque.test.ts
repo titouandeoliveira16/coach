@@ -43,7 +43,7 @@ describe('relevé CSV de banque', () => {
   })
 
   it('fichier sans colonnes reconnues : erreur claire', () => {
-    expect(() => lireCsv('a;b;c\n1;2;3')).toThrow(/Colonnes introuvables/)
+    expect(() => lireCsv('a;b;c\n1;2;3')).toThrow(/ne ressemble pas à un relevé/)
   })
 })
 

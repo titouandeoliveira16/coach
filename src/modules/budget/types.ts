@@ -33,6 +33,8 @@ export interface Compte {
   ordre: number
   /** Compte joint : les deux versements et le taux */
   joint?: Joint
+  /** Livret pour un projet (voyage, permis…) : pas compté dans l'épargne de précaution (audit du 14/12/2026) */
+  projet?: boolean
 }
 
 export type TypeMouvement = 'depense' | 'revenu' | 'virement' | 'investissement'

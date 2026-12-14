@@ -1,4 +1,5 @@
 import { APPLI_BUDGET } from './appli'
+import { ReglageVerrou } from './Verrou'
 import { Carte } from '../core/ui/Carte'
 import { SectionCompte } from './SectionCompte'
 import { SectionImport } from './SectionImport'
@@ -36,6 +37,7 @@ export function SectionsAppli() {
         <SectionCompte />
         {!compte.invite && !APPLI_BUDGET && <SectionErreurs />}
         <SectionRappels />
+        {APPLI_BUDGET && <ReglageVerrou />}
         {/* Import de fichiers préparés : propre au compte de Titouan */}
         {!compte.invite && !APPLI_BUDGET && <SectionImport />}
         <Carte titre="État de l'appli">

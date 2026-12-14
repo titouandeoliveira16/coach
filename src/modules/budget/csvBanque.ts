@@ -178,7 +178,7 @@ export interface LectureCsv {
   aCategoriser: number
 }
 
-const ERREUR_COLONNES = 'Colonnes introuvables : il faut au moins une date, un libellé et un montant (ou débit / crédit).'
+const ERREUR_COLONNES = 'Ce fichier ne ressemble pas à un relevé : il faut une colonne de date, une de libellé et une de montant (ou débit / crédit). Vérifie que tu as bien choisi « Exporter mes opérations » au format CSV (pas PDF ni Excel), puis réessaie.'
 
 /** Colonnes du relevé (-1 : absente) */
 interface Colonnes { date: number; libelle: number; montant: number; debit: number; credit: number; sens: number; etat: number; frais: number; type: number; categorie: number; marchand: number }
@@ -325,7 +325,7 @@ export function lireCsv(texte: string, appris: Record<string, string> = {}, comp
       type, montant, date, compte: 'courant', ...(categorie ? { categorie } : {}), ...(magasin ? { rembourse: magasin } : {}), ...(libelle ? { note: libelle } : {}),
     })
   }
-  if (!mouvements.length) throw new Error('Aucune opération lue dans ce fichier.')
+  if (!mouvements.length) throw new Error('Aucune opération lue dans ce fichier. Il est peut-être vide : choisis une période plus longue dans l’export de ta banque, puis réessaie.')
   return { fichier: { mouvements }, ignorees, ecartees, aCategoriser }
 }
 

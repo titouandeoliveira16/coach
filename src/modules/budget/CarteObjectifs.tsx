@@ -5,8 +5,8 @@ import { Aide } from '../../core/ui/Aide'
 import { Bouton } from '../../core/ui/Bouton'
 import { Carte } from '../../core/ui/Carte'
 import { Feuille } from '../../core/ui/Feuille'
-import { moisDe, moisDePrecaution, moyennesMensuelles, regle503020, resumeMois, soldeAu, verseEpargneDuMois, type Donnees } from './calculs'
-import { nomParts, PARTS_DEFAUT, useReglagesBudget, type Parts } from './donnees'
+import { epargnePrecaution, manquePourPrecaution, moisDe, moisDePrecaution, moyennesMensuelles, regle503020, resumeMois, verseEpargneDuMois, type Donnees } from './calculs'
+import { enregistrerAbonnement, nomParts, nouvelId, PARTS_DEFAUT, useReglagesBudget, type Parts } from './donnees'
 import { ETAT, Jauge } from './ui'
 
 const champ = 'w-full rounded-lg border border-bordure bg-surface-2 px-3 py-2.5 outline-none focus:border-accent'
@@ -19,7 +19,7 @@ export function CarteEpargne({ d }: { d: Donnees }) {
   const [calcul, setCalcul] = useState(false)
   const jour = aujourdhui()
   const mois = moisDe(jour)
-  const precaution = d.comptes.filter((c) => c.type === 'epargne' && !c.archive).reduce((s, c) => s + soldeAu(c, d.mouvements, d.releves, jour), 0)
+  const precaution = epargnePrecaution(d, jour)
   const moy = moyennesMensuelles(d, jour)
   const enMois = moy ? moisDePrecaution(precaution, moy.depenses) : undefined
   const verse = verseEpargneDuMois(d, mois)
@@ -28,11 +28,13 @@ export function CarteEpargne({ d }: { d: Donnees }) {
   return (
     <>
       <Carte>
-        <p className="text-sm text-texte-2">Épargne de précaution<Aide titre="Épargne de précaution" texte="Ce qui est disponible tout de suite sur tes livrets : ton coussin en cas d'imprévu (panne, réparation, mois sans revenu). Repère courant : 3 à 6 mois de dépenses. Le nombre de mois est calculé sur tes dépenses moyennes des 3 derniers mois complets." /></p>
+        <p className="text-sm text-texte-2">Épargne de précaution<Aide titre="Épargne de précaution" texte="Ce qui est disponible tout de suite sur tes livrets (sauf ceux marqués « pour un projet ») : ton argent de côté en cas d'imprévu (panne, réparation, mois sans revenu). Repère courant : 3 à 6 mois de dépenses. Le nombre de mois est calculé sur tes dépenses moyennes des 3 derniers mois complets." /></p>
         <p className="chiffre text-3xl">{formatEuros(precaution)}</p>
         {enMois !== undefined && (
           <p className="mt-0.5 text-sm" style={{ color: enMois >= 3 ? ETAT.vert : 'var(--color-texte-2)' }}>
-            ≈ {enMois.toLocaleString('fr-FR')} mois de dépenses <span className="text-texte-3">· repère : 3 à 6 mois</span>
+            ≈ {enMois.toLocaleString('fr-FR')} mois de dépenses
+            {/* Un chiffre à atteindre plutôt qu'un repère abstrait (audit du 14/12/2026) */}
+            <span className="text-texte-3">{enMois >= 3 ? ' ✓' : ` · il te manque ${formatEuros(manquePourPrecaution(precaution, moy!.depenses))} pour 3 mois`}</span>
           </p>
         )}
       </Carte>
@@ -51,7 +53,7 @@ export function CarteEpargne({ d }: { d: Donnees }) {
         </button>
       </Carte>
 
-      {calcul && <Calculateur revenuMoyen={moy?.revenus} matelasMois={enMois} onFermer={() => setCalcul(false)} />}
+      {calcul && <Calculateur d={d} revenuMoyen={moy?.revenus} matelasMois={enMois} onFermer={() => setCalcul(false)} />}
     </>
   )
 }
@@ -68,8 +70,22 @@ function Ligne({ nom, fait, objectif }: { nom: string; fait: number; objectif: n
   )
 }
 
-function Calculateur({ revenuMoyen, matelasMois, onFermer }: { revenuMoyen?: number; matelasMois?: number; onFermer: () => void }) {
+/**
+ * Après l'objectif « livrets » : le transformer en virement régulier le jour de la paie (audit du 14/12/2026). Un
+ * virement programmé dans ta banque part tout seul ; l'appli le compte alors d'avance dans le reste à vivre.
+ */
+function propositionVirement(d: Donnees, montant: number | undefined) {
+  if (!montant) return undefined
+  const livret = d.comptes.find((c) => c.type === 'epargne' && !c.archive && !c.projet)
+  const courant = d.comptes.find((c) => c.type === 'courant' && !c.archive)
+  if (!livret || !courant || (d.abonnements ?? []).some((a) => a.actif && a.versCompteId === livret.id)) return undefined
+  const paie = (d.abonnements ?? []).filter((a) => a.actif && d.categories.find((c) => c.id === a.categorieId)?.genre === 'revenu').sort((a, b) => b.montant - a.montant)[0]
+  return { livret, courant, jour: paie?.jour ?? 1, montant }
+}
+
+function Calculateur({ d, revenuMoyen, matelasMois, onFermer }: { d: Donnees; revenuMoyen?: number; matelasMois?: number; onFermer: () => void }) {
   const [r, modifier] = useReglagesBudget()
+  const [proposition, setProposition] = useState<ReturnType<typeof propositionVirement>>()
   const [revenu, setRevenu] = useState(texteEuros(revenuMoyen))
   const c = centimes(revenu)
   // Tes propres % (14/12/2026) : besoins, loisirs, mis de côté ; le calcul n'est fait que si le total fait 100
@@ -80,6 +96,18 @@ function Calculateur({ revenuMoyen, matelasMois, onFermer }: { revenuMoyen?: num
   const regle = c && p ? regle503020(c, matelasMois, p) : undefined
   const [epargne, setEpargne] = useState(texteEuros(r.objectifEpargne))
   const [invest, setInvest] = useState(texteEuros(r.objectifInvest))
+  if (proposition) return (
+    <Feuille titre="Le faire tout seul ?" onFermer={onFermer}>
+      <p className="text-texte-2">Programme dans ta banque un <b className="text-texte">virement de {formatEuros(proposition.montant)} vers {proposition.livret.nom}</b> chaque mois, le {proposition.jour}{proposition.jour === 1 ? 'er' : ''} (le jour de ta paie) : l'argent est mis de côté avant d'être dépensé.</p>
+      <p className="mt-2 text-sm text-texte-3">L'appli le compte alors d'avance dans ton reste à vivre et te demande s'il est bien passé. Tu peux le changer dans Réglages → « Ce qui revient chaque mois ».</p>
+      <Bouton className="mt-3" onClick={async () => {
+        await enregistrerAbonnement({ id: nouvelId(), nom: `Virement vers ${proposition.livret.nom}`, montant: proposition.montant, categorieId: '', compteId: proposition.courant.id,
+          versCompteId: proposition.livret.id, jour: proposition.jour, actif: true, depuis: aujourdhui() })
+        onFermer()
+      }}>Ajouter ce virement régulier</Bouton>
+      <Bouton className="mt-2" variante="secondaire" onClick={onFermer}>Non merci</Bouton>
+    </Feuille>
+  )
   return (
     <Feuille titre={`Calculateur ${p ? nomParts(p) : nomParts(r.parts)}`} onFermer={onFermer}>
       <label className="block text-sm text-texte-2">Ton revenu du mois (€)
@@ -104,10 +132,10 @@ function Calculateur({ revenuMoyen, matelasMois, onFermer }: { revenuMoyen?: num
           <div className="mt-1 flex justify-between"><span className="text-texte-2">{p![1]} % loisirs (sorties, shopping…)</span><b className="tabular-nums">{formatEuros(regle.loisirs)}</b></div>
           <div className="mt-1 flex justify-between"><span className="text-texte-2">{p![2]} % mis de côté</span><b className="tabular-nums">{formatEuros(regle.epargne)}</b></div>
           <p className="mt-2 border-t border-bordure pt-2 text-texte-2">
-            {matelasMois === undefined ? 'Sans mois complet, on ne connaît pas encore ton matelas : tout va d’abord sur tes livrets.'
-              : matelasMois < 3 ? `Ton matelas couvre ${matelasMois.toLocaleString('fr-FR')} mois de dépenses : d’abord le compléter jusqu’à 3 mois, tout sur tes livrets.`
-              : matelasMois < 6 ? `Ton matelas couvre ${matelasMois.toLocaleString('fr-FR')} mois : moitié livrets, moitié placements.`
-              : 'Ton matelas couvre plus de 6 mois : tout peut aller en placements.'}
+            {matelasMois === undefined ? 'Sans mois complet, on ne connaît pas encore ton épargne de précaution en mois : tout va d’abord sur tes livrets.'
+              : matelasMois < 3 ? `Ton épargne de précaution couvre ${matelasMois.toLocaleString('fr-FR')} mois de dépenses : d’abord la compléter jusqu’à 3 mois, tout sur tes livrets.`
+              : matelasMois < 6 ? `Ton épargne de précaution couvre ${matelasMois.toLocaleString('fr-FR')} mois : moitié livrets, moitié placements.`
+              : 'Ton épargne de précaution couvre plus de 6 mois : tout peut aller en placements.'}
           </p>
           <div className="mt-1 flex justify-between"><span>→ sur tes livrets</span><b className="tabular-nums">{formatEuros(regle.precaution)}</b></div>
           <div className="mt-1 flex justify-between"><span>→ investi</span><b className="tabular-nums">{formatEuros(regle.investissement)}</b></div>
@@ -123,8 +151,13 @@ function Calculateur({ revenuMoyen, matelasMois, onFermer }: { revenuMoyen?: num
           <input value={invest} onChange={(e) => setInvest(e.target.value)} inputMode="decimal" className={`${champ} mt-1`} />
         </label>
       </div>
-      <Bouton className="mt-3" disabled={!p} onClick={async () => { await modifier({ objectifEpargne: centimes(epargne) || undefined, objectifInvest: centimes(invest) || undefined, ...(p ? { parts: nomParts(p) === nomParts(PARTS_DEFAUT) ? undefined : p } : {}) }); onFermer() }}>Enregistrer</Bouton>
-      <p className="mt-2 text-xs text-texte-3">Règle 50/30/20 (Elizabeth Warren) : un repère simple, pas une obligation ; adapte les % à ta vie (loyer élevé, études…). Ton budget réel se règle avec les plafonds.</p>
+      <Bouton className="mt-3" disabled={!p} onClick={async () => {
+        await modifier({ objectifEpargne: centimes(epargne) || undefined, objectifInvest: centimes(invest) || undefined, ...(p ? { parts: nomParts(p) === nomParts(PARTS_DEFAUT) ? undefined : p } : {}) })
+        const prop = propositionVirement(d, centimes(epargne))
+        if (prop) setProposition(prop)
+        else onFermer()
+      }}>Enregistrer</Bouton>
+      <p className="mt-2 text-xs text-texte-3">Règle 50/30/20 (Elizabeth Warren) : un repère simple, pas une obligation ; adapte les % à ta vie (loyer élevé, études…). Ton budget réel se règle avec les plafonds. Investir : un PEA en fonds indiciels (ETF) est diversifié ; Bricks (immobilier en financement participatif) est plus risqué : l’argent est bloqué plusieurs années et peut être perdu si un projet échoue. Ne mets jamais en placement l’argent de ton épargne de précaution.</p>
     </Feuille>
   )
 }

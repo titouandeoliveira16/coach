@@ -211,8 +211,10 @@ export function GraphiqueBarres({
                 const y0 = y(base)
                 base += v
                 const y1 = y(base)
-                // 2 px d'écart entre segments empilés
-                return <rect key={s.nom} x={cx - lb / 2} y={y1} width={lb} height={Math.max(0, y0 - y1 - 2)} rx={2} fill={s.couleur} opacity={survol === undefined || survol === i ? 1 : 0.5} />
+                // Un fin trait de fond entre segments empilés, seulement quand ils sont assez hauts (audit du 14/12/2026 :
+                // les petits segments, arrondis et séparés de 2 px, avaient l'air de pointillés)
+                const h = y0 - y1
+                return <rect key={s.nom} x={cx - lb / 2} y={y1} width={lb} height={Math.max(0.5, h > 6 ? h - 1 : h)} fill={s.couleur} opacity={survol === undefined || survol === i ? 1 : 0.5} />
               })}
               {repere?.valeurs[i] !== undefined && (
                 <line x1={cx - lb / 2 - 3} x2={cx + lb / 2 + 3} y1={y(repere.valeurs[i]!)} y2={y(repere.valeurs[i]!)} stroke="var(--color-texte)" strokeWidth={2} strokeDasharray="3 2" />

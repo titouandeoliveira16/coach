@@ -13,6 +13,7 @@ import { doitInstaller } from './installation'
 import { EcranInvitation, codeInvitation } from './EcranInvitation'
 import { useSynchro } from '../core/synchro'
 import { useReglage } from '../core/reglages'
+import { Verrou } from './Verrou'
 import type { ReglageCompte } from '../core/inscription'
 
 const LUEURS = { vert: 'rgba(48,209,88,.14)', orange: 'rgba(255,159,10,.14)', rouge: 'rgba(255,69,58,.14)' }
@@ -49,7 +50,7 @@ function Coquille() {
   if (!session && !local) return <Entree />
   // Dans un module, la page est toujours un peu plus haute que l'écran : sur iPhone (appli installée),
   // la barre du bas ne reste collée en bas que si la page peut défiler
-  return (
+  const coquille = (
     <div style={style} className={`coquille mx-auto max-w-lg ${moduleActif ? 'min-h-[calc(100vh+1px)] pb-28' : 'min-h-full pb-8'}`}>
       {moduleActif && <div aria-hidden className="lueur pointer-events-none fixed inset-x-0 top-0 -z-10 h-[380px]" />}
       {/* Écrans des modules chargés à la demande : rien d'affiché pendant le (très court) chargement */}
@@ -76,6 +77,8 @@ function Coquille() {
       </FiletErreur>
     </div>
   )
+  // Verrou Face ID, en option, dans l'appli Budget seulement (audit du 14/12/2026)
+  return APPLI_BUDGET ? <Verrou>{coquille}</Verrou> : coquille
 }
 
 export default function App() {

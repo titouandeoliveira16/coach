@@ -6,7 +6,7 @@ import { BoutonsHaut } from '../../app/BoutonsHaut'
 import { CalendarDays, ChartPie, List, PiggyBank } from 'lucide-react'
 import { Pager } from '../../core/ui/Pager'
 import { IconePlus } from '../../core/ui/icones'
-import { mettreAJour, useBudget } from './donnees'
+import { ContexteBudget, mettreAJour, useBudgetRacine } from './donnees'
 import { Demarrage } from './ecrans/Demarrage'
 import { Analyses } from './ecrans/Analyses'
 import { Mois } from './ecrans/Mois'
@@ -26,7 +26,7 @@ const ONGLETS = [
 
 /** Écran racine du module Budget : onglets en haut, bouton « + » toujours accessible. */
 export function EcranBudget() {
-  const d = useBudget()
+  const d = useBudgetRacine()
   const [saisie, setSaisie] = useState<Partial<Mouvement> | null>(null)
   const [message, setMessage] = useState<string>()
   const onglet = useOngletActif(ONGLETS)
@@ -54,6 +54,7 @@ export function EcranBudget() {
   if (!d.comptes.length) return <Demarrage />
 
   return (
+    <ContexteBudget.Provider value={d}>
     <ContexteSaisie.Provider value={(initial) => setSaisie(initial ?? {})}>
       <Routes>
         <Route path="plafonds" element={<Plafonds />} />
@@ -87,5 +88,6 @@ export function EcranBudget() {
 
       {saisie && <Saisie initial={saisie} onFermer={(m) => { setSaisie(null); if (m) setMessage(m) }} />}
     </ContexteSaisie.Provider>
+    </ContexteBudget.Provider>
   )
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { aujourdhui } from '../../../core/dates'
-import { formatDate, formatEuros, lireNombre } from '../../../core/format'
+import { formatDate, formatEuros, lireNombre, pluriel } from '../../../core/format'
 import { Aide } from '../../../core/ui/Aide'
 import { Bouton } from '../../../core/ui/Bouton'
 import { Carte } from '../../../core/ui/Carte'
@@ -48,7 +48,7 @@ export function Patrimoine() {
     <div className="space-y-3 pt-2">
       <Carte>
         <p className="text-sm text-texte-2">Patrimoine total<Aide titre="Patrimoine" texte="Somme de tous tes comptes : solde calculé pour le courant, les livrets et les espèces ; dernière valeur connue (relevé + versements depuis) pour les investissements ; seulement ta part d'un compte joint." /></p>
-        <p className="text-5xl font-bold tabular-nums">{formatEuros(total)}</p>
+        <p className="text-[min(3rem,12vw)] leading-tight font-bold whitespace-nowrap tabular-nums">{formatEuros(total)}</p>
         {premier >= 0 && mois.length - premier >= 2 && (
           <div className="mt-3">
             <GraphiqueLignes etiquettes={mois.slice(premier).map(moisCourt)} zero
@@ -73,7 +73,7 @@ export function Patrimoine() {
 
       <Bouton variante="secondaire" onClick={() => setOuvert('nouveau')}>+ Ajouter un compte</Bouton>
       {d.comptes.some((c) => c.archive) && (
-        <Repliable titre="Comptes archivés" libelle="Voir" ouvert={archives} onBasculer={setArchives} resume={`${d.comptes.filter((c) => c.archive).length} compte(s)`}>
+        <Repliable titre="Comptes archivés" libelle="Voir" ouvert={archives} onBasculer={setArchives} resume={pluriel(d.comptes.filter((c) => c.archive).length, 'compte')}>
           {d.comptes.filter((c) => c.archive).map((c) => <LigneCompte key={c.id} c={c} d={d} jour={jour} onToucher={() => setOuvert(c)} />)}
         </Repliable>
       )}
@@ -229,6 +229,12 @@ function FicheCompte({ c, d, onFermer }: { c: Compte; d: Donnees; onFermer: () =
               }}>Enregistrer les versements et le taux</Bouton>
             </>
           )}
+          {c.type === 'epargne' && (
+            <label className="flex items-center justify-between gap-3 py-1 text-sm text-texte-2">
+              <span>Livret pour un projet (voyage, permis…) : pas compté dans ton épargne de précaution</span>
+              <input type="checkbox" checked={!!c.projet} onChange={(e) => modifier({ projet: e.target.checked || undefined })} className="h-6 w-6 shrink-0 accent-[#facc15]" />
+            </label>
+          )}
           {invest && (
             <label className="block text-sm text-texte-2">Dont argent versé de ta poche, en €
               <input value={verseInitial} inputMode="decimal" onChange={(e) => setVerseInitial(e.target.value)} onBlur={() => garderSiValide(verseInitial, c.verseInitial ?? c.soldeInitial, setVerseInitial, (v) => modifier({ verseInitial: v }))} className={champ} />
@@ -337,7 +343,7 @@ function ResumeJoint({ c, d, valeur, jour }: { c: Compte; d: Donnees; valeur: nu
       {interets !== undefined && (
         <p className="text-texte-2">
           Intérêts ≈ {formatEuros(interets)} nets par an
-          <Aide titre="Intérêts estimés" texte={`Sur le solde total actuel, au taux brut de ${String(j!.taux).replace('.', ',')} % par an, moins la flat tax de 31,4 % (12,8 % d’impôt + 18,6 % de prélèvements sociaux depuis 2026) : environ ${(j!.taux! * (1 - 0.314)).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} % net. Le taux suit celui de la BCE et peut changer : mets-le à jour dans « Modifier le compte ». Le relevé du mois remet le solde pile.`} />
+          <Aide titre="Intérêts estimés" texte={`Sur le solde total actuel, au taux brut de ${String(j!.taux).replace('.', ',')} % par an, moins la flat tax de 31,4 % au plus (12,8 % d’impôt + 18,6 % de prélèvements sociaux depuis 2026) : environ ${(j!.taux! * (1 - 0.314)).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} % net. Si tu n’es pas imposable, tu récupères les 12,8 % d’impôt (demande la dispense à ta banque, ou coche la case 2OP de ta déclaration). Le taux est fixé par ta banque et peut changer : mets-le à jour dans « Modifier le compte ». Le relevé du mois remet le solde pile.`} />
         </p>
       )}
     </div>

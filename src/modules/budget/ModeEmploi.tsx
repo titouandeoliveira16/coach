@@ -22,7 +22,7 @@ export function ModeEmploiBudget() {
       <EnTete titre="Mode d'emploi" />
       <div className="space-y-3 px-4">
         <Rubrique titre="L'idée en 30 secondes" ouverte>
-          <p>Tu notes à la main ce qui entre et sort (aucune connexion à ta banque). L'appli calcule tes soldes, ton <B>reste à vivre</B> et ton <B>patrimoine</B>.</p>
+          <p>Tu notes à la main ce qui entre et sort, ou tu importes le relevé de ta banque (aucune connexion à ta banque). L'appli calcule tes soldes, ton <B>reste à vivre</B> et ton <B>patrimoine</B>.</p>
           <p>Ton travail : <B>10 secondes par dépense</B>, et le 1er du mois, 5 minutes pour le bilan.</p>
         </Rubrique>
         <Rubrique titre="Saisir un mouvement">
@@ -45,7 +45,7 @@ export function ModeEmploiBudget() {
           <p>Fais-le après avoir noté tes dépenses du jour. Attention aux paiements encore « en cours » à la banque : ils sont parfois déjà retirés du solde affiché, parfois pas.</p>
         </Rubrique>
         <Rubrique titre="Abonnements">
-          <p>Réglages → <B>Abonnements et revenus réguliers</B> : nom, montant, catégorie, compte et jour. Ils sont <B>comptés d'avance</B> dans ton reste à vivre.</p>
+          <p>Réglages → <B>Ce qui revient chaque mois</B> : nom, montant, catégorie, compte et jour. Ils sont <B>comptés d'avance</B> dans ton reste à vivre.</p>
           <p><B>Revenus réguliers</B> (« + Revenu régulier » : salaire, job étudiant, bourse) : attendus jusqu'à leur arrivée, puis confirmés en un clic. Un revenu prévu à partir du 25 (salaire de fin de mois) sert au mois suivant : il n'entre pas dans le reste à vivre du mois en cours.</p>
           <p>Le jour du prélèvement, la carte « À faire » (et la notification du soir, qui se coupe dans Réglages) te demande : <B>est-ce passé sur ton compte ?</B> Oui (le mouvement est noté), autre montant, pas encore (redemandé demain) ou pas ce mois-ci. Une échéance de fin de mois pas confirmée est redemandée le mois suivant. Déjà saisie à la main (même catégorie, montant proche) : rien n'est redemandé.</p>
           <p>Résilié ? Supprime-le : les paiements déjà notés restent.</p>
@@ -73,8 +73,17 @@ export function ModeEmploiBudget() {
           <p>La carte « À faire » te propose le bilan du mois passé : revenus, dépenses, mis de côté ; « Voir le détail » pour le 50/30/20, les catégories en hausse ou en baisse, les plafonds dépassés et le patrimoine.</p>
           <p>Ajuste tes plafonds, puis « C'est noté ». Les relevés, c'est le <B>5</B>, une fois tes revenus de début de mois arrivés. Les anciens bilans restent dans Analyses.</p>
         </Rubrique>
-        <Rubrique titre="Rappel du soir">
-          <p>Réglages → « Rappel de saisie » : une notification à l'heure choisie, seulement si tu n'as rien saisi ce jour-là. Rien noté depuis 3 jours ? La carte « À faire » te le signale et t'aide à rattraper.</p>
+        <Rubrique titre="Compte joint">
+          <p>Dans Patrimoine, un compte de type <B>joint</B> : ce que tu y verses chaque mois et ce que l'autre personne y verse. Ta part du solde se calcule au prorata des versements ; seule ta part compte dans ton patrimoine, et rien dans ton épargne de précaution.</p>
+          <p>Ton versement se note comme un <B>virement</B> vers le joint (ou en virement régulier, dans « Ce qui revient chaque mois »). Une dépense payée avec la carte du joint se note avec « Payé avec : » le joint. Le 5 du mois, un relevé du joint remet le solde pile.</p>
+        </Rubrique>
+        <Rubrique titre="Importer le relevé de ta banque">
+          <p>Dans l'appli ou le site de ta banque : « Exporter mes opérations » au format CSV. Puis Réglages → <B>Importer des mouvements</B>. Le fichier est lu sur ton téléphone, rien n'est envoyé ailleurs.</p>
+          <p>L'appli classe ce qu'elle reconnaît et retient tes corrections. Le reste va dans « À catégoriser » : la carte « À faire » te le rappelle. Les lignes qui ressemblent à ce que tu as déjà saisi à la main sont barrées dans l'aperçu ; tu peux les importer quand même. Réimporter le même relevé ne crée pas de doublon, et une ligne supprimée ne revient pas.</p>
+        </Rubrique>
+        <Rubrique titre="Rappels">
+          <p>Réglages → <B>Rappels</B>. Le soir, à l'heure choisie, <B>une seule</B> notification regroupe ce qu'il y a à faire : tes dépenses du jour, ce qui est à confirmer, le contrôle du dimanche. Rien si tout est à jour : déjà saisi, ou « Rien dépensé aujourd'hui » (en haut de la saisie). Elle ne montre jamais de montant ni de nom.</p>
+          <p>Le 5 à 9 h : les relevés, seulement s'il y en a à faire. Le 1er : ton bilan, s'il n'est pas déjà lu. Rien noté depuis 3 jours ? La carte « À faire » te le signale et t'aide à rattraper.</p>
         </Rubrique>
       </div>
     </>

@@ -3,7 +3,7 @@ import { useBloquerFond } from '../../core/ui/bloquerFond'
 import { aujourdhui, decalerJour } from '../../core/dates'
 import { formatEuros } from '../../core/format'
 import { categoriesParUsage, decalerMois, moisDuRevenu, nomMois } from './calculs'
-import { enregistrerMouvement, nouvelId, useBudget } from './donnees'
+import { enregistrerMouvement, nouvelId, useBudget, useReglagesBudget } from './donnees'
 import type { Mouvement, TypeMouvement } from './types'
 import { IconeCategorie } from './IconeCategorie'
 
@@ -46,6 +46,7 @@ export function Saisie({ initial, onFermer }: { initial?: Partial<Mouvement>; on
   const [note, setNote] = useState(initial?.note ?? '')
   const [occupe, setOccupe] = useState(false)
   const [toutes, setToutes] = useState(false)
+  const [reglages, modifierReglages] = useReglagesBudget()
   if (!d) return null
 
   // En modification, le compte d'origine reste proposé même archivé (audit du 14/12/2026 : il basculait en silence sur le courant)
@@ -103,14 +104,19 @@ export function Saisie({ initial, onFermer }: { initial?: Partial<Mouvement>; on
 
   return (
     <div className="fixed inset-0 z-40 flex touch-none items-end bg-black/60" onClick={() => onFermer()}>
-      <div className="max-h-[96dvh] w-full touch-pan-y overflow-y-auto overscroll-contain rounded-t-3xl border-t border-bordure bg-surface px-4 pt-3" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={initial?.id ? 'Modifier le mouvement' : 'Nouveau mouvement'} className="max-h-[96dvh] w-full touch-pan-y overflow-y-auto overscroll-contain rounded-t-3xl border-t border-bordure bg-surface px-4 pt-3" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <p className="font-bold">{initial?.id ? 'Modifier' : 'Nouveau mouvement'}</p>
-          <button type="button" onClick={() => onFermer()} aria-label="Fermer" className="px-2 text-2xl text-texte-3">×</button>
+          <button type="button" onClick={() => onFermer()} aria-label="Fermer" className="-mr-2 flex h-11 w-11 items-center justify-center text-2xl text-texte-3">×</button>
         </div>
+        {/* Pas de rappel du soir ce jour-là (audit du 14/12/2026) */}
+        {!initial?.id && !texte && reglages.aJourLe !== aujourdhui() && (
+          <button type="button" onClick={async () => { await modifierReglages({ aJourLe: aujourdhui() }); onFermer("Noté : rien dépensé aujourd'hui") }}
+            className="mb-1 min-h-9 w-full text-center text-sm font-semibold text-accent">Rien dépensé aujourd'hui</button>
+        )}
 
         {/* Montant */}
-        <p className={`py-1 text-center text-5xl font-bold tabular-nums ${texte ? '' : 'text-texte-3'}`}>{texte || '0'} €</p>
+        <p aria-live="polite" aria-label={`Montant : ${texte || '0'} euros`} className={`py-1 text-center text-[min(3rem,12vw)] leading-tight font-bold whitespace-nowrap tabular-nums ${texte ? '' : 'text-texte-3'}`}>{texte || '0'} €</p>
         <div className="grid grid-cols-3 gap-1.5">
           {TOUCHES.map((t) => (
             <button key={t} type="button" onClick={() => toucher(t)}
@@ -121,7 +127,7 @@ export function Saisie({ initial, onFermer }: { initial?: Partial<Mouvement>; on
         {/* Type */}
         <div className="mt-3 flex rounded-xl bg-surface-2 p-1">
           {TYPES.map((t) => (
-            <button key={t.id} type="button" onClick={() => setType(t.id)}
+            <button key={t.id} type="button" onClick={() => setType(t.id)} aria-pressed={type === t.id}
               className={`flex-1 rounded-lg py-2 text-sm font-semibold ${type === t.id ? 'bg-accent text-encre' : 'text-texte-2'}`}>{t.nom}</button>
           ))}
         </div>
@@ -173,8 +179,8 @@ export function Saisie({ initial, onFermer }: { initial?: Partial<Mouvement>; on
               </div>
             )}
             <label className="mt-3 flex items-center justify-between gap-3">
-              <span className="text-sm text-texte-2">{type === 'revenu' ? 'Sur le compte' : 'Payé avec'}</span>
-              <select value={de} onChange={(e) => setCompteId(e.target.value)} className={`${champ} w-auto`}>
+              <span className="shrink-0 whitespace-nowrap text-sm text-texte-2">{type === 'revenu' ? 'Sur le compte' : 'Payé avec'}</span>
+              <select value={de} onChange={(e) => setCompteId(e.target.value)} className={`${champ} w-auto min-w-0`}>
                 {sources.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
               </select>
             </label>
@@ -197,7 +203,7 @@ export function Saisie({ initial, onFermer }: { initial?: Partial<Mouvement>; on
 
         <div className="mt-2 flex gap-1.5">
           {jours.map((j) => (
-            <button key={j.jour} type="button" onClick={() => setDate(j.jour)}
+            <button key={j.jour} type="button" onClick={() => setDate(j.jour)} aria-pressed={date === j.jour}
               className={`min-h-9 rounded-full border px-3 text-sm font-semibold ${date === j.jour ? 'border-accent bg-accent text-encre' : 'border-bordure bg-surface-2 text-texte-2'}`}>{j.nom}</button>
           ))}
           <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Autre date"
@@ -210,7 +216,7 @@ export function Saisie({ initial, onFermer }: { initial?: Partial<Mouvement>; on
         {/* Toujours visible en bas de la feuille, même quand elle défile */}
         <div className="pb-sur sticky bottom-0 -mx-4 mt-3 bg-surface px-4 pt-2">
           <button type="button" disabled={!pret || occupe} onClick={valider}
-            className="mb-2 w-full rounded-xl bg-accent py-3.5 text-lg font-bold text-encre active:scale-[0.98] disabled:opacity-40">
+            className="mb-2 w-full rounded-xl bg-accent py-3.5 text-lg font-bold text-encre active:scale-[0.98] disabled:bg-surface-2 disabled:text-texte-2">
             {pret ? 'Enregistrer' : !montant ? 'Tape le montant' : !avecCategorie ? 'Choisis les comptes' : remboursement && categorieValide ? 'Choisis ce qu\'on te rembourse' : 'Choisis une catégorie'}
           </button>
         </div>

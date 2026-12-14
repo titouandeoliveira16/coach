@@ -3,34 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cycle · Confidentialité</title>
+<title>Tes données dans Cycle et Budget</title>
 <style>
-  :root { color-scheme: dark; }
-  body { margin: 0; background: #000; color: #a1a1a6; font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  :root { color-scheme: light dark; --fond: #000; --texte: #a1a1a6; --fort: #fff; --petit: #8a8a90; }
+  @media (prefers-color-scheme: light) { :root { --fond: #f2f2f7; --texte: #3a3a3c; --fort: #000; --petit: #6c6c70; } }
+  body { margin: 0; background: var(--fond); color: var(--texte); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-wrap: pretty; }
   main { max-width: 640px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) 18px 48px; }
-  h1 { color: #fff; font-size: 26px; margin: 0 0 4px; }
-  h2 { color: #fff; font-size: 18px; margin: 28px 0 6px; }
-  b { color: #fff; }
-  a { color: #ff6a13; }
+  h1 { color: var(--fort); font-size: 26px; margin: 0 0 4px; }
+  h2 { color: var(--fort); font-size: 18px; margin: 28px 0 6px; }
+  b { color: var(--fort); }
+  a { color: #c2410c; }
+  @media (prefers-color-scheme: dark) { a { color: #ff6a13; } }
   ul { padding-left: 20px; margin: 6px 0; }
   li { margin: 4px 0; }
-  .petit { font-size: 13px; color: #8a8a90; }
+  .petit { font-size: 13px; color: var(--petit); }
 </style>
 </head>
 <body>
 <main>
-  <h1>Tes données dans Cycle</h1>
-  <p class="petit">Page mise à jour le 19 novembre 2026.</p>
+  <h1>Tes données dans Cycle et Budget</h1>
+  <p class="petit">Page mise à jour le 14 décembre 2026. Elle vaut pour les deux applis : elles partagent le même compte.</p>
 
-  <h2>Ce que l'appli garde</h2>
+  <h2>Ce que les applis gardent</h2>
   <ul>
     <li><b>Ton compte</b> : ton adresse e-mail (pour te connecter).</li>
-    <li><b>Ton profil</b> : date de naissance, sexe, taille, poids, niveau, jours disponibles, course visée.</li>
-    <li><b>Ta santé et ta forme</b> : sommeil, VFC, pouls au repos, ressenti du matin, poids, maladies ou douleurs signalées, repas du soir si tu les notes.</li>
-    <li><b>Ton entraînement</b> : séances prévues et faites (durée, watts, fréquence cardiaque, ressenti). Jamais tes traces GPS.</li>
-    <li><b>Budget et révision</b>, si tu utilises ces modules : ce que tu y saisis.</li>
+    <li><b>Cycle</b> :
+      <ul>
+        <li><b>Ton profil</b> : date de naissance, sexe, taille, poids, niveau, jours disponibles.</li>
+        <li><b>Ta santé et ta forme</b> : sommeil, VFC, pouls au repos, ressenti du matin, poids, maladies ou douleurs signalées, repas du soir si tu les notes.</li>
+        <li><b>Ton entraînement</b> : séances prévues et faites (durée, watts, fréquence cardiaque, ressenti). Jamais tes traces GPS.</li>
+        <li><b>Tes messages</b> avec ton entraîneur, si tu en as un.</li>
+      </ul>
+    </li>
+    <li><b>Budget</b> : tes comptes et leurs soldes, tes dépenses et revenus (montant, date, catégorie, note), tes abonnements, tes plafonds, la valeur de tes placements.
+      <ul>
+        <li><b>Compte joint</b> : ce que l'autre personne y verse chaque mois, pour calculer ta part. Rien d'autre sur elle.</li>
+        <li><b>Relevé de ta banque</b> : le fichier est lu sur ton téléphone et n'est envoyé nulle part. Seuls les mouvements que tu importes sont gardés. L'appli ne se connecte jamais à ta banque.</li>
+      </ul>
+    </li>
   </ul>
-  <p>Tout sert seulement à calculer ton plan et tes repères. Rien n'est vendu, rien ne sert à la publicité.</p>
+  <p>Tout sert seulement à calculer tes repères. Rien n'est vendu, rien ne sert à la publicité.</p>
 
   <h2>Où elles sont</h2>
   <p>Sur ton téléphone, et sur ton compte en ligne chez <b>Supabase</b>, hébergé en <b>Irlande</b> (Union européenne). Chaque compte est séparé : personne d'autre ne peut lire tes données depuis l'appli.</p>
@@ -38,25 +50,26 @@
   <h2>Avec qui elles circulent</h2>
   <p>Seulement les services que <b>tu</b> choisis de relier :</p>
   <ul>
-    <li><b>Intervals.icu</b> : l'appli y lit tes activités et les données de ta montre, et peut y envoyer tes séances prévues (puis vers Garmin ou Zwift). Ta clé Intervals est gardée chiffrée sur le serveur.</li>
-    <li><b>iGPSPORT</b> : l'appli y lit tes activités. Tes identifiants sont gardés chiffrés sur le serveur.</li>
-    <li><b>Les notifications</b> passent par le service d'Apple (ou de ton navigateur) : il reçoit seulement le texte du rappel.</li>
+    <li><b>Intervals.icu</b> (Cycle) : l'appli y lit tes activités et les données de ta montre, et peut y envoyer tes séances prévues (puis vers Garmin ou Zwift). Ta clé Intervals est gardée chiffrée sur le serveur.</li>
+    <li><b>iGPSPORT</b> (Cycle) : l'appli y lit tes activités. Tes identifiants sont gardés chiffrés sur le serveur.</li>
+    <li><b>Les notifications</b> passent par le service d'Apple (ou de ton navigateur) : il reçoit seulement le texte du rappel. Celles du Budget ne montrent jamais de montant ni de nom d'abonnement.</li>
     <li><b>Google Agenda</b>, si tu actives le lien : il lit tes séances prévues grâce à un lien secret, que tu peux couper.</li>
   </ul>
-  <p>La personne qui gère l'appli peut voir les messages d'erreur techniques (pour corriger les problèmes), pas ton suivi.</p>
+  <p>Ton entraîneur, si tu en as un, voit ton feu du jour et tes séances de la semaine, jamais ton Budget. La personne qui gère l'appli peut voir les messages d'erreur techniques (pour corriger les problèmes), pas ton suivi.</p>
 
   <h2>Tes droits</h2>
   <ul>
-    <li><b>Tout récupérer</b> : Accueil → Réglages → Compte → « Exporter toutes mes données ».</li>
-    <li><b>Tout supprimer</b> : Accueil → Réglages → Compte → « Supprimer mon compte et mes données ». C'est immédiat et définitif.</li>
-    <li><b>Délier un service</b> : dans Entraînement → Réglages, bouton de déconnexion d'Intervals.icu ou d'iGPSPORT.</li>
+    <li><b>Tout récupérer</b> : Réglages (en haut à droite) → Compte → « Exporter toutes mes données ». Ce fichier contient tout, en clair : garde-le pour toi.</li>
+    <li><b>Tout supprimer</b> : Réglages → Compte → « Supprimer mon compte et mes données ». C'est immédiat et définitif, sur le serveur et sur ce téléphone.</li>
+    <li><b>Couper un appareil</b> : Réglages → Compte → « Déconnecter mes autres appareils ». Se déconnecter coupe aussi les notifications de ce téléphone.</li>
+    <li><b>Délier un service</b> : dans les Réglages de Cycle, bouton de déconnexion d'Intervals.icu ou d'iGPSPORT.</li>
   </ul>
   <p>Moins de 15 ans : l'accord d'un parent est demandé pour utiliser l'appli.</p>
 
-  <h2>Une question</h2>
-  <p>Écris à la personne qui t'a donné ton code d'inscription : elle gère l'appli et répond aux demandes sur tes données.</p>
+  <h2>Une question, un désaccord</h2>
+  <p>Écris à la personne qui t'a invité : elle gère l'appli et répond aux demandes sur tes données. Si sa réponse ne te convient pas, tu peux te plaindre à la <b>CNIL</b> (cnil.fr, rubrique « Adresser une plainte »).</p>
 
-  <p style="margin-top:32px"><a href="./">← Revenir à l'appli</a></p>
+  <p style="margin-top:32px"><a href="./" onclick="if (history.length > 1) { history.back(); return false }">← Revenir à l'appli</a></p>
 </main>
 </body>
 </html>

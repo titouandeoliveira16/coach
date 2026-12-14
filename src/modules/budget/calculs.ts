@@ -1,4 +1,5 @@
 import { decalerJour, depuisJour, ecartJours } from '../../core/dates'
+import { teinte } from './teinte'
 import type { Abonnement, Categorie, Compte, EtatAbonnement, Mouvement, Plafond, Releve } from './types'
 
 /**
@@ -450,6 +451,11 @@ export interface Bilan {
   depassees: { categorieId: string; depense: number; plafond: number }[]
   patrimoineDebut?: number
   patrimoineFin: number
+  /**
+   * Ce que tu as mis de côté pour de vrai ce mois-là : revenus − dépenses à leur date réelle (sans la règle du 25), hors
+   * compte joint. Le reste de la variation du patrimoine vient de la Bourse, des intérêts et du joint (audit du 14/12/2026).
+   */
+  flux: number
 }
 
 export function bilanMois(d: Donnees, mois: string): Bilan {
@@ -469,6 +475,7 @@ export function bilanMois(d: Donnees, mois: string): Bilan {
   const debut = debutSuivi(d.comptes)
   // Un compte ajouté pendant le mois avec l'argent qu'il avait déjà (un PEA ouvert depuis longtemps) n'est pas un gain
   // du mois : sa valeur de départ compte aussi au début (audit du 14/12/2026)
+  const joints = new Set(d.comptes.filter((c) => c.type === 'joint').map((c) => c.id))
   const ajouts = d.comptes.filter((c) => c.dateDepart > finPrecedent && c.dateDepart <= dernierJour(mois)).reduce((s, c) => s + valeurDepart(c), 0)
   return {
     mois,
@@ -479,6 +486,8 @@ export function bilanMois(d: Donnees, mois: string): Bilan {
     depassees,
     patrimoineDebut: debut && debut <= finPrecedent ? patrimoineAu(d.comptes, d.mouvements, d.releves, finPrecedent) + ajouts : undefined,
     patrimoineFin: patrimoineAu(d.comptes, d.mouvements, d.releves, dernierJour(mois)),
+    flux: d.mouvements.filter((m) => moisDe(m.date) === mois && (m.type === 'revenu' || m.type === 'depense') && !joints.has(m.compteId))
+      .reduce((s, m) => s + (m.type === 'revenu' ? m.montant : -m.montant), 0),
   }
 }
 
@@ -514,7 +523,7 @@ export function partsDuMois(d: Pick<Donnees, 'mouvements' | 'categories'>, mois:
   for (const [id, valeur] of depensesParCategorie(d.mouvements, d.categories, mois)) {
     const c = d.categories.find((x) => x.id === id)
     const nom = c ? c.nom : 'Sans catégorie'
-    parts.set(nom, { nom, couleur: c?.couleur ?? 'var(--color-texte-3)', valeur: (parts.get(nom)?.valeur ?? 0) + valeur })
+    parts.set(nom, { nom, couleur: c?.couleur ? teinte(c.couleur) : 'var(--color-texte-3)', valeur: (parts.get(nom)?.valeur ?? 0) + valeur })
   }
   return [...parts.values()]
 }
@@ -544,6 +553,14 @@ export function moyennesMensuelles(d: Donnees, jour: string, n = 3) {
 }
 
 /** Épargne de précaution exprimée en mois de dépenses (une décimale). */
+/** Épargne de précaution : ce qui est sur les livrets, sauf ceux mis de côté pour un projet (audit du 14/12/2026). */
+export const epargnePrecaution = (d: Pick<Donnees, 'comptes' | 'mouvements' | 'releves'>, jour: string) =>
+  d.comptes.filter((c) => c.type === 'epargne' && !c.archive && !c.projet).reduce((s, c) => s + soldeAu(c, d.mouvements, d.releves, jour), 0)
+
+/** Ce qu'il manque pour couvrir `mois` mois de dépenses moyennes (0 si c'est déjà le cas), à l'euro près. */
+export const manquePourPrecaution = (precaution: number, depensesMoyennes: number, mois = 3) =>
+  Math.max(0, Math.ceil((mois * depensesMoyennes - precaution) / 100) * 100)
+
 export const moisDePrecaution = (precaution: number, depensesMoyennes: number) =>
   depensesMoyennes > 0 ? Math.round((precaution / depensesMoyennes) * 10) / 10 : undefined
 

@@ -83,7 +83,9 @@ export function Mois() {
             Reste à vivre ce mois-ci
             <Aide titre="Reste à vivre" texte="L'argent que tu as vraiment aujourd'hui (compte courant + espèces), moins ce qui doit encore sortir ce mois-ci (charges fixes pas encore payées, abonnements pas encore passés, virements réguliers vers un livret ou un compte joint), plus les revenus réguliers attendus avant le 25. Un revenu reçu à partir du 25 (salaire de fin de mois) sert au mois suivant : il est retiré d'ici, même une fois arrivé. Ce que tu mets de côté sur un livret sort tout de suite de ton compte, donc du reste à vivre." />
           </p>
-          <p className="chiffre text-5xl" style={{ color: reste.reste < 0 ? ETAT.rouge : undefined }}>{formatEuros(reste.reste)}</p>
+          <p className="chiffre text-[min(3rem,12vw)] leading-tight whitespace-nowrap" style={{ color: reste.reste < 0 ? ETAT.rouge : undefined }}>{formatEuros(reste.reste)}</p>
+          {/* Un repère pour la journée (audit du 14/12/2026) : le reste à vivre divisé par les jours qui restent, aujourd'hui compris */}
+          {reste.reste > 0 && <p className="text-sm text-texte-2">≈ {formatEuros(Math.floor(reste.reste / (joursDansMois(mois) - Number(jour.slice(8)) + 1) / 100) * 100)} par jour jusqu'à la fin du mois</p>}
           <p className="mt-1 text-sm text-texte-3">
             {formatEuros(reste.courant)} sur {d.comptes.filter((c) => c.type === 'courant' && !c.archive).length > 1 ? 'tes comptes courants' : 'ton compte'}{reste.especes ? ` ${reste.especes < 0 ? '−' : '+'} ${formatEuros(Math.abs(reste.especes))} en espèces` : ''}
             {reste.fixesRestantes > 0 && ` − ${formatEuros(reste.fixesRestantes)} de charges fixes à venir`}
@@ -116,7 +118,7 @@ export function Mois() {
       ) : (
         <Carte>
           <p className="text-sm text-texte-2">Mis de côté en {nomMois(mois).split(' ')[0]}</p>
-          <p className="chiffre text-5xl" style={{ color: r.epargne < 0 ? ETAT.rouge : undefined }}>{formatEuros(r.epargne, { signe: true })}</p>
+          <p className="chiffre text-[min(3rem,12vw)] leading-tight whitespace-nowrap" style={{ color: r.epargne < 0 ? ETAT.rouge : undefined }}>{formatEuros(r.epargne, { signe: true })}</p>
           <p className="mt-1 text-sm text-texte-3">{formatEuros(r.revenus)} de revenus − {formatEuros(r.depenses)} dépensés</p>
           <button type="button" onClick={() => setVoirBilan(true)} className="mt-1 min-h-9 text-sm font-semibold text-accent">Bilan du mois ›</button>
         </Carte>
@@ -132,7 +134,7 @@ export function Mois() {
         </Link>
       ) : (r.investi > 0 || Number(jour.slice(8)) >= 20) && (
         <div className="flex justify-between gap-2 rounded-[14px] bg-surface px-4 py-2.5 text-sm text-texte-2">
-          {Number(jour.slice(8)) >= 20 && <span>Épargné <b className="chiffre" style={{ color: r.epargne < 0 ? ETAT.rouge : 'var(--color-texte)' }}>{formatEuros(r.epargne, { signe: true })}</b><Aide titre="Épargné ce mois-ci" texte="Revenus du mois − dépenses du mois, jusqu'à aujourd'hui. Il bouge jusqu'à la fin du mois. Un virement d'un livret vers un placement n'est pas de l'épargne en plus." /></span>}
+          {Number(jour.slice(8)) >= 20 && <span>Mis de côté <b className="chiffre" style={{ color: r.epargne < 0 ? ETAT.rouge : 'var(--color-texte)' }}>{formatEuros(r.epargne, { signe: true })}</b><Aide titre="Mis de côté ce mois-ci" texte="Revenus du mois − dépenses du mois, jusqu'à aujourd'hui. Il bouge jusqu'à la fin du mois. Un virement d'un livret vers un placement n'est pas de l'épargne en plus." /></span>}
           <span>Investi <b className="chiffre text-texte">{formatEuros(r.investi)}</b></span>
         </div>
       ))}
@@ -194,7 +196,7 @@ export function Mois() {
                   <span className="flex min-w-0 items-center gap-1.5 truncate font-medium"><IconeCategorie cle={c.emoji} className="h-4 w-4 shrink-0 text-texte-2" />{c.nom}{c.fixe && <span className="ml-1 text-xs text-texte-3">fixe</span>}</span>
                   <span className="shrink-0 tabular-nums">
                     <b>{formatEuros(depense)}</b>
-                    {plafond ? <span className="text-texte-3"> / {formatEuros(plafond)}</span> : <span className="text-texte-3"> · pas de plafond</span>}
+                    {!!plafond && <span className="text-texte-3"> / {formatEuros(plafond)}</span>}
                   </span>
                 </div>
                 {plafond ? (

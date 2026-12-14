@@ -42,8 +42,8 @@ apresPremiereSynchro().then(async () => {
     // Séances faites restées sans contrôle bloc par bloc : fichier redemandé (23/11/2026)
     ['contrôles manquants', () => import('./modules/entrainement/import/intervals').then((m) => m.completerControles())],
   ]
-  // Appli Budget (3/12/2026) : seulement les tâches du Budget (l'Entraînement se met à jour dans Cycle)
-  for (const [nom, etape] of etapes.filter(([n]) => !APPLI_BUDGET || n === 'budget')) await etape().catch((e) => signalerErreur(e, `Démarrage (${nom})`))
+  // Chaque appli ses propres tâches (3/12/2026, audit du 14/12/2026 : Cycle lançait encore celles du Budget)
+  for (const [nom, etape] of etapes.filter(([n]) => (n === 'budget') === APPLI_BUDGET)) await etape().catch((e) => signalerErreur(e, `Démarrage (${nom})`))
 })
 // Au retour dans l'appli
 document.addEventListener('visibilitychange', () => {

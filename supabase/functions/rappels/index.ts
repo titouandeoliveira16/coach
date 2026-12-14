@@ -17,6 +17,7 @@
 // Aucun secret à ajouter : les clés VAPID sont créées et gardées par la fonction elle-même.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { aConfirmer, debutFenetre, type AbonnementS, type CategorieS, type EtatsS, type MouvementS } from './abonnements.ts'
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 const CONTACT = 'https://titouandeoliveira16.github.io/coach/'
@@ -208,34 +209,31 @@ function lendemain(date: string) {
   return d.toISOString().slice(0, 10)
 }
 
-/**
- * Noms des abonnements à confirmer ce jour-là, même règle que l'appli : échéance passée (ce mois-ci, ou le mois précédent
- * jamais traitée), ni payée, ni sautée, ni remise à plus tard, ni déjà saisie à la main (même catégorie, montant à ± 10 %).
- */
-async function abonnementsAVerifier(userId: string, date: string) {
-  const v = (await ligne(userId, 'reglages', 'abonnements'))?.valeur as
-    { abonnements?: { id: string; nom: string; jour: number; actif: boolean; depuis: string; montant: number; categorieId: string }[]; etatsAbonnements?: Record<string, { statut?: string; relance?: string }> } | undefined
-  if (!v?.abonnements?.length) return []
-  const mois = date.slice(0, 7)
-  const d = new Date(`${mois}-15T12:00:00Z`)
-  d.setUTCMonth(d.getUTCMonth() - 1)
-  const precedent = d.toISOString().slice(0, 7)
+/** Nombre d'échéances à confirmer ce jour-là (abonnements, revenus et virements réguliers), même règle que l'appli. */
+async function nombreAConfirmer(userId: string, date: string) {
+  const v = (await ligne(userId, 'reglages', 'abonnements'))?.valeur as { abonnements?: AbonnementS[]; etatsAbonnements?: EtatsS } | undefined
+  if (!v?.abonnements?.length) return 0
   const { data } = await admin.from('donnees').select('valeur').eq('user_id', userId).eq('table_nom', 'mouvements').eq('supprime', false)
-    .gte('valeur->>date', `${precedent}-01`)
-  const mouvements = (data ?? []).map((x) => x.valeur as { date: string; montant: number; categorieId?: string; abonnementId?: string })
-  const aVerifier = (a: NonNullable<typeof v.abonnements>[number], m: string) => {
-    const fin = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).getUTCDate()
-    const ech = `${m}-${String(Math.min(a.jour, fin)).padStart(2, '0')}`
-    const e = v.etatsAbonnements?.[`${a.id}|${m}`]
-    // Même règle que l'appli (budget/calculs.ts, dejaSaisi) : à 10 jours de l'échéance, même catégorie ou sa catégorie
-    // principale (préfixe de l'identifiant), montant à 10 % près
-    const proche = (x: { date: string }) => !!x.date && Math.abs(Date.parse(x.date) - Date.parse(ech)) <= 10 * 86_400_000
-    const memeCat = (c?: string) => !!c && (c === a.categorieId || a.categorieId.startsWith(`${c}-`))
-    const saisi = mouvements.some((x) => (x.abonnementId === a.id && (x.date?.startsWith(m) || proche(x)))
-      || (!x.abonnementId && proche(x) && memeCat(x.categorieId) && Math.abs(x.montant - a.montant) <= a.montant * 0.1))
-    return a.actif && ech >= a.depuis && ech <= date && !e?.statut && (!e?.relance || e.relance <= date) && !saisi
-  }
-  return v.abonnements.filter((a) => aVerifier(a, precedent) || aVerifier(a, mois)).map((a) => a.nom)
+    .gte('valeur->>date', debutFenetre(date))
+  const { data: cats } = await admin.from('donnees').select('valeur').eq('user_id', userId).eq('table_nom', 'categories').eq('supprime', false)
+  return aConfirmer(v.abonnements, v.etatsAbonnements ?? {}, (data ?? []).map((x) => x.valeur as MouvementS),
+    (cats ?? []).map((x) => x.valeur as CategorieS), date).length
+}
+
+/**
+ * Relevés à faire ce mois-ci, comme la carte « À faire » de l'appli (audit du 14/12/2026 : avant, la notification du 5
+ * partait même sans placement) : placements et comptes joints ouverts avant ce mois, sans relevé depuis le 1er.
+ */
+async function relevesAFaire(userId: string, date: string) {
+  const premier = `${date.slice(0, 7)}-01`
+  const { data } = await admin.from('donnees').select('valeur').eq('user_id', userId).eq('table_nom', 'comptes').eq('supprime', false)
+  const comptes = (data ?? []).map((x) => x.valeur as { id: string; type: string; archive?: boolean; dateDepart: string })
+    .filter((c) => !c.archive && (c.type === 'investissement' || c.type === 'joint') && c.dateDepart < premier)
+  if (!comptes.length) return 0
+  const { data: rel } = await admin.from('donnees').select('valeur').eq('user_id', userId).eq('table_nom', 'releves').eq('supprime', false)
+    .gte('valeur->>date', premier)
+  const faits = new Set((rel ?? []).map((x) => (x.valeur as { compteId: string }).compteId))
+  return comptes.filter((c) => !faits.has(c.id)).length
 }
 
 /** Vrai si l'utilisateur a des comptes dans le Budget. */
@@ -257,8 +255,9 @@ function dansLHeure(heure: string, debut: string) {
 
 /** Vrai si un mouvement du budget a été saisi ou modifié aujourd'hui (dans le fuseau de l'appareil). */
 async function saisiAujourdhui(userId: string, fuseau: string, date: string) {
+  // Confirmer un abonnement n'est pas une saisie (audit du 14/12/2026 : avant, ça coupait le vrai rappel)
   const { data } = await admin.from('donnees').select('modifie_le').eq('user_id', userId).eq('table_nom', 'mouvements').eq('supprime', false)
-    .order('modifie_le', { ascending: false }).limit(1).maybeSingle()
+    .is('valeur->>abonnementId', null).order('modifie_le', { ascending: false }).limit(1).maybeSingle()
   if (!data) return false
   return new Intl.DateTimeFormat('en-CA', { timeZone: fuseau }).format(new Date(data.modifie_le)) === date
 }
@@ -409,24 +408,37 @@ async function rappelsDe(a: any, c: ClesVapid, remontees: { titre: string; texte
 
     // Budget : rappel de saisie à l'heure choisie dans l'appli (réglage synchronisé « budget »).
     // L'appel a lieu tous les quarts d'heure : le rappel part au premier passage réussi de l'heure choisie, une fois par jour.
-    const budget = (await ligne(a.user_id, 'reglages', 'budget'))?.valeur as { rappelActif?: boolean; rappelHeure?: string; rappelReleves?: boolean; rappelControle?: boolean; rappelAbonnements?: boolean; dernierControle?: string } | undefined
-    // Relevés du mois : le 5 à 9 h (sauf si désactivé dans Budget → Réglages), pour qui utilise le Budget
-    if (appliBudget && t.date.endsWith('-05') && dansLHeure(t.heure, '09:00') && budget?.rappelReleves !== false && (await utiliseBudget(a.user_id)))
-      messages.push({ titre: '📈 Relevés du mois', texte: '2 minutes : note la valeur du jour de tes placements (PEA, CTO…). Pas tes livrets : ils suivent tes virements.', tag: 'releves', url: versBudget('patrimoine') })
-    // Dimanche, à l'heure du rappel du soir : contrôle du solde du compte courant (sauf si déjà fait aujourd'hui)
-    if (appliBudget && t.jour === 0 && budget?.rappelControle !== false && budget?.dernierControle !== t.date && dansLHeure(t.heure, budget?.rappelHeure ?? '21:00') && (await utiliseBudget(a.user_id)))
-      messages.push({ titre: '🔍 Contrôle de la semaine', texte: "1 minute : compare le solde de ton compte courant avec celui de ta banque.", tag: 'controle', url: versBudget('mois') })
-    // Abonnements dont le prélèvement est passé et pas encore confirmé (réglage « abonnements »), à l'heure du rappel du soir,
-    // sauf si coupé dans Budget → Réglages
-    if (appliBudget && budget?.rappelAbonnements !== false && dansLHeure(t.heure, budget?.rappelHeure ?? '21:00')) {
-      const n = await abonnementsAVerifier(a.user_id, t.date)
-      if (n.length) messages.push({ titre: '🔁 Abonnements', texte: `${n.join(', ')} : est-ce passé sur ton compte ?`, tag: 'abonnements', url: versBudget('mois') })
+    const budget = (await ligne(a.user_id, 'reglages', 'budget'))?.valeur as { rappelActif?: boolean; rappelHeure?: string; rappelReleves?: boolean; rappelControle?: boolean; rappelAbonnements?: boolean; dernierControle?: string; aJourLe?: string; bilanVu?: string } | undefined
+    // Relevés du mois : le 5 à 9 h (sauf si désactivé dans Budget → Réglages), seulement s'il y a un relevé à faire
+    if (appliBudget && t.date.endsWith('-05') && dansLHeure(t.heure, '09:00') && budget?.rappelReleves !== false) {
+      const n = await relevesAFaire(a.user_id, t.date)
+      if (n) messages.push({ titre: '📈 Relevés du mois', texte: `2 minutes : ${n > 1 ? `${n} relevés` : 'un relevé'} à faire (placements et compte joint).`, tag: 'releves', url: versBudget('patrimoine') })
     }
-    if (appliBudget && budget?.rappelActif && dansLHeure(t.heure, budget.rappelHeure ?? '21:00')) {
-      if (t.date.endsWith('-01'))
-        messages.push({ titre: '📊 Bilan du mois', texte: 'Ton bilan du mois dernier est prêt. Les relevés, ce sera le 5 (après tes revenus de début de mois).', tag: 'bilan', url: versBudget('mois') })
-      else if (!(await saisiAujourdhui(a.user_id, a.fuseau, t.date)))
-        messages.push({ titre: '💶 Budget', texte: "Tes dépenses du jour : 10 secondes chacune, avant d'oublier.", tag: 'budget', url: versBudget('mois?saisie=1') })
+    // Le soir, à l'heure choisie : une seule notification qui regroupe tout (audit du 14/12/2026 : avant, jusqu'à 3 à la
+    // même minute le dimanche). Aucun nom ni montant sur l'écran verrouillé.
+    if (appliBudget && dansLHeure(t.heure, budget?.rappelHeure ?? '21:00')) {
+      const lignes: string[] = []
+      let ecran = 'mois'
+      const mois = t.date.slice(0, 7)
+      const precedent = new Date(Date.UTC(Number(mois.slice(0, 4)), Number(mois.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7)
+      // « Rien dépensé aujourd'hui » ou « C'est à jour » touché dans l'appli : pas de rappel de saisie
+      const aJour = budget?.aJourLe === t.date || budget?.dernierControle === t.date
+      if (budget?.rappelActif && t.date.endsWith('-01')) {
+        if (budget.bilanVu !== precedent) lignes.push('ton bilan du mois dernier est prêt')
+      } else if (budget?.rappelActif && !aJour && !(await saisiAujourdhui(a.user_id, a.fuseau, t.date))) {
+        lignes.push("tes dépenses du jour (ou « Rien dépensé aujourd'hui »)")
+        ecran = 'mois?saisie=1'
+      }
+      if (budget?.rappelAbonnements !== false) {
+        const n = await nombreAConfirmer(a.user_id, t.date)
+        if (n) lignes.push(`${n} prélèvement${n > 1 ? 's' : ''} ou virement${n > 1 ? 's' : ''} à confirmer`)
+      }
+      if (t.jour === 0 && budget?.rappelControle !== false && budget?.dernierControle !== t.date && (await utiliseBudget(a.user_id)))
+        lignes.push('le contrôle du solde de la semaine')
+      if (lignes.length) {
+        const texte = lignes.join(' · ')
+        messages.push({ titre: '💶 Budget', texte: texte.charAt(0).toUpperCase() + texte.slice(1), tag: 'soir', url: versBudget(lignes.length === 1 ? ecran : 'mois') })
+      }
     }
 
     const envoyesDuJour = { ...dejaEnvoyes }

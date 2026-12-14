@@ -417,3 +417,31 @@ describe('audit du 14/12/2026', () => {
     }
   })
 })
+
+describe('idées de l’audit du 14/12/2026', () => {
+  const base: Donnees = {
+    comptes: [compte('courant', 'courant', 100000), { ...compte('livret', 'epargne', 300000) }, { ...compte('voyage', 'epargne', 200000), projet: true }, compte('pea', 'investissement', 100000)],
+    categories, plafonds: [], releves: [], mouvements: [],
+  }
+  it('épargne de précaution : sans les livrets pour un projet ; ce qu’il manque pour 3 mois', async () => {
+    const { epargnePrecaution, manquePourPrecaution } = await import('./calculs')
+    expect(epargnePrecaution(base, '2026-11-15')).toBe(300000)
+    expect(manquePourPrecaution(300000, 150000)).toBe(150000)
+    expect(manquePourPrecaution(500000, 150000)).toBe(0)
+    expect(manquePourPrecaution(300000, 133333)).toBe(100000)
+  })
+  it('bilan : ton épargne du mois à part de la Bourse', () => {
+    const d: Donnees = {
+      ...base,
+      mouvements: [
+        mvt({ type: 'revenu', montant: 150000, date: '2026-11-28', compteId: 'courant', categorieId: 'salaire' }),
+        mvt({ type: 'depense', montant: 40000, date: '2026-11-10', compteId: 'courant', categorieId: 'courses' }),
+      ],
+      releves: [{ id: 'r1', compteId: 'pea', date: '2026-11-30', valeur: 90000 }],
+    }
+    const b = bilanMois(d, '2026-11')
+    // Salaire du 28 : compté pour décembre dans les revenus, mais bien arrivé en novembre sur le compte
+    expect(b.flux).toBe(110000)
+    expect(b.patrimoineFin - b.patrimoineDebut!).toBe(110000 - 10000)
+  })
+})

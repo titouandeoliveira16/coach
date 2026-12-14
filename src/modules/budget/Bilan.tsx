@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatEuros } from '../../core/format'
-import { bilanMois, decalerMois, nomMois, repartition503020, type Donnees } from './calculs'
+import { bilanMois, decalerMois, nomMois, repartition503020, verseEpargneDuMois, type Donnees } from './calculs'
 import { nomParts, PARTS_DEFAUT, useReglagesBudget } from './donnees'
 
 /**
@@ -63,12 +63,28 @@ export function Bilan({ d, mois, rituel = false }: { d: Donnees; mois: string; r
         <p className="mb-1 text-[13px] font-semibold text-texte-2">Patrimoine</p>
         <p className="flex justify-between"><span className="text-texte-2">Fin du mois</span><span className="font-semibold">{formatEuros(b.patrimoineFin)}</span></p>
         {evolution !== undefined && <p className="flex justify-between"><span className="text-texte-2">Sur le mois</span><span className="font-semibold" style={{ color: evolution >= 0 ? 'var(--color-bon)' : 'var(--color-mauvais)' }}>{formatEuros(evolution, { signe: true })}</span></p>}
+        {/* Ton effort et les marchés à part (audit du 14/12/2026) : un mois rouge à cause de la Bourse n'est pas un mauvais mois */}
+        {evolution !== undefined && evolution !== b.flux && (
+          <>
+            <p className="flex justify-between pl-3"><span className="text-texte-3">dont ton épargne</span><span className="tabular-nums">{formatEuros(b.flux, { signe: true })}</span></p>
+            <p className="flex justify-between pl-3"><span className="text-texte-3">dont Bourse, intérêts et joint</span><span className="tabular-nums">{formatEuros(evolution - b.flux, { signe: true })}</span></p>
+          </>
+        )}
       </div>}
+
+      {/* Où en sont tes objectifs du mois (audit du 14/12/2026) */}
+      {(!!reglages.objectifEpargne || !!reglages.objectifInvest) && (
+        <div>
+          <p className="mb-1 text-[13px] font-semibold text-texte-2">Objectifs du mois</p>
+          {!!reglages.objectifEpargne && <Objectif nom={d.comptes.some((c) => c.type === 'joint') ? 'Livrets et joint' : 'Livrets'} fait={verseEpargneDuMois(d, mois)} objectif={reglages.objectifEpargne} />}
+          {!!reglages.objectifInvest && <Objectif nom="Investi" fait={b.resume.investi} objectif={reglages.objectifInvest} />}
+        </div>
+      )}
 
       {rituel && (
         <div className="rounded-xl bg-surface-2 p-3">
           <p className="font-semibold">Pour bien démarrer le mois :</p>
-          <Link to="/budget/patrimoine" className="mt-1 block text-accent">Le 5 : relevés de tes placements (PEA, CTO, Bricks) ›</Link>
+          <Link to="/budget/patrimoine" className="mt-1 block text-accent">Le 5 : relevés de tes placements et du compte joint ›</Link>
           <Link to="/budget/plafonds" className="mt-1 block text-accent">Ajuste tes plafonds si besoin ›</Link>
         </div>
       )}
@@ -76,3 +92,13 @@ export function Bilan({ d, mois, rituel = false }: { d: Donnees; mois: string; r
   )
 }
 
+
+function Objectif({ nom, fait, objectif }: { nom: string; fait: number; objectif: number }) {
+  const atteint = fait >= objectif
+  return (
+    <p className="flex justify-between">
+      <span className="text-texte-2">{nom}</span>
+      <span className="tabular-nums"><b>{formatEuros(fait)}</b><span className="text-texte-3"> / {formatEuros(objectif)}</span>{atteint && <span className="text-bon"> ✓</span>}</span>
+    </p>
+  )
+}

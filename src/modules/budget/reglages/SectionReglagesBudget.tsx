@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { pluriel } from '../../../core/format'
+import { teinte } from '../teinte'
 import { Bouton } from '../../../core/ui/Bouton'
 import { Repliable } from '../../../core/ui/Repliable'
 import { Feuille } from '../../../core/ui/Feuille'
@@ -32,32 +34,31 @@ export function SectionReglagesBudget() {
   return (
     <>
       <Repliable titre="Rappels"
-        resume={[r.rappelActif ? `saisie à ${r.rappelHeure.replace(':', ' h ')}` : 'pas de rappel de saisie', r.rappelReleves !== false && 'relevés le 5', r.rappelControle !== false && 'contrôle le dimanche', r.rappelAbonnements !== false && 'abonnements'].filter(Boolean).join(' · ')}>
+        resume={[`le soir à ${r.rappelHeure.replace(':', ' h ')}`, r.rappelActif && 'saisie', r.rappelAbonnements !== false && 'à confirmer', r.rappelControle !== false && 'contrôle le dimanche', r.rappelReleves !== false && 'relevés le 5'].filter(Boolean).join(' · ')}>
+        {/* L'heure sert à tous les rappels du soir, même sans le rappel de saisie (audit du 14/12/2026) */}
         <label className="flex items-center justify-between py-1.5">
-          <span className="text-texte-2">Rappel chaque jour</span>
-          <input type="checkbox" checked={r.rappelActif} onChange={(e) => modifier({ rappelActif: e.target.checked })} className="h-6 w-6 accent-[#facc15]" />
+          <span className="text-texte-2">Heure des rappels du soir</span>
+          <select value={r.rappelHeure} onChange={(e) => modifier({ rappelHeure: e.target.value })} className="rounded-lg border border-bordure bg-surface-2 px-3 py-2 font-semibold">
+            {HEURES.map((h) => <option key={h} value={h}>{h.replace(':', ' h ')}</option>)}
+          </select>
         </label>
-        {r.rappelActif && (
-          <label className="flex items-center justify-between py-1.5">
-            <span className="text-texte-2">À</span>
-            <select value={r.rappelHeure} onChange={(e) => modifier({ rappelHeure: e.target.value })} className="rounded-lg border border-bordure bg-surface-2 px-3 py-2 font-semibold">
-              {HEURES.map((h) => <option key={h} value={h}>{h.replace(':', ' h ')}</option>)}
-            </select>
-          </label>
-        )}
-        <label className="flex items-center justify-between py-1.5">
-          <span className="text-texte-2">Relevés du mois le 5 à 9 h (compte courant et placements)</span>
-          <input type="checkbox" checked={r.rappelReleves !== false} onChange={(e) => modifier({ rappelReleves: e.target.checked })} className="h-6 w-6 accent-[#facc15]" />
+        <label className="flex items-center justify-between gap-3 py-1.5">
+          <span className="text-texte-2">Saisir tes dépenses du jour</span>
+          <input type="checkbox" checked={r.rappelActif} onChange={(e) => modifier({ rappelActif: e.target.checked })} className="h-6 w-6 shrink-0 accent-[#facc15]" />
         </label>
-        <label className="flex items-center justify-between py-1.5">
-          <span className="text-texte-2">Contrôle du solde du compte courant le dimanche</span>
-          <input type="checkbox" checked={r.rappelControle !== false} onChange={(e) => modifier({ rappelControle: e.target.checked })} className="h-6 w-6 shrink-0 accent-[#facc15]" />
-        </label>
-        <label className="flex items-center justify-between py-1.5">
-          <span className="text-texte-2">Abonnements à vérifier, le jour du prélèvement (à l'heure du rappel du soir)</span>
+        <label className="flex items-center justify-between gap-3 py-1.5">
+          <span className="text-texte-2">Prélèvements et virements à confirmer</span>
           <input type="checkbox" checked={r.rappelAbonnements !== false} onChange={(e) => modifier({ rappelAbonnements: e.target.checked })} className="h-6 w-6 shrink-0 accent-[#facc15]" />
         </label>
-        <p className="text-xs text-texte-3">Pas de rappel de saisie si tu as déjà saisi quelque chose ce jour-là. Les notifications ne montrent jamais de montant. Le 1er du mois, tu reçois aussi l'annonce de ton bilan. Les notifications doivent être activées une fois pour toute l'appli : Accueil → Réglages.</p>
+        <label className="flex items-center justify-between gap-3 py-1.5">
+          <span className="text-texte-2">Contrôle du solde le dimanche</span>
+          <input type="checkbox" checked={r.rappelControle !== false} onChange={(e) => modifier({ rappelControle: e.target.checked })} className="h-6 w-6 shrink-0 accent-[#facc15]" />
+        </label>
+        <label className="flex items-center justify-between gap-3 py-1.5">
+          <span className="text-texte-2">Relevés du 5 (placements et compte joint), à 9 h</span>
+          <input type="checkbox" checked={r.rappelReleves !== false} onChange={(e) => modifier({ rappelReleves: e.target.checked })} className="h-6 w-6 shrink-0 accent-[#facc15]" />
+        </label>
+        <p className="text-xs text-texte-3">Le soir, une seule notification regroupe ce qu'il y a à faire, et rien si tout est à jour : déjà saisi, « Rien dépensé aujourd'hui » ou « C'est à jour ». Le 1er du mois, elle annonce ton bilan s'il n'est pas déjà lu. Elle ne montre jamais de montant ni de nom. Les notifications s'activent une fois sur ce téléphone, plus bas dans « L'appli ».</p>
       </Repliable>
 
       {/* L'import du relevé, geste du mois, remonte sous les rappels (audit du 14/12/2026) */}
@@ -71,7 +72,7 @@ export function SectionReglagesBudget() {
             const sous = d.categories.filter((s) => s.parentId === c.id && !s.archive)
             return (
               <button key={c.id} type="button" onClick={() => setOuverte(c)} className="flex w-full items-center gap-3 py-2 text-left active:opacity-60">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" style={{ background: `color-mix(in srgb, ${c.couleur} 25%, transparent)`, color: c.couleur }}><IconeCategorie cle={c.emoji} /></span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" style={{ background: `color-mix(in srgb, ${c.couleur} 25%, transparent)`, color: teinte(c.couleur) }}><IconeCategorie cle={c.emoji} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{c.nom}{c.nature && <span className="ml-1 text-xs text-texte-3">{c.nature}</span>}{c.fixe && <span className="ml-1 text-xs text-texte-3">fixe</span>}</span>
                   {sous.length > 0 && <span className="block truncate text-xs text-texte-3">{sous.map((s) => s.nom).join(', ')}</span>}
@@ -86,7 +87,7 @@ export function SectionReglagesBudget() {
 
       {d.categories.some((c) => c.archive && !c.parentId) && (
         <Repliable titre="Catégories archivées" libelle="Voir" ouvert={archivees} onBasculer={setArchivees}
-          resume={`${d.categories.filter((c) => c.archive && !c.parentId).length} catégorie(s)`}>
+          resume={pluriel(d.categories.filter((c) => c.archive && !c.parentId).length, 'catégorie')}>
           {archivees && (
             <div>
               {d.categories.filter((c) => c.archive && !c.parentId).map((c) => (
@@ -165,7 +166,7 @@ function FicheCategorie({ initiale, toutes, nouvelle, onFermer }: {
                 {sous.map((s) => (
                   <div key={s.id} className="flex items-center justify-between py-1.5">
                     <span>{s.nom}</span>
-                    <button type="button" onClick={() => enregistrerCategorie({ ...s, archive: true })} className="text-sm text-texte-3">Retirer</button>
+                    <button type="button" onClick={() => enregistrerCategorie({ ...s, archive: true })} className="min-h-11 px-2 text-sm text-texte-3">Archiver</button>
                   </div>
                 ))}
                 <div className="mt-1 flex gap-2">

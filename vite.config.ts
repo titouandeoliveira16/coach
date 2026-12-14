@@ -36,7 +36,13 @@ const manifesteBudget = {
 export default defineConfig({
   base: BASE,
   // Deux pages d'entrée : Cycle (index.html) et l'appli Budget (budget/index.html, 3/12/2026)
-  build: { rollupOptions: { input: { main: 'index.html', budget: 'budget/index.html' } } },
+  build: {
+    rollupOptions: {
+      input: { main: 'index.html', budget: 'budget/index.html' },
+      // Lecteur des fichiers .FIT (Cycle seulement, gros) : à part, pour ne pas le mettre en cache d'avance (ci-dessous)
+      output: { manualChunks: (id: string) => (id.includes('@garmin') ? 'lecteur-fit' : undefined) },
+    },
+  },
   // Numéro de version affiché dans Réglages
   define: { __VERSION__: JSON.stringify(process.env.npm_package_version) },
   plugins: [
@@ -72,7 +78,10 @@ export default defineConfig({
         importScripts: ['push-sw.js'],
         // L'appli Budget a sa propre page : hors ligne, elle ne doit pas tomber sur celle de Cycle
         navigateFallbackDenylist: [/\/budget\//],
-        globIgnores: ['**/budget/manifest.webmanifest'],
+        // Le lecteur .FIT (430 Ko) n'est plus téléchargé d'avance, ni par Budget ni par Cycle (audit du 14/12/2026) :
+        // il arrive au premier import d'un fichier de montre, puis reste en cache
+        globIgnores: ['**/budget/manifest.webmanifest', '**/lecteur-fit-*.js'],
+        runtimeCaching: [{ urlPattern: /\/assets\/lecteur-fit-.*\.js$/, handler: 'CacheFirst', options: { cacheName: 'lecteur-fit', expiration: { maxEntries: 2 } } }],
       },
     }),
     manifesteBudget,

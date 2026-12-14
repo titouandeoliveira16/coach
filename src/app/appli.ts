@@ -5,3 +5,5 @@
  */
 export const APPLI_BUDGET = typeof location !== 'undefined' && /\/budget(\/|\/index\.html)?$/.test(location.pathname)
 export const NOM_APPLI = APPLI_BUDGET ? 'Budget' : 'Cycle'
+// Repère pour les styles propres au Budget (jaune foncé en texte sur fond clair, src/index.css)
+if (APPLI_BUDGET) document.documentElement.classList.add('appli-budget')

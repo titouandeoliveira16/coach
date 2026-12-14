@@ -26,13 +26,17 @@ async function appeler<T>(route: string, corps: unknown, avecSession = false): P
  * Irréversible.
  */
 export async function supprimerMonCompte() {
+  // Rien ne reste sur ce téléphone (audit du 14/12/2026) : rappels coupés, base locale et mémoires du navigateur effacées
+  await (await import('./notifications')).desactiverRappels().catch(() => {})
   await appeler('supprimer-compte', {}, true)
-  const { TABLES_DONNEES } = await import('./db')
-  await db.transaction('rw', [...TABLES_DONNEES(), db.suppressions], async () => {
-    for (const t of [...TABLES_DONNEES(), db.suppressions]) await t.clear()
-  })
-  for (const k of Object.keys(localStorage)) if (k.startsWith('coach-synchro')) localStorage.removeItem(k)
-  await supabase.auth.signOut()
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+  db.close()
+  await db.delete().catch(() => {})
+  try {
+    localStorage.clear()
+    sessionStorage.clear()
+  } catch { /* stockage indisponible */ }
+  location.reload()
 }
 
 /** Toutes les données de cet appareil dans un fichier JSON (sauvegarde personnelle). */

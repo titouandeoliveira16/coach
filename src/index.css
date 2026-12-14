@@ -45,6 +45,8 @@
 
   /* Accent du module affiché (remplacé dynamiquement) */
   --color-accent: var(--accent, #ff6a13);
+  /* Argent placé (Budget) : distinct du jaune de l'appli */
+  --color-investi: #60a5fa;
 
   --font-sans: 'Archivo Variable', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
@@ -68,8 +70,9 @@
     --color-z5: #e0600f;
     --color-z6: #d6343a;
     --color-bon: #1e8e3e;
-    --color-attention: #c96a00;
+    --color-attention: #a35600;
     --color-mauvais: #d70015;
+    --color-investi: #1d6fd1;
     --color-sommeil: #6e56cf;
     --color-nutri: #0b8794;
     --color-entrainement: #e8590c;
@@ -80,7 +83,11 @@
     --color-catalogue: #0f9e8c;
     --color-revision: #2563eb;
     --color-piste: #d1d1d6;
+    /* Couleurs de catégories choisies (pastel) : assombries pour se voir sur fond blanc (audit du 14/12/2026) */
+    --mix-teinte: 60%;
   }
+  /* Budget : le jaune en texte est illisible sur fond blanc ; les boutons jaunes (texte noir) restent jaunes */
+  .appli-budget .text-accent { color: color-mix(in srgb, var(--color-accent) 62%, #000); }
   /* Sur iPhone, l'heure et la batterie restent blanches en plein écran : une bande sombre derrière elles */
   body::before {
     content: '';

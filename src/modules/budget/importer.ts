@@ -44,15 +44,15 @@ export function lireImport(texte: string): FichierImport {
   try {
     f = JSON.parse(texte)
   } catch {
-    throw new Error('Fichier illisible : ce n’est pas un fichier d’import du Budget.')
+    throw new Error('Fichier illisible. Pour le relevé de ta banque, choisis le format CSV ; sinon, il faut un fichier préparé pour l’appli.')
   }
   if (!Array.isArray(f?.mouvements)) throw new Error('Aucun mouvement dans ce fichier.')
   f.mouvements.forEach((m, i) => {
     const ligne = `Ligne ${i + 1} incorrecte`
     if (!m || typeof m !== 'object') throw new Error(`${ligne}.`)
-    if (!TYPES.includes(m.type)) throw new Error(`${ligne} : type inconnu.`)
-    if (typeof m.montant !== 'number' || !Number.isFinite(m.montant) || m.montant <= 0 || m.montant > MONTANT_MAX) throw new Error(`${ligne} : montant.`)
-    if (!dateValide(m.date)) throw new Error(`${ligne} : date.`)
+    if (!TYPES.includes(m.type)) throw new Error(`${ligne} : le type doit être depense, revenu, virement ou investissement.`)
+    if (typeof m.montant !== 'number' || !Number.isFinite(m.montant) || m.montant <= 0 || m.montant > MONTANT_MAX) throw new Error(`${ligne} : le montant doit être un nombre positif, en euros (ex. 12.5).`)
+    if (!dateValide(m.date)) throw new Error(`${ligne} : la date doit s’écrire AAAA-MM-JJ (ex. 2026-12-14).`)
     if (![m.id, m.compte, m.vers, m.categorie, m.note, m.rembourse].every(texteOuRien)) throw new Error(`${ligne} : texte attendu.`)
     if ((m.type === 'virement' || m.type === 'investissement') && !m.vers) throw new Error(`${ligne} : compte d’arrivée (« vers ») manquant.`)
   })
@@ -70,7 +70,9 @@ function identifiants(f: FichierImport): string[] {
   const vus = new Map<string, number>()
   return f.mouvements.map((m) => {
     if (m.id) return m.id.slice(0, 190)
-    const id = `import-${m.date}-${m.type}-${Math.round(m.montant * 100)}-${empreinte(`${m.compte ?? ''}|${m.vers ?? ''}|${m.note ?? ''}`)}`
+    // Rien de lisible dans l'identifiant (audit du 14/12/2026) : il reste sur le serveur après une suppression
+    const contenu = `${m.date}|${m.type}|${Math.round(m.montant * 100)}|${m.compte ?? ''}|${m.vers ?? ''}|${m.note ?? ''}`
+    const id = `import-${empreinte(contenu)}${empreinte(`#${contenu}`)}`
     const n = (vus.get(id) ?? 0) + 1
     vus.set(id, n)
     return n > 1 ? `${id}-${n}` : id
@@ -90,7 +92,8 @@ async function dejaLa(f: FichierImport): Promise<boolean[]> {
   const restant = new Map<string, number>()
   const ajouter = (k: string) => restant.set(k, (restant.get(k) ?? 0) + 1)
   for (const m of await db.mouvements.toArray()) if (m.id.startsWith('import-')) ajouter(cleImport(m))
-  for (const k of ((await db.reglages.get(CLE_IMPORTS_SUPPRIMES))?.valeur as string[] | undefined) ?? []) ajouter(k)
+  // Anciennes clés en clair (version 16.29.0) : comparées par leur empreinte
+  for (const k of ((await db.reglages.get(CLE_IMPORTS_SUPPRIMES))?.valeur as string[] | undefined) ?? []) ajouter(k.includes('|') ? empreinte(k) : k)
   const res: boolean[] = []
   for (const [i, m] of f.mouvements.entries()) {
     const k = cleLigne(m)

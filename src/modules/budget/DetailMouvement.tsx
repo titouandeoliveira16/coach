@@ -32,7 +32,7 @@ export function DetailMouvement({ m, onFermer }: { m: Mouvement; onFermer: () =>
         {confirmer ? (
           <Bouton className="!bg-mauvais" onClick={async () => { await supprimerMouvement(m.id); onFermer() }}>Confirmer la suppression</Bouton>
         ) : (
-          <button type="button" onClick={() => setConfirmer(true)} className="w-full py-2 text-sm text-mauvais">Supprimer</button>
+          <button type="button" onClick={() => setConfirmer(true)} className="min-h-11 w-full py-2 text-sm text-mauvais">Supprimer</button>
         )}
       </div>
     </Feuille>
