@@ -83,8 +83,6 @@ export function Mois() {
             <Aide titre="Reste à vivre" texte="L'argent que tu as vraiment aujourd'hui (compte courant + espèces), moins ce qui doit encore sortir ce mois-ci (charges fixes pas encore payées, abonnements pas encore passés, virements réguliers vers un livret ou un compte joint), plus les revenus réguliers attendus avant le 25. Un revenu reçu à partir du 25 (salaire de fin de mois) sert au mois suivant : il est retiré d'ici, même une fois arrivé. Ce que tu mets de côté sur un livret sort tout de suite de ton compte, donc du reste à vivre." />
           </p>
           <p className="chiffre text-[min(3rem,12vw)] leading-tight whitespace-nowrap" style={{ color: reste.reste < 0 ? ETAT.rouge : undefined }}>{formatEuros(reste.reste)}</p>
-          {/* Un repère pour la journée (audit du 14/12/2026) : le reste à vivre divisé par les jours qui restent, aujourd'hui compris */}
-          {reste.reste > 0 && <p className="text-sm text-texte-2">≈ {formatEuros(Math.floor(reste.reste / (joursDansMois(mois) - Number(jour.slice(8)) + 1) / 100) * 100)} par jour jusqu'à la fin du mois</p>}
           <p className="mt-1 text-sm text-texte-3">
             {formatEuros(reste.courant)} sur {d.comptes.filter((c) => c.type === 'courant' && !c.archive).length > 1 ? 'tes comptes courants' : 'ton compte'}{reste.especes ? ` ${reste.especes < 0 ? '−' : '+'} ${formatEuros(Math.abs(reste.especes))} en espèces` : ''}
             {reste.fixesRestantes > 0 && ` − ${formatEuros(reste.fixesRestantes)} de charges fixes à venir`}
