@@ -79,7 +79,7 @@ export function ModeEmploiBudget() {
         </Rubrique>
         <Rubrique titre="Importer le relevé de ta banque">
           <p>Dans l'appli ou le site de ta banque : « Exporter mes opérations » au format CSV. Puis Réglages → <B>Importer des mouvements</B>. Le fichier est lu sur ton téléphone, rien n'est envoyé ailleurs.</p>
-          <p>L'appli classe ce qu'elle reconnaît et retient tes corrections. Le reste va dans « À catégoriser » : la carte « À faire » te le rappelle. Les lignes qui ressemblent à ce que tu as déjà saisi à la main sont barrées dans l'aperçu ; tu peux les importer quand même. Réimporter le même relevé ne crée pas de doublon, et une ligne supprimée ne revient pas.</p>
+          <p>L'appli classe ce qu'elle reconnaît et retient tes corrections. Le reste va dans « À catégoriser » : tu peux le corriger quand tu veux dans la Liste, ce n’est pas obligatoire. Les lignes qui ressemblent à ce que tu as déjà saisi à la main sont barrées dans l'aperçu ; tu peux les importer quand même. Réimporter le même relevé ne crée pas de doublon, et une ligne supprimée ne revient pas.</p>
         </Rubrique>
         <Rubrique titre="Rappels">
           <p>Réglages → <B>Rappels</B>. Le soir, à l'heure choisie, <B>une seule</B> notification regroupe ce qu'il y a à faire : tes dépenses du jour, ce qui est à confirmer, le contrôle du dimanche. Rien si tout est à jour : déjà saisi, ou « Rien dépensé aujourd'hui » (en haut de la saisie). Elle ne montre jamais de montant ni de nom.</p>
