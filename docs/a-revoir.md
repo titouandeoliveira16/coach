@@ -28,3 +28,8 @@ moteur de saisons sur la branche `archive-moteur-2026-12-07`.
 - Bryton : pas de lien automatique (l'outil libre intervalssync sait le faire).
 - Versions des actions GitHub à épingler ; avertissements « Fast refresh » / « purity » du lint (sans effet pour toi).
 - Charge (TSS, fond / fatigue / fraîcheur) : pas dans l'appli (essai retiré en 16.20.1, seul le TSS reste sur la séance faite). À utiliser comme indicateur lors de l'audit d'entraîneur, pour ajuster la saison et les mésocycles.
+
+## Idées refusées par Titouan (ne pas reproposer)
+- Budget : « ≈ X € par jour jusqu'à la fin du mois » sous le reste à vivre (retiré le 15/12/2026, refusé deux fois).
+- Budget : rappel « mouvements à classer » dans la carte « À faire » (retiré le 15/12/2026 : une catégorie n'est pas obligatoire, seul le solde compte).
+- Budget : partage des dépenses du compte joint autrement qu'à 50/50 (audit du 14/12/2026, point A10).
