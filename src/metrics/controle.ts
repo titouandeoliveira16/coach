@@ -144,19 +144,38 @@ function alignerAvecScore(plan: number[], reel: number[], ignore?: boolean[]) {
   for (let off = -60; off <= Math.min(900, reel.length - plan.length / 2); off++) {
     let s = 0
     let n = 0
+    let dedans = 0
     for (let i = 0; i < plan.length; i += 2) {
       const j = i + off
-      if (j < 0 || j >= reel.length || ignore?.[j]) continue
-      s += (plan[i] - mp) * (reel[j] - mr)
+      if (ignore?.[j]) continue
       n++
+      // La part de la séance qui tomberait hors du fichier compte comme « ne ressemble pas » (15/12/2026) : sans ça, une
+      // séance répétitive (9′ + 1′) se recalait aussi bien une répétition plus tard, et la fin des blocs sortait du fichier
+      if (j < 0 || j >= reel.length) continue
+      s += (plan[i] - mp) * (reel[j] - mr)
+      dedans++
     }
-    if (n > plan.length / 4 && s / n > score) {
+    if (dedans > plan.length / 4 && s / n > score) {
       score = s / n
       meilleur = off
     }
   }
-  return { off: meilleur, score: score / (ep * er) }
+  const correlation = score / (ep * er)
+  // Sortie sans repère net (Z2 roulée en libre, 15/12/2026) : le meilleur décalage n'est que du bruit et pouvait pousser la fin
+  // des blocs hors du fichier (comptée « pas faite »). On garde alors le départ du fichier comme départ de la séance.
+  return { off: correlation < CORRELATION_MIN ? 0 : meilleur, score: correlation }
 }
+
+/**
+ * Effort à fond compté « fait » dans le pourcentage de réussite (15/12/2026, audit) : avant, les meilleures secondes autour
+ * de l'endroit prévu comptaient toujours, même sans sprint (une Z2 qui oubliait ses sprints faisait 100 %). Sprint ou effort
+ * court (60 s au plus) : au moins ta CP. Effort plus long à fond (test 3′ ou 12′) : en proportion jusqu'à 85 % de ta CP.
+ */
+const SPRINT_FAIT = 1
+const EFFORT_LONG_FAIT = 0.85
+
+/** Ressemblance minimale (corrélation) entre la séance prévue et le fichier pour les recaler l'une sur l'autre. */
+const CORRELATION_MIN = 0.3
 
 /** Un tour (lap) de l'activité, tel qu'Intervals le donne : Zwift en crée un par étape de la séance. */
 export interface Tour {
@@ -354,13 +373,13 @@ export function controlerSeance(o: {
       if (pics) {
         const fcs = pics.map((x) => x.fc).filter((x): x is number => x !== undefined)
         const dp = g.idx.reduce((a, i) => a + plat[i].dureeSec, 0)
-        lignes.push({ libelle: nom, w: Math.round(moyenne(pics.map((x) => x.w))), wMin: 0, wMax: 0, verdict: 'ok', tenu: true, aFond: true, ...(pics.length > 1 ? { valeurs: pics.map((x) => Math.round(x.w)) } : {}), ...(fcs.length ? { fc: Math.round(moyenne(fcs)) } : {}), prevuSec: dp, faitSec: Math.round((dp * pics.length) / g.idx.length) })
+        lignes.push({ libelle: nom, w: Math.round(moyenne(pics.map((x) => x.w))), wMin: 0, wMax: 0, verdict: 'ok', tenu: true, aFond: true, ...(pics.length > 1 ? { valeurs: pics.map((x) => Math.round(x.w)) } : {}), ...(fcs.length ? { fc: Math.round(moyenne(fcs)) } : {}), prevuSec: dp, faitSec: Math.round((dp * pics.filter((x) => x.w >= cpW * SPRINT_FAIT).length) / g.idx.length) })
         continue
       }
       const m = groupe(g.idx)
       if (!m) continue
       if (mins.length && maxs.length) lignes.push(ligne(nom, m.w, Math.min(...mins), Math.max(...maxs), m.fc, nom.startsWith('Z2') ? undefined : plafonnee, m))
-      else lignes.push({ libelle: nom, w: Math.round(m.w), wMin: 0, wMax: 0, verdict: 'ok', tenu: true, aFond: true, ...(m.fc ? { fc: m.fc } : {}), prevuSec: m.dp, faitSec: Math.round(m.d) })
+      else lignes.push({ libelle: nom, w: Math.round(m.w), wMin: 0, wMax: 0, verdict: 'ok', tenu: true, aFond: true, ...(m.fc ? { fc: m.fc } : {}), prevuSec: m.dp, faitSec: Math.round(m.d * Math.min(1, m.w / (cpW * EFFORT_LONG_FAIT))) })
     }
   }
   let idx = 0

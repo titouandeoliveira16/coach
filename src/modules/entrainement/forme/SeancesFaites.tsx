@@ -53,6 +53,23 @@ function titreVerdict(s: Seance): { texte: string; couleur: keyof typeof COULEUR
 
 const PICTO = { vert: Check, orange: Minus, rouge: X, gris: Minus }
 
+/** Rond de réussite : il se remplit selon le pourcentage, vert à 95 % et plus, orange dès 80 %, rouge en dessous. */
+function RondReussite({ pct }: { pct: number }) {
+  const r = 25
+  const tour = 2 * Math.PI * r
+  const couleur = COULEURS[pct >= REUSSITE.bien ? 'vert' : pct >= REUSSITE.moyen ? 'orange' : 'rouge']
+  return (
+    <svg width="60" height="60" viewBox="0 0 60 60" className="shrink-0" role="img" aria-label={`Séance réussie à ${pct} %`}>
+      <circle cx="30" cy="30" r={r} fill="none" stroke="var(--color-surface-2)" strokeWidth="6" />
+      <circle cx="30" cy="30" r={r} fill="none" stroke={couleur} strokeWidth="6" strokeLinecap="round"
+        strokeDasharray={`${(tour * Math.max(0, Math.min(100, pct))) / 100} ${tour}`} transform="rotate(-90 30 30)" />
+      <text x="30" y="31" textAnchor="middle" dominantBaseline="middle" fill="var(--color-texte)" fontWeight="700" fontSize={pct >= 100 ? 14 : 16} className="tabular-nums">
+        {pct}<tspan fontSize="9">%</tspan>
+      </text>
+    </svg>
+  )
+}
+
 function SeanceFaite({ s }: { s: Seance }) {
   const [edition, setEdition] = useState(false)
   const info = useLiveQuery(async () => {
@@ -68,7 +85,7 @@ function SeanceFaite({ s }: { s: Seance }) {
       const jusqua = derives.slice(0, derives.findIndex((x) => x.id === s.id) + 1)
       alerte = alerteDerive(jusqua.map((x) => deriveSeance(x)!.valeur))
     }
-    return { muscuFaite: prevue?.muscuFaite, categorie: categorieDe(s, prevue, domaineDe(s, c.bornes)), fcMax: c.fcMax, differente: !!prevue?.realiseDifferent, aDesBlocs: !!prevue?.velo?.etapes?.length && prevue.velo.famille !== 'test', alerte }
+    return { muscuFaite: prevue?.muscuFaite, categorie: categorieDe(s, prevue, domaineDe(s, c.bornes)), fcMax: c.fcMax, differente: !!prevue?.realiseDifferent, famille: prevue?.velo?.famille, aDesBlocs: !!prevue?.velo?.etapes?.length && prevue.velo.famille !== 'test', alerte }
   }, [s.id, s.prevueId, s.fcMoy, s.tempsZones?.join(), s.sansCeinture, s.glucidesEffort?.pris, s.controle])
   // Réalisé différent du prévu (13/11/2026) : seuls les kJ comptent, pas de ressenti
   const differente = !!info?.differente
@@ -77,8 +94,13 @@ function SeanceFaite({ s }: { s: Seance }) {
   const nutrition = useNutritionEffort()
   const muscu = s.sport === 'renfo' && !!info?.muscuFaite?.some((f) => f.reps.length)
   const pouls = info ? controleFc(s, info.categorie, info.fcMax) : undefined
-  const verdict = titreVerdict(s)
-  const pct = s.controle ? reussite(s.controle) : undefined
+  // Réalisée autrement (15/12/2026, choix de Titouan) : une Z2 roulée en libre garde son score (temps prévu en Z2 fait
+  // dans la plage) ; une séance d'intensité remplacée par autre chose n'en a pas (rien de comparable)
+  const comparable = !differente || info?.famille === 'z2' || info?.famille === 'z2-long'
+  const verdict = comparable ? titreVerdict(s) : undefined
+  const pct = s.controle && comparable ? reussite(s.controle) : undefined
+  // Avec le rond, le titre suit le score (15/12/2026 : « Séance pas tenue » à côté d'un rond vert à 96 %, c'était contradictoire)
+  const titre = pct === undefined ? verdict?.texte : pct >= REUSSITE.bien ? 'Bon travail fait' : pct >= REUSSITE.moyen ? 'Presque' : 'Séance pas tenue'
   const Picto = verdict ? PICTO[verdict.couleur] : undefined
   const roule = s.sport === 'velo' || s.sport === 'course'
   const min = Math.round(s.dureeSec / 60)
@@ -98,15 +120,21 @@ function SeanceFaite({ s }: { s: Seance }) {
           <span className="min-w-0">Faite{verdict ? <> · <IconeSport sport={s.sport} />{s.titre ?? 'Séance'}</> : ''}</span>
           <ChevronRight className="h-4 w-4 shrink-0" aria-label="Voir la séance" />
         </p>
-        {verdict && Picto ? (
+        {verdict && Picto && pct !== undefined ? (
+          // Pourcentage de réussite dans un rond (15/12/2026, maquette A choisie par Titouan)
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <p className="flex min-w-0 items-center text-[21px] font-bold leading-tight">
+              <span>{titre}</span>
+              <Aide titre="Contrôle de la séance" texte={`${bilanControleCourt(s)}${AIDES.controleSeance}`} />
+            </p>
+            <RondReussite pct={pct} />
+          </div>
+        ) : verdict && Picto ? (
           <p className="mt-1 flex items-center gap-2 text-[21px] font-bold leading-tight">
             <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full" style={{ background: COULEURS[verdict.couleur] }}>
               <Picto className="h-4 w-4 text-encre" strokeWidth={3} />
             </span>
-            <span>
-              {verdict.texte}
-              {pct !== undefined ? <span style={{ color: COULEURS[pct >= REUSSITE.bien ? 'vert' : pct >= REUSSITE.moyen ? 'orange' : 'rouge'] }}> · {pct} %</span> : null}
-            </span>
+            <span>{verdict.texte}</span>
             <Aide titre="Contrôle de la séance" texte={`${bilanControleCourt(s)}${AIDES.controleSeance}`} />
           </p>
         ) : (

@@ -238,3 +238,37 @@ it('pourcentage de réussite : blocs pesés par leur durée, sous la plage en pr
   const coupee = controlerSeance({ etapes, famille: 'vo2-courts', w1Hz: w.slice(0, Math.round(w.length * 0.55)), cpW: 235 })!
   expect(reussite(coupee)!).toBeLessThan(70)
 })
+
+describe('pourcentage de réussite : audit du 15/12/2026', () => {
+  const z2: Etape = { w: 160, wMin: 150, wMax: 170, libelle: 'Z2', controle: 'Z2', debutSec: 0, dureeSec: 540 }
+  const repetee: Etape[] = [
+    { w: 145, libelle: 'Mise en route', debutSec: 0, dureeSec: 300 },
+    { w: 160, libelle: '3 × (9′ + 1′)', debutSec: 300, dureeSec: 1800, repetition: { fois: 3, etapes: [z2, { w: 120, libelle: 'Souple', dureeSec: 60 }] } },
+    { ...z2, debutSec: 2100, dureeSec: 120 },
+    { w: 145, libelle: 'Retour au calme', debutSec: 2220, dureeSec: 180 },
+  ]
+
+  it('séance répétitive un peu sous la plage : pas recalée une répétition plus tard (tout le temps compte)', () => {
+    const c = controlerSeance({ etapes: repetee, famille: 'z2', w1Hz: simuler(repetee, 0, 0.9), cpW: 240 })!
+    expect(c.lignes[0].faitSec).toBe(c.lignes[0].prevuSec)
+    expect(reussite(c)).toBe(96)
+  })
+
+  it('Z2 roulée en libre, sans les 1′ souples : 100 % (pas de décalage au hasard)', () => {
+    const w = Array.from({ length: 2400 }, (_, t) => 158 + ((t * 7919) % 11) - 5)
+    expect(reussite(controlerSeance({ etapes: repetee, famille: 'z2', w1Hz: w, cpW: 240 })!)).toBe(100)
+  })
+
+  it('sprints oubliés : ils ne comptent plus comme faits', () => {
+    const etapes: Etape[] = [
+      { ...z2, debutSec: 0, dureeSec: 600 },
+      { w: 160, libelle: '4 × (8″ + 2′)', debutSec: 600, dureeSec: 512, repetition: { fois: 4, etapes: [{ libelle: 'Sprint', controle: 'Sprints', debutSec: 0, dureeSec: 8 }, { ...z2, dureeSec: 120 }] } },
+    ]
+    const avec = controlerSeance({ etapes, famille: 'z2', w1Hz: simuler(etapes, 0), cpW: 240 })!
+    expect(reussite(avec)).toBe(100)
+    const sans = controlerSeance({ etapes, famille: 'z2', w1Hz: Array.from({ length: 1112 }, () => 160), cpW: 240 })!
+    expect(avec.lignes.find((l) => l.aFond)!.faitSec).toBeGreaterThan(0)
+    expect(sans.lignes.find((l) => l.aFond)!.faitSec).toBe(0)
+    expect(reussite(sans)!).toBeLessThan(100)
+  })
+})

@@ -204,7 +204,9 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
         const blocs = prevue && blocsDeLaSeance(w1Hz, prevue, fc1Hz)
         const t90 = prevue && tempsFc90(prevue, fc1Hz, c.fcMax)
         // Contrôle de toute la séance (séries, over-unders, Z2) : chaque bloc dans sa plage ?
-        const controle = prevue?.velo?.etapes && c.cpW ? controlerSeance({ etapes: prevue.velo.etapes, famille: prevue.velo.famille, w1Hz, fc1Hz, cpW: c.cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre }) : undefined
+        // Sans test de CP (nouvel élève, 15/12/2026) : la CP estimée de sa saison, sinon pas de contrôle ni de score
+        const cpW = c.cpW ?? prevue?.velo?.cpW
+        const controle = prevue?.velo?.etapes && cpW ? controlerSeance({ etapes: prevue.velo.etapes, famille: prevue.velo.famille, w1Hz, fc1Hz, cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre }) : undefined
         if (prevue && (blocs || t90 !== undefined || controle)) {
           await enregistrer(db.seances, { ...enregistree, ...(blocs ? { blocs } : {}), ...(t90 !== undefined ? { tempsFc90: t90 } : {}), ...(controle ? { controle } : {}) })
           const intensite = !['z2', 'z2-long', 'test'].includes(prevue.velo?.famille ?? 'z2')
@@ -231,7 +233,8 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
 // 9 (11/12/2026) : dérive du cœur mesurée sur les seuls blocs de Z2
 // 10 (12/12/2026) : dérive sans les Z2 courtes entre les sprints (moins de 5 min)
 // 11 (12/12/2026) : durées prévues et faites de chaque bloc (pourcentage de réussite) ; pas de dérive avec des sprints
-const VERSION_CONTROLE = 11
+// 12 (15/12/2026) : recalage sans décalage au hasard (Z2 en libre, séances répétitives) ; sprints oubliés comptés non faits
+const VERSION_CONTROLE = 12
 /**
  * Séances prévues faites sans contrôle bloc par bloc (23/11/2026 : fichier de watts pas encore prêt sur Intervals à
  * l'import, la séance restait sans watts ni pouls par bloc) : fichier redemandé sur 14 jours, au plus une fois par heure, à
@@ -248,16 +251,17 @@ export async function completerControles() {
     const p = await db.prevues.get(s.prevueId)
     if (p?.velo?.etapes && p.velo.famille !== 'test') manquent.push(s)
   }
-  if (manquent.length && c.cpW) {
+  if (manquent.length) {
     const { flux } = await appeler<{ flux: Record<string, { time?: number[]; heartrate?: number[]; watts?: number[]; tours?: Tour[] }> }>('flux', { ids: manquent.slice(0, 10).map((s) => s.idExterne) })
     for (const s of manquent.slice(0, 10)) {
       const f = flux[s.idExterne!]
       const prevue = await db.prevues.get(s.prevueId!)
-      if (!f?.time?.length || !f.watts?.length || !prevue?.velo?.etapes) continue
+      const cpW = c.cpW ?? prevue?.velo?.cpW
+      if (!f?.time?.length || !f.watts?.length || !prevue?.velo?.etapes || !cpW) continue
       const w1Hz = reechantillonner1Hz(f.time, f.watts)
       const fc1Hz = f.heartrate?.length ? reechantillonner1Hz(f.time, f.heartrate) : undefined
       const blocs = blocsDeLaSeance(w1Hz, prevue, fc1Hz)
-      const controle = controlerSeance({ etapes: prevue.velo.etapes, famille: prevue.velo.famille, w1Hz, fc1Hz, cpW: c.cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre })
+      const controle = controlerSeance({ etapes: prevue.velo.etapes, famille: prevue.velo.famille, w1Hz, fc1Hz, cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre })
       if (!controle && !blocs) continue
       await enregistrer(db.seances, { ...(await db.seances.get(s.id))!, ...(blocs ? { blocs } : {}), ...(controle ? { controle } : {}) })
       const intensite = !['z2', 'z2-long', 'test'].includes(prevue.velo.famille)
@@ -273,15 +277,16 @@ export async function recontrolerRecentes() {
   const c = await chargerContexte()
   const seances = (await db.seances.where('date').aboveOrEqual(decalerJour(aujourdhui(), -14)).toArray())
     .filter((s) => s.controle && s.prevueId && s.idExterne && s.source === 'intervals')
-  if (seances.length && c.cpW) {
+  if (seances.length) {
     const { flux } = await appeler<{ flux: Record<string, { time?: number[]; heartrate?: number[]; watts?: number[]; tours?: Tour[] }> }>('flux', { ids: seances.map((s) => s.idExterne) })
     for (const s of seances) {
       const f = flux[s.idExterne!]
       const prevue = await db.prevues.get(s.prevueId!)
-      if (!f?.time?.length || !f.watts?.length || !prevue?.velo?.etapes) continue
+      const cpW = c.cpW ?? prevue?.velo?.cpW
+      if (!f?.time?.length || !f.watts?.length || !prevue?.velo?.etapes || !cpW) continue
       const controle = controlerSeance({
         etapes: prevue.velo.etapes, famille: prevue.velo.famille, w1Hz: reechantillonner1Hz(f.time, f.watts),
-        fc1Hz: f.heartrate?.length ? reechantillonner1Hz(f.time, f.heartrate) : undefined, cpW: c.cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre,
+        fc1Hz: f.heartrate?.length ? reechantillonner1Hz(f.time, f.heartrate) : undefined, cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre,
       })
       if (!controle) continue
       // Ressenti déjà noté sur un bloc : on le garde
