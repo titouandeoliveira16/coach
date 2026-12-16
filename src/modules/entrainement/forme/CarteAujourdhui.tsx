@@ -224,7 +224,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
       <Carte ref={seanceRef} visite="seance" className={`flex flex-col p-3! ${detailOuvert ? 'border-accent!' : ''} ${remplir && !detailOuvert ? 'min-h-0 flex-1' : 'shrink-0'}`}
 >
         <div className="flex items-baseline justify-between gap-2">
-          <p className="text-[13px] font-semibold text-texte-2">Séance du jour</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-texte-3">Séance du jour</p>
           {/* Le feu du jour en pastille (7/12/2026, carte épurée) */}
           {prevue && !reprise && (
             <span className="flex items-center gap-1.5 text-xs font-bold" style={{ color: COULEUR[signal.couleur] }}>

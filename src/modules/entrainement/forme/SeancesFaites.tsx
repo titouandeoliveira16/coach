@@ -25,7 +25,7 @@ export function SeancesFaites({ jour }: { jour: string }) {
   const seances = useLiveQuery(() => db.seances.where('date').equals(jour).toArray(), [jour])
   if (!seances?.length) return null
   return (
-    <div className="mt-1 [&>*+*]:mt-4 [&>*+*]:border-t [&>*+*]:border-bordure [&>*+*]:pt-4">
+    <div className="mt-3 [&>*+*]:mt-6 [&>*+*]:border-t [&>*+*]:border-bordure [&>*+*]:pt-6">
       {seances.sort((a, b) => (a.debut ?? '').localeCompare(b.debut ?? '')).map((s) => <SeanceFaite key={s.id} s={s} />)}
     </div>
   )
@@ -55,16 +55,16 @@ const PICTO = { vert: Check, orange: Minus, rouge: X, gris: Minus }
 
 /** Rond de réussite : il se remplit selon le pourcentage, vert à 95 % et plus, orange dès 80 %, rouge en dessous. */
 function RondReussite({ pct }: { pct: number }) {
-  const r = 25
+  const r = 23
   const tour = 2 * Math.PI * r
   const couleur = COULEURS[pct >= REUSSITE.bien ? 'vert' : pct >= REUSSITE.moyen ? 'orange' : 'rouge']
   return (
-    <svg width="60" height="60" viewBox="0 0 60 60" className="shrink-0" role="img" aria-label={`Séance réussie à ${pct} %`}>
-      <circle cx="30" cy="30" r={r} fill="none" stroke="var(--color-surface-2)" strokeWidth="6" />
-      <circle cx="30" cy="30" r={r} fill="none" stroke={couleur} strokeWidth="6" strokeLinecap="round"
-        strokeDasharray={`${(tour * Math.max(0, Math.min(100, pct))) / 100} ${tour}`} transform="rotate(-90 30 30)" />
-      <text x="30" y="31" textAnchor="middle" dominantBaseline="middle" fill="var(--color-texte)" fontWeight="700" fontSize={pct >= 100 ? 14 : 16} className="tabular-nums">
-        {pct}<tspan fontSize="9">%</tspan>
+    <svg width="52" height="52" viewBox="0 0 52 52" className="shrink-0" role="img" aria-label={`Séance réussie à ${pct} %`}>
+      <circle cx="26" cy="26" r={r} fill="none" stroke="var(--color-surface-2)" strokeWidth="5" />
+      <circle cx="26" cy="26" r={r} fill="none" stroke={couleur} strokeWidth="5" strokeLinecap="round"
+        strokeDasharray={`${(tour * Math.max(0, Math.min(100, pct))) / 100} ${tour}`} transform="rotate(-90 26 26)" />
+      <text x="26" y="27" textAnchor="middle" dominantBaseline="middle" fill="var(--color-texte)" fontWeight="700" fontSize={pct >= 100 ? 13 : 16} className="tabular-nums">
+        {pct}<tspan fontSize={pct >= 100 ? 9 : 10} fontWeight="600" fill="var(--color-texte-2)">%</tspan>
       </text>
     </svg>
   )
@@ -113,54 +113,56 @@ function SeanceFaite({ s }: { s: Seance }) {
     ...(s.parties && s.parties > 1 ? [[String(s.parties), 'parties'] as [string, string]] : []),
   ]
   const attente = !s.controle && !s.blocs && !differente && info?.aDesBlocs && s.source === 'intervals'
+  const aide = <Aide titre="Contrôle de la séance" texte={`${bilanControleCourt(s)}${AIDES.controleSeance}`} />
   return (
-    <div>
-      <Link to={`/entrainement/seance/${s.id}`} className="block">
-        <p className="flex items-center justify-between gap-2 text-[13px] text-texte-3">
-          <span className="min-w-0">Faite{verdict ? <> · <IconeSport sport={s.sport} />{s.titre ?? 'Séance'}</> : ''}</span>
-          <ChevronRight className="h-4 w-4 shrink-0" aria-label="Voir la séance" />
-        </p>
-        {verdict && Picto && pct !== undefined ? (
-          // Pourcentage de réussite dans un rond (15/12/2026, maquette A choisie par Titouan)
-          <div className="mt-1 flex items-center justify-between gap-3">
-            <p className="flex min-w-0 items-center text-[21px] font-bold leading-tight">
-              <span>{titre}</span>
-              <Aide titre="Contrôle de la séance" texte={`${bilanControleCourt(s)}${AIDES.controleSeance}`} />
-            </p>
+    // Carte « compte rendu » (16/12/2026, maquette C choisie par Titouan) : titre, score, bandeau de chiffres, watts, ressenti
+    <div className="space-y-5">
+      <div>
+        <Link to={`/entrainement/seance/${s.id}`} className="flex min-h-8 items-center justify-between gap-3">
+          <p className="flex min-w-0 items-center gap-2 text-[17px] font-semibold leading-snug">
+            <IconeSport sport={s.sport} className="h-[18px] w-[18px] shrink-0 text-texte-2" />
+            <span className="min-w-0">{s.titre ?? 'Séance'}</span>
+          </p>
+          <span className="flex shrink-0 items-center gap-0.5 text-[13px] font-medium text-bon">
+            Faite<ChevronRight className="h-4 w-4 text-texte-3" aria-label="Voir la séance" />
+          </span>
+        </Link>
+        {verdict && pct !== undefined ? (
+          // Pourcentage de réussite dans un rond (15/12/2026), à gauche du verdict
+          <div className="mt-3 flex items-center gap-3.5">
             <RondReussite pct={pct} />
+            <p className="flex min-w-0 items-center text-[22px] font-bold leading-tight">{titre}{aide}</p>
           </div>
         ) : verdict && Picto ? (
-          <p className="mt-1 flex items-center gap-2 text-[21px] font-bold leading-tight">
-            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full" style={{ background: COULEURS[verdict.couleur] }}>
+          <div className="mt-3 flex items-center gap-3">
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full" style={{ background: COULEURS[verdict.couleur] }}>
               <Picto className="h-4 w-4 text-encre" strokeWidth={3} />
             </span>
-            <span>{verdict.texte}</span>
-            <Aide titre="Contrôle de la séance" texte={`${bilanControleCourt(s)}${AIDES.controleSeance}`} />
-          </p>
-        ) : (
-          <p className="mt-0.5 text-[19px] font-bold leading-tight"><IconeSport sport={s.sport} />{s.titre ?? 'Séance'}</p>
-        )}
-      </Link>
-      <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1">
+            <p className="flex min-w-0 items-center text-[22px] font-bold leading-tight">{verdict.texte}{aide}</p>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="grid h-[60px] rounded-[14px] bg-surface-2" style={{ gridTemplateColumns: `repeat(${chiffres.length}, minmax(0, 1fr))` }}>
         {chiffres.map(([v, l]) => (
-          <p key={l} className="flex flex-col leading-tight">
-            <b className="text-[17px] tabular-nums">{v}</b>
+          <p key={l} className="flex flex-col items-center justify-center leading-tight">
+            <b className="text-[20px] font-semibold tabular-nums">{v}</b>
             <span className="text-xs text-texte-3">{l}</span>
           </p>
         ))}
       </div>
 
       {(s.controle || s.blocs || attente || (pouls && !muscu) || (s.fcMoy !== undefined && roule)) && (
-        <div className="mt-3.5 border-t border-bordure pt-3">
-          {(s.controle || s.blocs) && <p className="mb-1.5 text-[13px] font-semibold text-texte-2">Tes watts</p>}
+        <div>
+          {(s.controle || s.blocs) && <p className={TITRE_ZONE}>Tes watts</p>}
           {s.controle ? <ControleSeance s={{ ...s, controle: s.controle }} /> : s.blocs && <Blocs b={s.blocs} />}
           {/* 26/11/2026 : fichier de watts pas encore prêt sur Intervals.icu à l'import ; il est redemandé tout seul (au plus une fois par heure) */}
           {attente && <p className="text-sm text-texte-3">Watts par bloc : en attente du fichier de ta séance sur Intervals.icu. Ils s'affichent tout seuls dès qu'il est prêt.</p>}
           {(pouls || (s.fcMoy !== undefined && roule)) && (
-            <div className="mt-1.5 flex items-center justify-between gap-3 text-sm">
-              <span className="text-texte-2">Pouls</span>
+            <div className="mt-2 flex min-h-8 items-center justify-between gap-3 border-t border-bordure pt-2">
+              <span className="text-sm text-texte-2">Pouls</span>
               <span className="flex min-w-0 items-center whitespace-nowrap">
-                {pouls && <span className="tabular-nums" style={{ color: COULEURS[pouls.couleur] }}>{pouls.court}</span>}
+                {pouls && <span className="text-[15px] font-semibold tabular-nums" style={{ color: COULEURS[pouls.couleur] }}>{pouls.court}</span>}
                 {pouls && <Aide titre="Pouls" texte={`${pouls.texte}. ${AIDES.controleFc}`} />}
                 {s.fcMoy !== undefined && roule && <PastilleCeinture s={s} />}
               </span>
@@ -176,26 +178,32 @@ function SeanceFaite({ s }: { s: Seance }) {
       )}
 
       {muscu ? (
-        <div className="mt-3.5 border-t border-bordure pt-3"><BilanMuscu faite={info!.muscuFaite!} date={s.date} historique={historique} /></div>
+        <BilanMuscu faite={info!.muscuFaite!} date={s.date} historique={historique} />
       ) : differente ? (
-        <p className="mt-3 text-sm text-texte-3">Différente du prévu : seuls tes kJ comptent, pas besoin de ressenti.</p>
+        <p className="text-center text-sm text-texte-3">Différente du prévu : seuls tes kJ comptent, pas besoin de ressenti.</p>
       ) : (
-        <div className="mt-3.5 border-t border-bordure pt-3">
+        <div>
           {s.rpe === undefined || edition ? (
             <>
-              <p className="text-sm font-semibold">Ton ressenti ?</p>
-              <div className="mt-2 grid grid-cols-11 gap-[3px]">
+              <p className={TITRE_ZONE}>Ton ressenti ?</p>
+              {/* Une seule barre de 11 cases (maquette C) ; la légende est centrée sous 0, 3, 5 et 10 */}
+              <div className="grid h-11 grid-cols-11 overflow-hidden rounded-xl bg-surface-2">
                 {Array.from({ length: 11 }, (_, n) => (
                   <button key={n} type="button" onClick={async () => { await enregistrer(db.seances, { ...s, rpe: n }); setEdition(false) }}
-                    className={`presse rounded-lg py-2 text-sm font-semibold tabular-nums ${s.rpe === n ? 'bg-accent text-encre' : 'bg-surface-2 text-texte'}`}>{n}</button>
+                    aria-label={`Ressenti ${n} : ${LIBELLES_RPE[n]}`}
+                    className={`presse text-[15px] font-semibold tabular-nums ${n ? 'border-l border-surface' : ''} ${s.rpe === n ? 'bg-accent text-encre' : 'text-texte'}`}>{n}</button>
                 ))}
               </div>
-              <p className="mt-1 flex justify-between text-[11px] text-texte-3"><span>repos</span><span>modéré</span><span>dur</span><span>maximal</span></p>
+              <div className="relative mt-1.5 grid h-4 grid-cols-11 text-[11px] text-texte-3">
+                {LEGENDE_RPE.map(([n, l]) => (
+                  <span key={n} className="flex justify-center whitespace-nowrap" style={{ gridColumn: n + 1 }}>{l}</span>
+                ))}
+              </div>
             </>
           ) : (
-            <button type="button" onClick={() => setEdition(true)} className="flex w-full items-baseline justify-between gap-3 py-1 text-left text-sm">
+            <button type="button" onClick={() => setEdition(true)} className="flex h-11 w-full items-center justify-between gap-3 rounded-xl bg-surface-2 px-4 text-left text-sm">
               <span className="text-texte-2">Ressenti</span>
-              <span className="whitespace-nowrap"><b>{s.rpe}</b> · {LIBELLES_RPE[Math.round(s.rpe)]}</span>
+              <span className="flex items-center gap-1 whitespace-nowrap"><b className="text-[15px] tabular-nums">{s.rpe}</b><span className="text-texte-2">· {LIBELLES_RPE[Math.round(s.rpe)].toLowerCase()}</span><ChevronRight className="h-4 w-4 text-texte-3" aria-hidden /></span>
             </button>
           )}
           {/* Glucides pris et ventre (6/12/2026) : suivi et entraînement du ventre */}
@@ -205,6 +213,12 @@ function SeanceFaite({ s }: { s: Seance }) {
     </div>
   )
 }
+
+/** Petit titre de zone de la carte (maquette C) : capitales discrètes. */
+const TITRE_ZONE = 'mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-texte-3'
+
+/** Repères sous la barre du ressenti : sous 0, 3, 5 et 10, chacun centré sous son chiffre. */
+const LEGENDE_RPE: [number, string][] = [[0, 'repos'], [3, 'modéré'], [5, 'dur'], [10, 'max']]
 
 /** Le bilan détaillé des watts, en tête du « ? » du verdict. */
 function bilanControleCourt(s: Seance) {

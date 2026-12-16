@@ -3,53 +3,71 @@ import { MAX_AU_DESSUS_SEUIL1, type Controle, type LigneControle } from '../../.
 import type { Seance } from '../types'
 
 /**
- * « Tes watts » (7/12/2026) : chaque bloc sur une petite barre, la zone verte est sa plage, le point ce que tu as tenu.
+ * « Tes watts » (7/12/2026 ; tableau de la maquette C le 16/12/2026) : une ligne par bloc, colonnes alignées
+ * nom · jauge · plage · W · bpm · coche. La jauge : la bande est la plage du bloc, le point ce que tu as tenu.
  * Le comment des moyennes (tours, fichier recalé, arrêts) est dans le « ? » du contrôle (AIDES.controleSeance).
  */
 export function ControleSeance({ s }: { s: Seance & { controle: Controle } }) {
   const c = s.controle
+  // Cœur du bloc sur la Z2 et le 1er seuil (11/12/2026, demande de Titouan) : là où il dit si ça dérive
+  const bpm = (l: LigneControle) => (!l.aFond && l.fc && /^(Z2|1er seuil)/.test(l.libelle) ? l.fc : undefined)
+  const avecBpm = c.lignes.some((l) => bpm(l))
+  const avecPlage = c.lignes.some((l) => !l.aFond)
+  const colonnes = `fit-content(5.25rem) minmax(2.5rem,1fr) ${avecPlage ? '3.5rem ' : ''}2.75rem ${avecBpm ? '2.5rem ' : ''}1rem`
   return (
-    <ul className="space-y-1">
-      {c.lignes.map((l, i) => <Ligne key={i} l={l} />)}
+    <div>
+      <div className="grid items-center gap-x-2 tabular-nums" style={{ gridTemplateColumns: colonnes }}>
+        {avecPlage && (
+          <>
+            <span className="col-span-2" />
+            <span className="pb-1 text-right text-[11px] text-texte-3">plage</span>
+            <span className="pb-1 text-right text-[11px] text-texte-3">W</span>
+            {avecBpm && <span className="pb-1 text-right text-[11px] text-texte-3">bpm</span>}
+            <span />
+          </>
+        )}
+        {c.lignes.map((l, i) => <Ligne key={i} l={l} plage={avecPlage} bpm={avecBpm ? bpm(l) ?? null : undefined} />)}
+      </div>
       {(c.auDessusSeuil1 ?? 0) >= MAX_AU_DESSUS_SEUIL1 && (
-        <li className="pt-1 text-sm text-attention">Au-dessus du 1er seuil : {Math.round(c.auDessusSeuil1! / 60)} min (5 max)</li>
+        <p className="pt-1 text-sm text-attention">Au-dessus du 1er seuil : {Math.round(c.auDessusSeuil1! / 60)} min (5 max)</p>
       )}
-    </ul>
+    </div>
   )
 }
 
-function Ligne({ l }: { l: LigneControle }) {
+/** `bpm` : undefined = pas de colonne, null = colonne vide pour cette ligne. */
+function Ligne({ l, plage, bpm }: { l: LigneControle; plage: boolean; bpm?: number | null }) {
   const couleur = l.verdict === 'ok' || l.tenu ? 'var(--color-bon)' : 'var(--color-attention)'
+  const nom = <span className="py-1.5 text-sm leading-tight text-texte-2">{l.libelle}</span>
+  const colBpm = bpm !== undefined && <span className="text-right text-sm text-texte-2">{bpm ?? ''}</span>
   if (l.aFond) {
     return (
-      <li className="flex items-baseline justify-between gap-3 py-1 text-sm">
-        <span className="text-texte-2">{l.libelle}</span>
-        <span className="flex items-center gap-3 whitespace-nowrap tabular-nums"><span><b className="text-[15px]">{l.w} W</b> <span className="text-xs text-texte-3">{l.valeurs ? 'moyenne à fond' : 'à fond'}</span></span><Check className="h-4 w-4 text-bon" strokeWidth={3} aria-label="fait" /></span>
-      </li>
+      <>
+        {nom}
+        <span className={`${plage ? 'col-span-2 ' : ''}text-right text-xs text-texte-3`}>{l.valeurs ? 'moyenne à fond' : 'à fond'}</span>
+        <b className="text-right text-[15px] font-semibold">{l.w}</b>
+        {colBpm}
+        <Check className="h-4 w-4 text-bon" strokeWidth={3} aria-label="fait" />
+      </>
     )
   }
-  // Échelle de la barre : la plage au milieu, avec de la marge des deux côtés (et le point toujours dedans)
+  // Échelle de la jauge : la plage au milieu, avec de la marge des deux côtés (et le point toujours dedans)
   const ecart = Math.max(l.wMax - l.wMin, 10)
   const bas = Math.min(l.wMin, l.w) - ecart * 0.8
   const haut = Math.max(l.wMax, l.w) + ecart * 0.8
   const pos = (w: number) => ((w - bas) / (haut - bas)) * 100
   return (
-    <li className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto_1rem] items-center gap-3 py-1">
-      <span className="truncate text-sm text-texte-2">{l.libelle}</span>
-      <span className="relative h-1.5 rounded-full bg-piste" aria-hidden>
-        <span className="absolute inset-y-0 rounded-full" style={{ left: `${pos(l.wMin)}%`, right: `${100 - pos(l.wMax)}%`, background: 'color-mix(in srgb, var(--color-bon) 35%, transparent)' }} />
-        <span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${pos(l.w)}%`, background: couleur, boxShadow: '0 0 0 2px var(--color-surface)' }} />
+    <>
+      {nom}
+      <span className="relative h-1 rounded-full bg-piste" aria-hidden>
+        <span className="absolute -inset-y-px rounded-full" style={{ left: `${pos(l.wMin)}%`, right: `${100 - pos(l.wMax)}%`, background: 'color-mix(in srgb, var(--color-bon) 40%, transparent)' }} />
+        <span className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${pos(l.w)}%`, background: couleur, boxShadow: '0 0 0 2px var(--color-surface)' }} />
       </span>
-      <span className="whitespace-nowrap text-right tabular-nums">
-        <b className="text-[15px]" style={l.tenu ? undefined : { color: couleur }}>{l.w} W</b>
-        {/* Cœur du bloc sur la Z2 et le 1er seuil (11/12/2026, demande de Titouan) : là où il dit si ça dérive */}
-        {l.fc && /^(Z2|1er seuil)/.test(l.libelle) && <span className="text-sm text-texte-2"> · {l.fc} bpm</span>}
-        {l.tenu && l.verdict === 'bas'
-          ? <span className="ml-1 text-xs text-attention">{l.wMin - l.w} W sous</span>
-          : <span className="ml-1 text-xs text-texte-3">{l.wMin}-{l.wMax}</span>}
-      </span>
+      <span className="whitespace-nowrap text-right text-xs text-texte-3">{l.wMin}-{l.wMax}</span>
+      <b className="text-right text-[15px] font-semibold" style={l.tenu ? undefined : { color: couleur }}>{l.w}</b>
+      {colBpm}
       {/* Coche verte si le bloc est tenu, croix sinon (9/12/2026, demande de Titouan) */}
       {l.tenu ? <Check className="h-4 w-4 text-bon" strokeWidth={3} aria-label="tenu" /> : <X className="h-4 w-4 text-attention" strokeWidth={3} aria-label="pas tenu" />}
-    </li>
+    </>
   )
 }
