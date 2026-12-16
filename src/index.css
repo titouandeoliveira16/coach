@@ -87,6 +87,11 @@
     --mix-teinte: 60%;
   }
   /* Budget : le jaune en texte est illisible sur fond blanc ; les boutons jaunes (texte noir) restent jaunes */
+  /* Texte orange, vert ou violet sur fond blanc (audit du 16/12/2026) : un peu plus foncé pour le contraste (≈ 4,5:1) ;
+     les boutons de ces couleurs (texte noir) gardent leur teinte */
+  .text-accent { color: color-mix(in srgb, var(--color-accent) 82%, #000); }
+  .text-bon, .text-nutrition { color: #177a33; }
+  .text-muscu { color: #7e3fb8; }
   .appli-budget .text-accent { color: color-mix(in srgb, var(--color-accent) 62%, #000); }
   /* Sur iPhone, l'heure et la batterie restent blanches en plein écran : une bande sombre derrière elles */
   body::before {

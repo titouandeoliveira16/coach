@@ -103,7 +103,7 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
         <div className="rounded-xl bg-surface px-3 py-2.5">
           <div className="flex items-baseline justify-between gap-2 whitespace-nowrap text-[13px] text-texte-2">
             <span><b className="text-texte">{duree(minFaites)}</b> / {duree(s.min ?? 0)}</span>
-            <span><b className="text-texte">{formatNombre(kjFaits)}</b> / {formatNombre(Math.round((s.kj ?? 0) * k))} kJ</span>
+            <span><b className="text-texte">{formatNombre(kjFaits)}</b>{s.kj ? ` / ${formatNombre(Math.round(s.kj * k))}` : ''} kJ</span>
           </div>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, s.kj ? (kjFaits / (s.kj * k)) * 100 : 0)}%` }} /></div>
         </div>
@@ -189,7 +189,10 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
 /** « COURSE A · FLÈCHE BISONTINE » → « Flèche Bisontine » */
 /** Sigles gardés en capitales (« Course FFC », pas « Course Ffc ») */
 const SIGLES = new Set(['FFC', 'UCI', 'XCO', 'VTT', 'UFOLEP', 'FSGT'])
-const nomCourse = (titre: string) => titre.replace(/^COURSE( A)? · /i, '').split(' ').map((m) => SIGLES.has(m.toUpperCase()) ? m.toUpperCase() : m.charAt(0).toUpperCase() + m.slice(1).toLowerCase()).join(' ')
+// Audit du 16/12/2026 : seuls les mots tout en capitales sont remis en minuscules (« Saint-Étienne », « McKinley » gardés),
+// avec une capitale après un trait d'union
+const nomCourse = (titre: string) => titre.replace(/^COURSE( A)? · /i, '').split(' ').map((m) => SIGLES.has(m.toUpperCase()) ? m.toUpperCase()
+  : m.length > 1 && m === m.toUpperCase() ? m.toLowerCase().replace(/(^|-)(\p{L})/gu, (_, a: string, l: string) => a + l.toUpperCase()) : m).join(' ')
 
 function nomBloc(saison: SaisonFixe, i: number) {
   const s = saison.semaines[i]
@@ -204,7 +207,8 @@ function nomBloc(saison: SaisonFixe, i: number) {
   return base
 }
 
-const CATS = [['int', 'Intensité', 'var(--color-z2)'], ['z2', 'Endurance Z2', 'var(--color-z3)'], ['long', 'Sortie longue', 'var(--color-z4)'], ['course', 'Course', 'var(--color-sommeil)']] as const
+// Couleurs alignées sur les zones (audit du 16/12/2026) : l'endurance en bleu Z2, l'intensité en orange
+const CATS = [['int', 'Intensité', 'var(--color-z5)'], ['z2', 'Endurance Z2', 'var(--color-z2)'], ['long', 'Sortie longue', 'var(--color-z4)'], ['course', 'Course', 'var(--color-sommeil)']] as const
 
 /** Couleurs des blocs (frise) : validées pour le daltonisme (palette de la page saison, 2/12/2026). */
 const COULEURS_BLOCS: Record<string, string> = { base: 'var(--color-z2)', tire: '#f47230', pousse: '#00b894', vo2: '#f2a600', spe: '#ee7fac', spe2: '#ee7fac', aff: '#6a4ce2', recup: 'var(--color-z1)', test: 'var(--color-z1)', xco: '#00a8a8' }
@@ -251,10 +255,10 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
           <div className="mt-1.5 flex items-end justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[13px] text-texte-3">Prochaine course</p>
-              <p className="truncate text-[17px] font-bold">🏁 {prochaine.nom}</p>
+              <p className="line-clamp-2 text-[17px] leading-snug font-bold">🏁 {prochaine.nom}</p>
             </div>
             <div className="shrink-0 text-right">
-              <b className="block text-[26px] leading-tight font-extrabold tabular-nums">{dans < 21 ? `${dans} j` : `${Math.round(dans / 7)} sem.`}</b>
+              <b className="block text-[26px] leading-tight font-extrabold tabular-nums">{dans === 0 ? 'Aujourd’hui' : dans < 21 ? `${dans} j` : `${Math.round(dans / 7)} sem.`}</b>
               <span className="text-[13px] text-texte-3">{longue(prochaine.jour)}</span>
             </div>
           </div>
@@ -265,11 +269,11 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
             const dedans = actuelle >= x.de && actuelle <= x.a
             return (
               <button key={n} type="button" onClick={() => setChoisie(x.de)} aria-label={`${nomBloc(saison, x.de)}, ${nb} semaines`}
-                className="relative grid min-w-0 place-items-center overflow-hidden rounded-[7px] text-xs font-extrabold whitespace-nowrap text-black"
-                style={{ flex: nb, background: COULEURS_BLOCS[x.bloc] ?? 'var(--color-z1)', opacity: actuelle >= 0 && x.a < actuelle ? 0.4 : 1 }}>
+                className="relative grid min-w-0 place-items-center overflow-hidden rounded-[7px] text-xs font-extrabold whitespace-nowrap"
+                style={{ color: x.bloc === 'aff' ? '#fff' : '#000', flex: nb, background: COULEURS_BLOCS[x.bloc] ?? 'var(--color-z1)', opacity: actuelle >= 0 && x.a < actuelle ? 0.4 : 1 }}>
                 {/* Le nom seulement s'il a la place (rapport du 3/12/2026 : « SpéAff » collés) */}
                 {(nb / (fin + 1)) * 320 >= (COURT_BLOCS[x.bloc] ?? '').length * 6.5 + 6 ? COURT_BLOCS[x.bloc] ?? '' : ''}
-                {dedans && <span className="absolute inset-y-0 w-[3px] -translate-x-1/2 rounded-sm bg-white" style={{ left: `${((actuelle - x.de + 0.5) / nb) * 100}%` }} />}
+                {dedans && <span className="absolute bottom-0 h-3 w-[3px] -translate-x-1/2 rounded-t-sm bg-white" style={{ left: `${((actuelle - x.de + 0.5) / nb) * 100}%` }} />}
               </button>
             )
           })}

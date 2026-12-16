@@ -71,10 +71,8 @@ export function ListeVictoires() {
       {liste.slice(0, 8).map((v) => (
         <li key={v.id} className="flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2">
           <IconeVictoire type={v.type} className="h-6 w-6 shrink-0 text-texte-2" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">{v.titre}</span>
-            <span className="block truncate text-xs text-texte-3">{v.texte}</span>
-          </span>
+          {/* Une ligne par victoire (audit du 16/12/2026, moins de chiffres) ; un record garde ses watts */}
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{v.titre}{v.type === 'record' && <span className="font-normal text-texte-2"> · {v.texte.split(' · ')[0]}</span>}</span>
           <span className="shrink-0 text-xs text-texte-3">{jm(v.date)}</span>
         </li>
       ))}

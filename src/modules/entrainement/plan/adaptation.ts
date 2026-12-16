@@ -31,7 +31,7 @@ export function adapterDuJour(p: SeancePrevue, couleur: Couleur, malade = false,
   if (reprise && p.sport === 'velo' && p.velo?.famille !== 'course') {
     const min = Math.min(45, Math.max(30, p.dureeMin))
     const cp = p.velo?.cpW
-    return { texte: `Reprise après maladie : pas d’intensité, endurance basse ${min} min au plus.`, titre: `Endurance basse · ${duree(min)} (reprise)`, etapes: [{ debutSec: 0, dureeSec: min * 60, libelle: 'Endurance basse, très régulière (RPE 2-3)', w: cp ? arrondi5(cp * 0.56) : p.velo?.cibleW ? arrondi5(p.velo.cibleW * 0.85) : undefined }], modifiee: true }
+    return { texte: `Reprise après maladie : pas d’intensité, endurance basse ${min} min au plus. Fièvre ou symptômes sous le cou (poitrine, courbatures) : pas de vélo.`, titre: `Endurance basse · ${duree(min)} (reprise)`, etapes: [{ debutSec: 0, dureeSec: min * 60, libelle: 'Endurance basse, très régulière (RPE 2-3)', w: cp ? arrondi5(cp * 0.56) : p.velo?.cibleW ? arrondi5(p.velo.cibleW * 0.85) : undefined }], modifiee: true }
   }
   if (couleur === 'vert') return { texte: 'Séance prévue maintenue.', etapes, modifiee: false }
 

@@ -38,8 +38,11 @@ export const kg = (x?: number) => (x === undefined ? '–' : `${formatNombre(x, 
 /** Petite courbe (une valeur par séance). */
 function MiniCourbe({ valeurs }: { valeurs: number[] }) {
   if (valeurs.length < 2) return null
-  const min = Math.min(...valeurs)
-  const max = Math.max(...valeurs)
+  // Écart minimal de 10 % (audit du 16/12/2026) : 1 kg de plus ne doit pas ressembler à un bond
+  let min = Math.min(...valeurs)
+  let max = Math.max(...valeurs)
+  const ecartMin = Math.abs(max) * 0.1
+  if (max - min < ecartMin) { const c = (max + min) / 2; min = c - ecartMin / 2; max = c + ecartMin / 2 }
   const L = 84
   const H = 26
   const pts = valeurs.map((v, i) => `${(i / (valeurs.length - 1)) * L},${max === min ? H / 2 : H - 3 - ((v - min) / (max - min)) * (H - 6)}`)

@@ -459,7 +459,7 @@ Version du 1er décembre 2026, complétée le 13 décembre 2026 (courses FFC Acc
 - Si ça va : c'était un manque de motivation, faire la séance [CPA]
 - Si ce n'est pas un bon jour : supprimer l'intensité mais garder le volume en basse intensité (3 h avec VO2max → 3 h de basse intensité) [CPA]
 - Ne pas rattraper la séance le lendemain : si on l'a sautée, c'est qu'il y a de la fatigue (cercle vicieux) ; reprendre le plan normal [CPA]
-- Appli : 0 alerte = vert (séance prévue) ; 1 alerte = orange (intensité raccourcie, mêmes watts : une série ou un tiers des répétitions en moins ; 1er seuil sans les blocs ; test reporté) ; 2 alertes ou malade = rouge (pas d'intensité : 30-45 min très facile ou repos, intensité reportée dans la semaine) [Choix] [Étude Vesterinen 2016 ; Javaloyes 2019]
+- Appli : 0 alerte = vert (séance prévue) ; 1 alerte = orange (intensité raccourcie, mêmes watts : une série ou un tiers des répétitions en moins ; 1er seuil sans les blocs ; test reporté) ; 2 alertes = rouge (pas d'intensité : endurance basse sur la durée prévue, rien n'est reporté ni rattrapé) ; malade = repos [Choix] [Étude Vesterinen 2016 ; Javaloyes 2019]
 - Malade 3 jours ou plus, ou douleur : 3 jours de reprise sans intensité, endurance de 45 min au plus [Choix]
 - Semaine chargée (examens, stage, voyage) : garder la séance clé et une séance facile courte (vélo 1 h), on ne rattrape pas ; garder un peu d'intensité conserve la forme plusieurs semaines [Étude Hickson 1981-1985 ; Spiering 2021]
 - C'est normal d'être « collé » en fin de cycle ou après un gros stage ; si les sensations ne reviennent pas après une semaine de récupération, chercher plus loin (maladie) [Baptiste]

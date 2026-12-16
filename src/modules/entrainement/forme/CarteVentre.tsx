@@ -28,7 +28,8 @@ export function CarteVentre() {
   const { res, palier } = points
   const W = 320, H = 150, g = 28, b = 18, h = 6
   const x = (i: number) => g + ((i + 0.5) * (W - g)) / res.length
-  const y = (v: number) => h + ((100 - Math.max(30, Math.min(100, v))) / 70) * (H - h - b)
+  // Axe de 0 à 100 g/h (audit du 16/12/2026 : avant, tout ce qui était sous 30 était posé sur 30)
+  const y = (v: number) => h + ((100 - Math.max(0, Math.min(100, v))) / 100) * (H - h - b)
   const pas = (W - g) / res.length
   const marche = res.map((p, i) => `${i ? 'L' : 'M'}${g + i * pas},${y(p.palier)} L${g + (i + 1) * pas},${y(p.palier)}`).join(' ')
   return (
@@ -38,16 +39,14 @@ export function CarteVentre() {
         <p className="whitespace-nowrap text-lg font-bold" style={{ color: 'var(--color-z4)' }}>{palier} g/h</p>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full" role="img" aria-label="Glucides par heure pris à chaque sortie">
-        {[40, 60, 80, 100].map((v) => (
+        {[0, 30, 60, 90].map((v) => (
           <g key={v}>
             <line x1={g} x2={W} y1={y(v)} y2={y(v)} stroke="var(--color-bordure)" />
             <text x={g - 5} y={y(v) + 4} textAnchor="end" fontSize="11" fill="var(--color-texte-3)">{v}</text>
           </g>
         ))}
         <path d={marche} fill="none" stroke="var(--color-z4)" strokeWidth="2" strokeDasharray="4 3" />
-        {res.map((p, i) => p.gph > 0
-          ? <circle key={i} cx={x(i)} cy={y(p.gph)} r="5" fill={p.ventre ? COULEURS[p.ventre] : 'var(--color-texte-3)'} />
-          : <text key={i} x={x(i)} y={y(30) - 2} textAnchor="middle" fontSize="11" fill="var(--color-texte-3)">0</text>)}
+        {res.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.gph)} r="5" fill={p.ventre ? COULEURS[p.ventre] : 'var(--color-texte-3)'} />)}
         <text x={g} y={H - 2} fontSize="11" fill="var(--color-texte-3)">{moisDe(res[0].date)}</text>
         <text x={W} y={H - 2} textAnchor="end" fontSize="11" fill="var(--color-texte-3)">{moisDe(res[res.length - 1].date)}</text>
       </svg>

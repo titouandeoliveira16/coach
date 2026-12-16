@@ -184,7 +184,7 @@ export function FormulaireSeance() {
                 <Chiffre libelle="TSS" aide={AIDES.tss} valeur={apercu.tss !== undefined ? Math.round(apercu.tss) : undefined} />
               )}
             </div>
-            <p className="mt-2 text-xs text-texte-3">sRPE : ton ressenti (0-10) × la durée · TRIMP : la charge vue par ton cœur · TSS : la charge vue par tes watts (100 = 1 h à fond).</p>
+            <p className="mt-2 text-xs text-texte-3">sRPE : ton ressenti (0-10) × la durée · TRIMP : la charge vue par ton cœur · TSS : la charge vue par tes watts (100 = 1 h à fond).</p>
             {apercu.decouplage !== undefined && <Ligne libelle="Découplage cardiaque" aide={AIDES.decouplage} valeur={`${formatNombre(apercu.decouplage, 1)} %`} />}
             {apercu.puissanceNormW !== undefined && <Ligne libelle="Puissance normalisée" aide={AIDES.np} valeur={`${Math.round(apercu.puissanceNormW)} W`} />}
           </Carte>

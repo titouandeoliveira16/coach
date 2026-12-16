@@ -16,7 +16,7 @@ export function CourbesRecuperation() {
   return (
     <div>
       <p className="text-xs text-texte-2">Ta VFC (moyenne 7 jours) et ta zone normale<Aide titre="VFC" texte={`${AIDES.vfc7} ${AIDES.zoneVfc}`} /></p>
-      <GraphiqueLignes etiquettes={t.physio.map((p) => jj(p.date))} format={(n) => n.toFixed(1).replace('.', ',')}
+      <GraphiqueLignes etiquettes={t.physio.map((p) => jj(p.date))} format={(n) => String(Math.round(n))}
         // En ms (audit du 18/11/2026) : le calcul se fait en logarithme, l'axe montrait « 4,1 » sans unité
         bande={{ nom: 'Zone normale', bas: t.physio.map((p) => enMs(p.bas)), haut: t.physio.map((p) => enMs(p.haut)) }}
         series={[{ nom: 'VFC 7 j (ms)', couleur: SERIES[0], valeurs: t.physio.map((p) => enMs(p.ln7)) }]} />

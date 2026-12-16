@@ -4,8 +4,9 @@
  * Inspiré de l'entraînement guidé par la VFC (Kiviniemi 2007, Vesterinen 2016, Javaloyes 2019)
  * et du suivi multi-indicateurs recommandé (Bourdon et al., 2017 ; guide AIS) :
  *  - 🟢 aucun indicateur hors zone → séance prévue maintenue ;
- *  - 🟠 un seul indicateur hors zone → séance intense remplacée par de l'endurance basse ;
- *  - 🔴 deux indicateurs ou plus, ou malade / douleur → repos ou récupération active.
+ *  - 🟠 un seul indicateur hors zone → efforts durs raccourcis aux deux tiers, mêmes watts (plan/adaptation.ts) ;
+ *  - 🔴 deux indicateurs ou plus, ou malade / douleur → endurance basse sur la durée prévue, rien n'est reporté ;
+ *    malade → repos.
  */
 import { decaler, type AnalyseVfc } from './vfc'
 

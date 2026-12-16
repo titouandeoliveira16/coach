@@ -28,6 +28,15 @@ function estimerCp(seances: { sport: string; date: string; meilleurs?: Record<nu
   return estimation && estimation.cpW > 0 && estimation.r2 > 0.95 ? Math.round(estimation.cpW) : undefined
 }
 
+/**
+ * Séances qui comptent pour juger un progrès (audit du 16/12/2026) : sans celles marquées « réalisé différent »
+ * (autre séance que prévu : ni réussite ni échec), partout où l'appli compare (CP estimée, efficacité, victoires).
+ */
+export async function sansRealiseDifferent<T extends { prevueId?: string }>(seances: T[]) {
+  const differentes = new Set((await db.prevues.toArray()).filter((p) => p.realiseDifferent).map((p) => p.id))
+  return seances.filter((s) => !(s.prevueId && differentes.has(s.prevueId)))
+}
+
 /** Seuil de l'alerte « CP en hausse » : au-delà de l'erreur d'un test de terrain (Karsten 2015 : CV 2,4-3,5 %). */
 export const HAUSSE_CP = 1.04
 
@@ -38,8 +47,7 @@ export async function alerteCp() {
   if (!r?.cpW) return undefined
   const vue = (await db.reglages.get('alerte-cp'))?.valeur as { jusquau?: string } | undefined
   if (vue?.jusquau && vue.jusquau >= jour) return undefined
-  const differentes = new Set((await db.prevues.toArray()).filter((p) => p.realiseDifferent).map((p) => p.id))
-  const seances = (await db.seances.where('date').above(decalerJour(jour, -42)).toArray()).filter((s) => !(s.prevueId && differentes.has(s.prevueId)))
+  const seances = await sansRealiseDifferent(await db.seances.where('date').above(decalerJour(jour, -42)).toArray())
   const estimee = estimerCp(seances, jour)
   return estimee && estimee >= r.cpW * HAUSSE_CP ? { estimee, cpW: r.cpW } : undefined
 }
@@ -60,14 +68,19 @@ export async function donneesProgres() {
     }))
   const cpPrecedente = tests.length >= 2 ? tests[tests.length - 2].w : undefined
 
-  const cpEstimee = estimerCp(seances, jour)
+  const comparables = await sansRealiseDifferent(seances)
+  const cpEstimee = estimerCp(comparables, jour)
 
-  // Efficacité aérobie vélo : watts par battement sur les sorties faciles de 45 min et plus (capteur + cardio)
-  const efficacite = seances
-    .filter((s) => s.sport === 'velo' && s.puissanceMoyW && s.fcMoy && s.dureeSec >= 2700 &&
+  // Efficacité aérobie vélo : watts par battement sur les sorties faciles de 45 min et plus (capteur + ceinture).
+  // Audit du 16/12/2026 : puissance normalisée (les arrêts ne la faussent pas), sans les sorties sans ceinture, et
+  // home trainer comparé au home trainer (le pouls monte plus à l'intérieur, même avec un ventilateur)
+  const faciles = comparables
+    .filter((s) => s.sport === 'velo' && s.puissanceMoyW && s.fcMoy && !s.sansCeinture && s.dureeSec >= 2700 &&
       (s.tempsZones ? s.tempsZones[0] + s.tempsZones[1] >= 0.8 * s.dureeSec : s.fcMoy < c.bornes[1]))
     .sort((x, y) => x.date.localeCompare(y.date))
-    .map((s) => ({ date: s.date, valeur: s.puissanceMoyW! / s.fcMoy! }))
+  const dedans = !!faciles.at(-1)?.zwift
+  const efficacite = faciles.filter((s) => !!s.zwift === dedans)
+    .map((s) => ({ date: s.date, valeur: (s.puissanceNormW ?? s.puissanceMoyW!) / s.fcMoy! }))
   const moy = (x: { valeur: number }[]) => (x.length ? somme(x.map((v) => v.valeur)) / x.length : undefined)
   const effRecente = moy(efficacite.slice(-4))
   const effAvant = efficacite.length >= 6 ? moy(efficacite.slice(-8, -4)) : undefined
@@ -83,14 +96,14 @@ export async function donneesProgres() {
   // Petites victoires : même type de séance comparée à la précédente
   const prevues = new Map((await db.prevues.toArray()).map((p) => [p.id, p]))
   const familleDe = (s: (typeof seances)[number]) => (s.prevueId ? prevues.get(s.prevueId)?.velo : undefined)
-  const z2 = seances
+  const z2 = comparables
     .filter((s) => s.sport === 'velo' && s.puissanceMoyW && s.fcMoy && !s.sansCeinture && s.dureeSec >= 2700 &&
       (['z2', 'z2-long'].includes(familleDe(s)?.famille ?? '') || (!s.prevueId && s.tempsPuissance && s.tempsPuissance[1] + s.tempsPuissance[2] < 600)))
     .sort((x, y) => x.date.localeCompare(y.date))
   const derniereZ2 = z2.at(-1)
   // La précédente de durée comparable (± 30 %)
   const precedenteZ2 = derniereZ2 && [...z2.slice(0, -1)].reverse().find((s) => Math.abs(s.dureeSec - derniereZ2.dureeSec) <= 0.3 * derniereZ2.dureeSec)
-  const intervalles = seances
+  const intervalles = comparables
     .filter((s) => s.sport === 'velo' && s.blocs && familleDe(s)?.formatId)
     .sort((x, y) => x.date.localeCompare(y.date))
   const derniereInt = intervalles.at(-1)
@@ -127,6 +140,6 @@ export async function donneesProgres() {
 
   return {
     a, cpW: r?.cpW, cpPrecedente, tests, cpEstimee, poidsKg: await poidsAu(jour), testsPrevus: programmeDe(r?.programme).testsCp.filter((d) => d >= jour).sort(), testsCourts: programmeDe(r?.programme).testsCourts ?? [],
-    efficacite, effRecente, effAvant, kj28, kj28Avant, kj90, kj90Avant, regularite,
+    efficacite, effRecente, effAvant, effDedans: dedans, kj28, kj28Avant, kj90, kj90Avant, regularite,
     victoires: { z2: [resumeZ2(precedenteZ2), resumeZ2(derniereZ2)] as const, intervalles: [resumeInt(precedenteInt), resumeInt(derniereInt)] as const }, semaines, kjVelo, chargeCourse, unite: c.chargeRef === 'trimp' ? 'TSS' : 'sRPE', forme, physio }
 }

@@ -80,7 +80,7 @@ export function CarteNutrition({ ouverte: ouverteParent, onBasculer }: {
 
   return (
     <Carte className={`flex shrink-0 flex-col gap-2 p-3! ${ouverte ? 'border-accent!' : ''}`}>
-      <button type="button" onClick={() => setOuverte(!ouverte)} className="flex items-center justify-between text-left">
+      <button type="button" onClick={() => setOuverte(!ouverte)} className="flex min-h-11 items-center justify-between text-left">
         <span className="text-[13px] font-semibold text-texte-2">Nutrition du jour</span>
         <span className="text-sm">
           {m?.kcal !== undefined ? <b>{formatNombre(m.kcal)}</b> : <span className="text-texte-3">—</span>}

@@ -147,7 +147,7 @@ export function PageMuscu() {
   return (
     <div className="pt-sur px-3 pb-28">
       <div className="mb-2 flex items-center gap-2">
-        <button type="button" onClick={() => navigate(-1)} className="py-2 pr-2 text-2xl text-accent" aria-label="Retour">‹</button>
+        <button type="button" onClick={() => navigate(-1)} className="min-h-11 min-w-11 py-2 pr-2 text-left text-2xl text-accent" aria-label="Retour">‹</button>
         <h1 className="text-xl font-extrabold">{s.liste ? p.titre : `Muscu · ${NOMS_PERIODES[s.periode]}`}</h1>
       </div>
       {/* Date en haut si la séance n'est pas aujourd'hui (aperçu, champs grisés) et avancement en clair (16/11/2026) */}

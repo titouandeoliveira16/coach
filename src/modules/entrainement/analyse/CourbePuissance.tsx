@@ -9,7 +9,8 @@ import { DUREES_COURBE } from '../../../metrics/puissance'
 
 const NOMS = ['1 s', '2 s', '5 s', '10 s', '20 s', '30 s', '1 min', '2 min', '5 min', '10 min', '20 min', '30 min', '1 h', '2 h']
 /** Durées clés affichées en chiffres sous la courbe (3/12/2026 : celles des tests et des efforts repères, 10″, 30″, 1′, 3′, 12′) */
-const CLES = [5, 10, 30, 60, 180, 300, 720, 1200, 3600]
+// Audit du 16/12/2026 : 3 durées seulement (moins de chiffres) : le sprint et les deux efforts du test CP
+const CLES = [10, 180, 720]
 const nomDuree = (d: number) => (d < 60 ? `${d} s` : d < 3600 ? `${d / 60} min` : `${d / 3600} h`)
 const date = (j: string) => depuisJour(j).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: '2-digit' })
 

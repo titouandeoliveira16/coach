@@ -70,8 +70,10 @@ function Bulle({ x, largeur, children }: { x: number; largeur: number; children:
  * `bande` : zone colorée entre deux valeurs (ex. zone normale de la VFC).
  */
 export function GraphiqueLignes({
-  etiquettes, series, bande, format: formatDonne, formatAxe: formatAxeDonne, zero = false, reperes: reperesDonnes, ecartMin,
+  etiquettes, series, bande, format: formatDonne, formatAxe: formatAxeDonne, zero = false, reperes: reperesDonnes, ecartMin, relier = false,
 }: {
+  /** Relie les points par-dessus les trous (axe du temps avec des mesures espacées, ex. les tests) */
+  relier?: boolean
   etiquettes: string[]
   series: Serie[]
   bande?: { bas: (number | undefined)[]; haut: (number | undefined)[]; nom: string }
@@ -101,7 +103,7 @@ export function GraphiqueLignes({
   const x = (i: number) => MARGE.gauche + (n === 1 ? lp / 2 : (i / (n - 1)) * lp)
   const y = (v: number) => MARGE.haut + hp - ((v - e.min) / (e.max - e.min)) * hp
   const chemin = (vals: (number | undefined)[]) =>
-    vals.map((v, i) => (v === undefined ? '' : `${i === 0 || vals[i - 1] === undefined ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`)).join('')
+    vals.map((v, i) => (v === undefined ? '' : `${(relier ? vals.slice(0, i).every((x) => x === undefined) : i === 0 || vals[i - 1] === undefined) ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`)).join('')
   const graduations = Array.from({ length: Math.round((e.max - e.min) / e.pas) + 1 }, (_, i) => e.min + i * e.pas)
   const reperes = reperesDonnes ?? [0, Math.floor((n - 1) / 2), n - 1]
 
@@ -135,7 +137,7 @@ export function GraphiqueLignes({
           <g key={s.nom}>
             <path d={chemin(s.valeurs)} fill="none" stroke={s.couleur} strokeWidth={s.fond ? 6 : 2} strokeOpacity={s.fond ? 0.45 : 1} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={s.pointille ? '4 3' : undefined} />
             {/* Point isolé (voisins sans valeur) : un rond, sinon il n'apparaissait pas (audit du 18/11/2026) */}
-            {s.valeurs.map((v, i) => v !== undefined && s.valeurs[i - 1] === undefined && s.valeurs[i + 1] === undefined
+            {s.valeurs.map((v, i) => v !== undefined && (relier || (s.valeurs[i - 1] === undefined && s.valeurs[i + 1] === undefined))
               ? <circle key={i} cx={x(i)} cy={y(v)} r={s.fond ? 3 : 2.5} fill={s.couleur} fillOpacity={s.fond ? 0.6 : 1} /> : null)}
           </g>
         ))}

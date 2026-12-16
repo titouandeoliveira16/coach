@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { aujourdhui, decalerJour, depuisJour } from '../../../core/dates'
+import { aujourdhui, decalerJour, depuisJour, ecartJours } from '../../../core/dates'
 import { db } from '../../../core/db'
 import { formatNombre } from '../../../core/format'
 import { Feuille } from '../../../core/ui/Feuille'
@@ -25,7 +25,7 @@ export function TuilesForme({ a, onPoids }: { a: Analyse; onPoids?: () => void }
   const jour = aujourdhui()
   const [ouverte, setOuverte] = useState<Cle>()
   const d = useLiveQuery(async () => ({
-    mesures: (await db.mesures.where('date').between(decalerJour(jour, -30), jour, true, true).toArray()).map(mesureUtile).sort((x, y) => x.date.localeCompare(y.date)),
+    mesures: (await db.mesures.where('date').between(decalerJour(jour, -37), jour, true, true).toArray()).map(mesureUtile).sort((x, y) => x.date.localeCompare(y.date)),
     pesees: (await peseesValides()).filter((p) => p.date >= decalerJour(jour, -30)).reverse(),
   }), [jour])
   if (!d) return null
@@ -40,12 +40,14 @@ export function TuilesForme({ a, onPoids }: { a: Analyse; onPoids?: () => void }
   const dernierPoids = d.pesees.at(-1)
   const poidsAvant = d.pesees.find((p) => p.date >= decalerJour(jour, -7))
   const ecart = dernierPoids && poidsAvant && dernierPoids.date !== poidsAvant.date ? dernierPoids.poidsKg - poidsAvant.poidsKg : undefined
-  const vRecup = matin?.vfcMs, vPouls = matin?.fcRepos, vNuit = matin?.sommeilH
+  // Récupération : la moyenne des 7 derniers jours, celle que juge le feu (audit du 16/12/2026 : avant, la valeur du
+  // matin, qui pouvait être basse avec un mot « normale »)
+  const vRecup = plage('recuperation')?.valeur, vPouls = matin?.fcRepos, vNuit = matin?.sommeilH
   const eRecup = etat(plage('recuperation'), plage('recuperation')?.valeur)
   const ePouls = etat(plage('pouls'), plage('pouls')?.valeur, true)
 
   const tuiles: { cle: Cle; titre: string; valeur: string; unite: string; mot: string; couleur: string }[] = [
-    { cle: 'recuperation', titre: 'Récupération', valeur: vRecup ? `${Math.round(vRecup)}` : '–', unite: 'ms', ...eRecup },
+    { cle: 'recuperation', titre: 'Récupération', valeur: vRecup ? `${Math.round(vRecup)}` : '–', unite: vRecup ? 'ms · 7 j' : '', ...eRecup },
     { cle: 'pouls', titre: 'Pouls au repos', valeur: vPouls ? `${Math.round(vPouls)}` : '–', unite: 'bpm', ...ePouls },
     { cle: 'nuit', titre: 'Nuit', valeur: vNuit ? court(vNuit) : '–', unite: '', mot: matin?.sommeil ? `${matin.sommeil}/5` : '', couleur: VIOLET },
     { cle: 'poids', titre: 'Poids', valeur: dernierPoids ? formatNombre(dernierPoids.poidsKg, 1) : '–', unite: dernierPoids ? 'kg' : '', mot: ecart !== undefined ? `${ecart > 0 ? '+' : ecart < 0 ? '−' : ''}${formatNombre(Math.abs(ecart), 1)}` : dernierPoids ? '' : 'à peser', couleur: GRIS },
@@ -74,10 +76,17 @@ function FeuilleForme({ cle, d, plage, onFermer, onPoids }: { cle: Cle; d: Donne
   const [jours, setJours] = useState<7 | 30>(cle === 'poids' ? 30 : 7)
   const jour = aujourdhui()
   const depuis = decalerJour(jour, -(jours - 1))
+  // Récupération : chaque point est la moyenne des 7 jours qui finissent ce jour-là (au moins 3 mesures), comme le feu
+  const moyenne7 = (date: string) => {
+    const v = d.mesures.filter((m) => m.vfcMs && m.date <= date && m.date > decalerJour(date, -7)).map((m) => Math.log(m.vfcMs!))
+    return v.length >= 3 ? Math.exp(moyenne(v)!) : undefined
+  }
   const points: { date: string; v: number; note?: number }[] = cle === 'poids'
     ? d.pesees.filter((p) => p.date >= depuis).map((p) => ({ date: p.date, v: p.poidsKg }))
+    : cle === 'recuperation'
+      ? Array.from({ length: jours }, (_, i) => decalerJour(depuis, i)).flatMap((j) => { const v = moyenne7(j); return v ? [{ date: j, v }] : [] })
     : d.mesures.filter((m) => m.date >= depuis).flatMap((m) => {
-      const v = cle === 'recuperation' ? m.vfcMs : cle === 'pouls' ? m.fcRepos : m.sommeilH
+      const v = cle === 'pouls' ? m.fcRepos : m.sommeilH
       return v ? [{ date: m.date, v, note: cle === 'nuit' ? m.sommeil : undefined }] : []
     })
   const sept = (cle === 'poids' ? d.pesees.map((p) => ({ date: p.date, v: p.poidsKg })) : points).filter((p) => p.date >= decalerJour(jour, -6)).map((p) => p.v)
@@ -99,9 +108,9 @@ function FeuilleForme({ cle, d, plage, onFermer, onPoids }: { cle: Cle; d: Donne
   return (
     <Feuille titre={TITRES[cle]} onFermer={onFermer}>
       <div className="flex items-end justify-between gap-2">
-        <p className="chiffre text-[34px] leading-none">{dernier ? fmt(dernier.v) : '–'}{unite && <small className="ml-1.5 text-sm font-semibold text-texte-2">{unite}{dernier?.date === jour ? ' ce matin' : ''}</small>}</p>
+        <p className="chiffre text-[34px] leading-none">{dernier ? fmt(dernier.v) : '–'}{unite && <small className="ml-1.5 text-sm font-semibold text-texte-2">{unite}{cle === 'recuperation' ? ' · moyenne 7 j' : dernier?.date === jour ? ' ce matin' : ''}</small>}</p>
         {/* Moyenne de la période choisie (7 ou 30 jours, 3/12/2026) */}
-        {mPeriode !== undefined && <p className="text-right text-xs text-texte-2">moyenne {jours} j<br /><b className="text-sm text-texte">{fmt(mPeriode)}</b></p>}
+        {mPeriode !== undefined && cle !== 'recuperation' && <p className="text-right text-xs text-texte-2">moyenne {jours} j<br /><b className="text-sm text-texte">{fmt(mPeriode)}</b></p>}
       </div>
       <div className="mt-3 flex gap-2">
         {([7, 30] as const).map((n) => (
@@ -110,7 +119,7 @@ function FeuilleForme({ cle, d, plage, onFermer, onPoids }: { cle: Cle; d: Donne
       </div>
       <div className="mt-3 rounded-2xl bg-surface-2 p-3">
         {points.length < 2 ? <p className="py-6 text-center text-sm text-texte-3">Pas encore assez de mesures.</p>
-          : cle === 'nuit' ? <BarresNuit points={points} couleur={couleur} /> : <Courbe points={points} couleur={couleur} bande={bande} fmt={fmt} />}
+          : cle === 'nuit' ? <BarresNuit points={points} couleur={couleur} /> : <Courbe points={points} couleur={couleur} bande={bande} fmt={fmt} debut={depuis} jours={jours} />}
       </div>
       <p className="mt-3 text-sm text-texte-2">{phrase}</p>
       {cle === 'poids' && onPoids && <button type="button" onClick={() => { onFermer(); onPoids() }} className="mt-3 min-h-11 w-full rounded-xl border border-bordure bg-surface-2 text-sm font-semibold">Nouvelle pesée</button>}
@@ -118,13 +127,20 @@ function FeuilleForme({ cle, d, plage, onFermer, onPoids }: { cle: Cle; d: Donne
   )
 }
 
-function Courbe({ points, couleur, bande, fmt }: { points: { date: string; v: number }[]; couleur: string; bande?: [number, number]; fmt: (v: number) => string }) {
+/**
+ * Courbe sur un vrai axe des jours (audit du 16/12/2026 : un jour sans mesure laisse sa place), avec un écart minimal
+ * de 6 % de la valeur entre le bas et le haut (2 bpm ne remplissent plus toute la hauteur).
+ */
+function Courbe({ points, couleur, bande, fmt, debut, jours }: { points: { date: string; v: number }[]; couleur: string; bande?: [number, number]; fmt: (v: number) => string; debut: string; jours: number }) {
   const W = 320, H = 140, n = points.length
   const vs = points.map((p) => p.v)
-  const min = Math.min(...vs, bande?.[0] ?? Infinity), max = Math.max(...vs, bande?.[1] ?? -Infinity)
+  let min = Math.min(...vs, bande?.[0] ?? Infinity), max = Math.max(...vs, bande?.[1] ?? -Infinity)
+  const ecartMin = Math.abs(max) * 0.06
+  if (max - min < ecartMin) { const c = (max + min) / 2; min = c - ecartMin / 2; max = c + ecartMin / 2 }
   const marge = (max - min) * 0.12 || 1
   const y = (v: number) => H - 22 - ((v - (min - marge)) / (max - min + 2 * marge)) * (H - 34)
-  const x = (i: number) => 14 + (i * (W - 28)) / Math.max(1, n - 1)
+  const xs = points.map((p) => 14 + (ecartJours(debut, p.date) * (W - 28)) / Math.max(1, jours - 1))
+  const x = (i: number) => xs[i]
   const etiquette = (i: number) => n <= 7 || i === 0 || i === n - 1 || i % 7 === 0
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Courbe">

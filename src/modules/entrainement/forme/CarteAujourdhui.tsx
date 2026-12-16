@@ -159,7 +159,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
           <span className="min-w-0 flex-1">
             <span className="chiffre block text-[26px] leading-none" style={{ color: COULEUR[signal.couleur] }}>{signal.couleur[0].toUpperCase() + signal.couleur.slice(1)}</span>
             <span className="mt-1 block text-[13px] leading-snug text-texte-2">
-              {enAlerte.length === 0 ? 'Tes signaux sont dans ta normale'
+              {enAlerte.length === 0 ? (signal.raison.startsWith('Pas assez') ? 'Pas assez de mesures de nuit cette semaine' : 'Tes signaux sont dans ta normale')
                 // Le signal nommé tout de suite (audit du 17/11/2026 : feu orange avec les 3 jauges vertes, la fraîcheur était cachée)
                 : `${pourquoiCourt.replace(/^./, (c) => c.toUpperCase())} · ${signal.couleur === 'rouge' ? 'pas d’intensité' : 'séance adaptée'}`}
             </span>
@@ -168,7 +168,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
         </button>
         {formeOuverte && (
           <div className="mt-3.5 space-y-3 border-t border-bordure pt-3">
-            {enAlerte.length === 0 && <p className="text-xs text-texte-3">Le feu suit ton corps : VFC, pouls au repos, ressenti et nuit.<Aide titre="Règle du feu" texte={AIDES.feu} /></p>}
+            {enAlerte.length === 0 && <p className="text-xs text-texte-3">{signal.raison.startsWith('Pas assez') ? `${signal.raison} ` : ''}Le feu suit ton corps : VFC, pouls au repos, ressenti et nuit.<Aide titre="Règle du feu" texte={AIDES.feu} /></p>}
             {enAlerte.length > 0 && (
               <p className="rounded-xl px-3 py-2.5 text-[13px] leading-snug" style={{ background: `color-mix(in srgb, ${COULEUR[signal.couleur]} 12%, transparent)` }}>
                 <b style={{ color: COULEUR[signal.couleur] }}>Pourquoi {signal.couleur} ?</b> {pourquoiCourt.replace(/^./, (c) => c.toUpperCase())}. {signal.couleur === 'orange' ? 'Une seule alerte de ton corps : séance dure raccourcie, mêmes watts.' : 'Deux alertes de ton corps ou plus : pas d’intensité aujourd’hui.'}<Aide titre="Règle du feu" texte={`${pourquoi} ${regle} ${AIDES.feu}`} />

@@ -10,11 +10,11 @@ import { Carte } from '../../../core/ui/Carte'
 import { GraphiqueLignes, SERIES } from '../../../core/ui/graphiques'
 import { Repliable } from '../../../core/ui/Repliable'
 import { AIDES } from '../aides'
-import { FTP_SUR_CP } from '../../../metrics/puissance'
+import { lundiDe } from '../seances/donnees'
 import { donneesProgres, HAUSSE_CP } from '../analyse/progres'
 import { construireTest } from '../../../metrics/programme'
 import { useSaisonFixe } from '../fixe/EcransFixes'
-import { aujourdhui, decalerJour } from '../../../core/dates'
+import { aujourdhui, decalerJour, ecartJours } from '../../../core/dates'
 
 /** Durée réelle d'un test (celle de sa fiche), ex. « 1 h 52 » */
 const dureeTest = () => { const m = construireTest(250).dureeMin; return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` }
@@ -52,10 +52,11 @@ export function Progres() {
     <div className="space-y-3">
       {/* Progrès allégé (maquette validée le 18/11/2026) : CP et prochain test, puis ce qui dit « je progresse » */}
       <div className="grid grid-cols-2 gap-2">
+        {/* Audit du 16/12/2026 : l'écart du dernier test en watts (« = » sous 3 W), sans la FTP */}
         <Tuile libelle="CP" aide={AIDES.wkg} valeur={t.cpW ?? fixe?.cpRef ? `${Math.round((t.cpW ?? fixe?.cpRef)!)} W` : '–'}
-          sous={t.cpW ? `${dernierTest?.wkg ? `${formatNombre(dernierTest.wkg, 2)} W/kg · ` : ''}FTP ≈ ${Math.round(t.cpW * FTP_SUR_CP)} W` : 'celle de ta saison, à confirmer au test'}
-          evolution={dernierTest?.wkg && avantDernier?.wkg ? `${dernierTest.wkg >= avantDernier.wkg ? '+' : ''}${formatNombre(dernierTest.wkg - avantDernier.wkg, 2)}` : undefined}
-          hausse={dernierTest?.wkg && avantDernier?.wkg ? dernierTest.wkg >= avantDernier.wkg : undefined} />
+          sous={t.cpW ? (dernierTest?.wkg ? `${formatNombre(dernierTest.wkg, 2)} W/kg` : 'ta CP du dernier test') : 'celle de ta saison, à confirmer au test'}
+          evolution={dernierTest && avantDernier ? (Math.abs(dernierTest.w - avantDernier.w) < 3 ? '= depuis le test d’avant' : `${dernierTest.w > avantDernier.w ? '+' : ''}${Math.round(dernierTest.w - avantDernier.w)} W depuis le test d’avant`) : undefined}
+          hausse={dernierTest && avantDernier && Math.abs(dernierTest.w - avantDernier.w) >= 3 ? dernierTest.w > avantDernier.w : undefined} />
         <button type="button" onClick={() => setTestsOuverts(!testsOuverts)} className={`entree rounded-[14px] border-[1.5px] bg-surface p-3 text-left ${testsOuverts ? 'border-accent' : 'border-transparent'}`}>
           <p className="text-[13px] font-semibold text-texte-2">Prochain test</p>
           <p className="chiffre mt-0.5 text-2xl">{prochain ? depuisJour(prochain).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '–'}</p>
@@ -81,8 +82,8 @@ export function Progres() {
 
       <CourbePuissance pied={t.effRecente ? (
         <p className="mt-2 flex items-center justify-between border-t border-bordure pt-2 text-xs text-texte-3">
-          <span>Efficacité aérobie (sorties faciles)<Aide titre="Efficacité aérobie" texte={AIDES.efficacite} /></span>
-          <b className="text-texte">{formatNombre(t.effRecente, 2)} W/bpm{signe(pct(t.effRecente, t.effAvant)) && <span className={sens(t.effRecente, t.effAvant) === undefined ? 'text-texte-3' : sens(t.effRecente, t.effAvant) ? 'text-bon' : 'text-mauvais'}> {signe(pct(t.effRecente, t.effAvant))}</span>}</b>
+          <span>Efficacité aérobie ({t.effDedans ? 'home trainer' : 'dehors'})<Aide titre="Efficacité aérobie" texte={AIDES.efficacite} /></span>
+          <b className="text-texte">{formatNombre(t.effRecente, 2)} W/bpm{signe(pct(t.effRecente, t.effAvant)) && <span className={sens(t.effRecente, t.effAvant, 0.03) === undefined ? 'text-texte-3' : sens(t.effRecente, t.effAvant, 0.03) ? 'text-bon' : 'text-mauvais'}> {signe(pct(t.effRecente, t.effAvant))}</span>}</b>
         </p>
       ) : undefined} />
 
@@ -93,8 +94,7 @@ export function Progres() {
         ) : (
           <>
             {t.tests.length >= 2 && (
-              <GraphiqueLignes etiquettes={t.tests.map((x) => jj(x.date))} format={(n) => n.toFixed(2).replace('.', ',')}
-                series={[{ nom: 'W/kg', couleur: SERIES[1], valeurs: t.tests.map((x) => x.wkg) }]} />
+              <GraphiqueTests tests={t.tests} />
             )}
             {premierTest && dernierTest && t.tests.length >= 2 && (
               <div className="mt-2 grid grid-cols-3 gap-2 text-center">
@@ -133,6 +133,25 @@ export function Progres() {
   )
 }
 
+/**
+ * Tests sur un axe du temps (audit du 16/12/2026) : une graduation par semaine, pour voir l'écart réel entre deux tests ;
+ * en W/kg seulement si chaque test a son poids, sinon en watts.
+ */
+function GraphiqueTests({ tests }: { tests: Donnees['tests'] }) {
+  const enWkg = tests.every((x) => x.wkg)
+  const debut = lundiDe(tests[0].date)
+  const n = Math.floor(ecartJours(debut, tests[tests.length - 1].date) / 7) + 1
+  const semaines = Array.from({ length: n }, (_, i) => decalerJour(debut, 7 * i))
+  const valeurs = semaines.map((l) => {
+    const x = [...tests].reverse().find((t) => t.date >= l && t.date <= decalerJour(l, 6))
+    return x ? (enWkg ? x.wkg : x.w) : undefined
+  })
+  return (
+    <GraphiqueLignes etiquettes={semaines.map(jj)} relier format={(v) => (enWkg ? v.toFixed(2).replace('.', ',') : String(Math.round(v)))}
+      series={[{ nom: enWkg ? 'W/kg' : 'CP (W)', couleur: SERIES[1], valeurs }]} />
+  )
+}
+
 /** Écart entre le premier et le dernier test (vert = progrès ; pour le poids, une baisse compte comme un progrès). */
 function Ecart({ libelle, a, b, decimales = 0, inverse = false }: { libelle: string; a?: number; b?: number; decimales?: number; inverse?: boolean }) {
   const d = a !== undefined && b !== undefined ? b - a : undefined
@@ -150,14 +169,14 @@ function Ecart({ libelle, a, b, decimales = 0, inverse = false }: { libelle: str
 
 /** « +3 % » ; « = » quand l'écart est sous 0,5 % (pas un « +0 % » en vert) */
 const signe = (n?: number) => (n === undefined ? undefined : Math.abs(n) < 0.5 ? '=' : `${n >= 0 ? '+' : ''}${Math.round(n)} %`)
-const sens = (a?: number, b?: number) => (a === undefined || !b || Math.abs((a - b) / b) < 0.005 ? undefined : a >= b)
+const sens = (a?: number, b?: number, seuil = 0.005) => (a === undefined || !b || Math.abs((a - b) / b) < seuil ? undefined : a >= b)
 
 function Tuile({ libelle, valeur, aide, sous, evolution, hausse }: { libelle: string; valeur: string; aide?: string; sous?: string; evolution?: string; hausse?: boolean }) {
   return (
     <div className="entree rounded-[14px] bg-surface p-3">
       <p className="flex items-center text-[13px] font-semibold text-texte-2">{libelle}{aide && <Aide titre={libelle} texte={aide} />}</p>
       <p className="chiffre mt-0.5 text-2xl">{valeur}</p>
-      {evolution && <p className={`text-xs font-semibold ${hausse ? 'text-bon' : 'text-mauvais'}`}>{hausse ? '▲' : '▼'} {evolution}</p>}
+      {evolution && <p className={`text-xs font-semibold ${hausse === undefined ? 'text-texte-3' : hausse ? 'text-bon' : 'text-mauvais'}`}>{hausse === undefined ? '' : hausse ? '▲ ' : '▼ '}{evolution}</p>}
       {sous && <p className="text-xs text-texte-3">{sous}</p>}
     </div>
   )
