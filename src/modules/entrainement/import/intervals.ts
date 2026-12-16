@@ -1,3 +1,4 @@
+import { etapesAControler } from '../plan/versionDuJour'
 import { db } from '../../../core/db'
 import { lundiDe } from '../seances/donnees'
 import { aujourdhui, decalerJour, versJour } from '../../../core/dates'
@@ -206,7 +207,8 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
         // Contrôle de toute la séance (séries, over-unders, Z2) : chaque bloc dans sa plage ?
         // Sans test de CP (nouvel élève, 15/12/2026) : la CP estimée de sa saison, sinon pas de contrôle ni de score
         const cpW = c.cpW ?? prevue?.velo?.cpW
-        const controle = prevue?.velo?.etapes && cpW ? controlerSeance({ etapes: prevue.velo.etapes, famille: prevue.velo.famille, w1Hz, fc1Hz, cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre }) : undefined
+        const aControler = prevue ? await etapesAControler(prevue) : undefined
+        const controle = aControler && prevue?.velo && cpW ? controlerSeance({ etapes: aControler, famille: prevue.velo.famille, w1Hz, fc1Hz, cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre }) : undefined
         if (prevue && (blocs || t90 !== undefined || controle)) {
           await enregistrer(db.seances, { ...enregistree, ...(blocs ? { blocs } : {}), ...(t90 !== undefined ? { tempsFc90: t90 } : {}), ...(controle ? { controle } : {}) })
           const intensite = !['z2', 'z2-long', 'test'].includes(prevue.velo?.famille ?? 'z2')
@@ -283,9 +285,10 @@ export async function recontrolerRecentes() {
       const f = flux[s.idExterne!]
       const prevue = await db.prevues.get(s.prevueId!)
       const cpW = c.cpW ?? prevue?.velo?.cpW
-      if (!f?.time?.length || !f.watts?.length || !prevue?.velo?.etapes || !cpW) continue
+      const aControler = prevue ? await etapesAControler(prevue) : undefined
+      if (!f?.time?.length || !f.watts?.length || !aControler || !prevue?.velo || !cpW) continue
       const controle = controlerSeance({
-        etapes: prevue.velo.etapes, famille: prevue.velo.famille, w1Hz: reechantillonner1Hz(f.time, f.watts),
+        etapes: aControler, famille: prevue.velo.famille, w1Hz: reechantillonner1Hz(f.time, f.watts),
         fc1Hz: f.heartrate?.length ? reechantillonner1Hz(f.time, f.heartrate) : undefined, cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre,
       })
       if (!controle) continue

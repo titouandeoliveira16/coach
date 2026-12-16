@@ -34,6 +34,7 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
   const entraineur = liens.find((l) => l.athlete_id === moi)
   const [raison, setRaison] = useState<Raison>()
   const [supprimerOk, setSupprimerOk] = useState(false)
+  const [plus, setPlus] = useState(false)
   const possibles = useLiveQuery(() => (mode === 'annuler' ? joursPourDeplacer(p) : Promise.resolve([])), [mode, p.id, p.date])
   const nomJour = (d: string) => depuisJour(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })
   // Séance manquée ces 3 derniers jours : la faire aujourd'hui (23/11/2026), même depuis la semaine d'avant
@@ -108,20 +109,25 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
           {entraineur && (
             <Bouton variante="secondaire" onClick={() => { onFermer(); navigate(CHEMIN_MESSAGES, { state: { seance: { date: p.date, titre: p.titre } } }) }}>💬 En parler à mon entraîneur</Bouton>
           )}
-          {p.statut === 'prevue' && p.date >= aujourdhui() && <Bouton variante="secondaire" onClick={() => setMode('jour')}>↔ Changer de jour</Bouton>}
-          {p.statut === 'prevue' && <Bouton variante="secondaire" onClick={() => setMode('annuler')}>✗ Je ne peux pas la faire</Bouton>}
+          {/* Fiche allégée (audit du 16/12/2026) : un seul bouton pour déplacer ou annuler, le reste derrière « ⋯ » */}
+          {p.statut === 'prevue' && <Bouton variante="secondaire" onClick={() => setMode('annuler')}>↔ Changer de jour ou annuler</Bouton>}
+          {!plus ? (
+            <button type="button" className="min-h-11 w-full py-2 text-sm text-texte-3" onClick={() => setPlus(true)}>⋯ Autres actions</button>
+          ) : (<>
           <Bouton variante="secondaire" onClick={() => setMode('modifier')}>Modifier</Bouton>
           {supprimerOk ? (
             <div className="rounded-xl border border-mauvais/50 p-3 text-sm">
               <p>Supprimer la séance pour de bon (ex. ajoutée par erreur) ? Elle disparaît de ta semaine.</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <button type="button" className="rounded-lg border border-bordure py-2 font-semibold" onClick={() => setSupprimerOk(false)}>Non</button>
-                <button type="button" className="rounded-lg bg-mauvais py-2 font-semibold text-encre" onClick={async () => { await supprimerPrevue(p.id); onFermer() }}>Oui, supprimer</button>
+                {/* Séance de la saison : gardée « abandonnée » pour ne pas revenir à la prochaine ouverture (audit du 16/12/2026) */}
+                <button type="button" className="rounded-lg bg-mauvais py-2 font-semibold text-encre" onClick={async () => { if (p.origine === 'auto') await annulerPrevue(p, 'Perso', 'abandonnee'); else await supprimerPrevue(p.id); onFermer() }}>Oui, supprimer</button>
               </div>
             </div>
           ) : (
             <button type="button" className="w-full py-2 text-mauvais" onClick={() => setSupprimerOk(true)}>Supprimer</button>
           )}
+          </>)}
         </div>
       ) : mode === 'jour' ? (
         <div className="mt-4 space-y-2">
@@ -150,7 +156,7 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
               </button>
             )
           })}
-          <button type="button" onClick={() => setMode('actions')} className="w-full py-2 text-sm text-texte-3">Annuler</button>
+          <button type="button" onClick={() => setMode('annuler')} className="w-full py-2 text-sm text-texte-3">Retour</button>
         </div>
       ) : mode === 'annuler' ? (
         <div className="mt-4 space-y-2">
@@ -165,11 +171,11 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
                   <span className={j.conseille ? 'text-accent' : 'text-texte-3'}>{j.conseille ? (p.intensite === 'haute' ? 'conseillé' : 'libre') : j.note}</span>
                 </button>
               ))}
-              <p className="text-xs text-texte-3">Un jour déjà pris ? « ↔ Changer de jour » permet aussi d'échanger deux séances.</p>
             </>
           ) : (
             <p className="text-sm text-texte-2">Pas de jour libre d'ici dimanche pour la déplacer.</p>
           )}
+          {p.date >= aujourdhui() && <button type="button" onClick={() => setMode('jour')} className="w-full rounded-xl border border-bordure py-2.5 text-sm font-semibold">Un autre jour (échanger deux séances)</button>}
           <button type="button" onClick={() => setMode('confirmer')} className="w-full rounded-xl border border-mauvais/50 py-2.5 text-sm font-semibold text-mauvais">Non, l'annuler</button>
           <button type="button" onClick={() => setMode('actions')} className="w-full py-2 text-sm text-texte-3">Retour</button>
         </div>
@@ -177,7 +183,7 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
         <div className="mt-4 space-y-3">
           <p className="font-semibold">Tu es sûr de l'annuler ?</p>
           <p className="text-sm text-texte-2">
-            Elle ne sera pas rattrapée cette semaine{p.sport === 'velo' && p.kjPrevu ? ` : ${p.kjPrevu} kJ de moins sur ton budget, la semaine suivante reste stable au lieu d'augmenter si le budget n'est pas atteint` : ''}.
+            Elle ne sera pas rattrapée{p.sport === 'velo' && p.kjPrevu ? ` : ${p.kjPrevu} kJ de moins cette semaine` : ''}. La suite de ta saison ne change pas.
             {p.priorite === 'cle' ? ' C’est une séance clé : si tu peux, déplace-la plutôt.' : ''}
           </p>
           <p className="text-texte-2">Pourquoi ?</p>

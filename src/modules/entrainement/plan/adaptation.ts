@@ -25,27 +25,34 @@ const arrondi5 = (n: number) => Math.round(n / 5) * 5
  *    reportée ni rattrapée. Malade : repos.
  * Une séance raccourcie ou supprimée ne compte pas pour la progression.
  */
-export function adapterDuJour(p: SeancePrevue, couleur: Couleur, malade = false): Adaptation {
+export function adapterDuJour(p: SeancePrevue, couleur: Couleur, malade = false, reprise = false): Adaptation {
   const etapes = p.velo?.etapes
+  // Reprise après maladie (audit du 16/12/2026) : pas d'intensité, endurance basse de 45 min au plus, quel que soit le feu
+  if (reprise && p.sport === 'velo' && p.velo?.famille !== 'course') {
+    const min = Math.min(45, Math.max(30, p.dureeMin))
+    const cp = p.velo?.cpW
+    return { texte: `Reprise après maladie : pas d’intensité, endurance basse ${min} min au plus.`, titre: `Endurance basse · ${duree(min)} (reprise)`, etapes: [{ debutSec: 0, dureeSec: min * 60, libelle: 'Endurance basse, très régulière (RPE 2-3)', w: cp ? arrondi5(cp * 0.56) : p.velo?.cibleW ? arrondi5(p.velo.cibleW * 0.85) : undefined }], modifiee: true }
+  }
   if (couleur === 'vert') return { texte: 'Séance prévue maintenue.', etapes, modifiee: false }
 
   const intensiteVelo = p.velo && INTENSITES.includes(p.velo.famille)
   // Watts « très facile » : moitié de la CP, retrouvée depuis la cible de la séance
   const f = p.velo?.formatId ? formatDe(p.velo.formatId) : undefined
   const cpEff = p.velo?.cpW ?? (f && p.velo?.cibleW ? p.velo.cibleW / (f.pct / 100) : undefined)
-  const tresFacile = (min: number): Etape[] => [{ debutSec: 0, dureeSec: min * 60, libelle: 'Très facile, pédale souple (RPE ≤ 2)', w: cpEff ? arrondi5(cpEff * 0.5) : p.velo?.cibleW ? arrondi5(p.velo.cibleW * 0.8) : undefined }]
 
   if (couleur === 'rouge') {
     // Jour de course (10/12/2026) : on ne la remplace pas par 4 h d'endurance ; malade = pas de départ
     if (p.velo?.famille === 'course') return malade
       ? { texte: 'Feu rouge, malade : pas de départ aujourd’hui, repos.', titre: 'Repos (pas de départ)', modifiee: true }
       : { texte: 'Feu rouge : écoute tes sensations à l’échauffement ; si ça ne va pas, pas de départ. Fièvre ou malade : pas de départ.', etapes, modifiee: false }
-    if (p.sport === 'velo' && malade) return { texte: 'Feu rouge, malade ou douleur : repos aujourd’hui.', etapes: tresFacile(30), modifiee: true }
+    // Malade (audit du 16/12/2026) : repos, sans déroulé ni envoi à Zwift / au compteur
+    if (p.sport === 'velo' && malade) return { texte: 'Feu rouge, malade ou douleur : repos aujourd’hui.', titre: 'Repos (malade)', modifiee: true }
     if (p.sport === 'velo') {
       // Endurance basse le temps prévu, au bas de la Z2 (56 % de la CP) ; l'intensité du jour n'est pas rattrapée
       const min = Math.max(30, p.dureeMin)
       const w = cpEff ? arrondi5(cpEff * 0.56) : p.velo?.cibleW ? arrondi5(p.velo.cibleW * 0.85) : undefined
-      return { texte: `Feu rouge : pas d’intensité aujourd’hui. Endurance basse ${min} min (bas de ta Z2), ou repos si tu te sens mal. On ne rattrape pas la séance dure.`, etapes: [{ debutSec: 0, dureeSec: min * 60, libelle: 'Endurance basse, très régulière (RPE 2-3)', w }], modifiee: true }
+      // Titre de la version (audit du 16/12/2026) : la carte et Zwift ne gardent plus le nom de la séance dure
+      return { texte: `Feu rouge : pas d’intensité aujourd’hui. Endurance basse ${min} min (bas de ta Z2), ou repos si tu te sens mal. On ne rattrape pas la séance dure.`, titre: `Endurance basse · ${duree(min)} (feu rouge)`, etapes: [{ debutSec: 0, dureeSec: min * 60, libelle: 'Endurance basse, très régulière (RPE 2-3)', w }], modifiee: true }
     }
     if (p.sport === 'course') return { texte: 'Feu rouge : remplace par 30 min de footing très facile, ou repos complet.', modifiee: true }
     return { texte: 'Feu rouge : repos ou mobilité légère.', modifiee: true }
@@ -93,6 +100,9 @@ export function adapterDuJour(p: SeancePrevue, couleur: Couleur, malade = false)
   // Saison fixe (2/12/2026) : un tiers des efforts en moins, mêmes watts (les récupérations entre eux partent aussi)
   if (p.velo?.fixe && etapes && (intensiteVelo || p.velo.famille === 'sprints')) {
     const court = raccourcirFixe(etapes, p.velo.cpW ?? 0)
+    // Un seul effort (« 1 × 30′ seuil », audit du 16/12/2026, choix de Titouan) : raccourci d'un tiers, mêmes watts
+    const seul = court ? undefined : unEffortRaccourci(etapes, p.velo.cpW ?? 0)
+    if (seul) return { texte: `Feu orange : un seul effort, raccourci d’un tiers, mêmes watts (${seul.avant}′ → ${seul.apres}′).`, titre: p.titre.replace(new RegExp(`(^|[^\\d])${seul.avant}′`), `$1${seul.apres}′`), etapes: seul.etapes, modifiee: true }
     if (court) return { texte: `Feu orange : version raccourcie, mêmes watts (${court.gardes} efforts sur ${court.total}, ${duree(Math.round(court.etapes.reduce((t, e) => t + e.dureeSec, 0) / 60))}).`, titre: titreRaccourci(p.titre, court.changements), etapes: court.etapes, modifiee: true }
   }
   if (intensiteVelo && f && cpEff) {
@@ -104,6 +114,16 @@ export function adapterDuJour(p: SeancePrevue, couleur: Couleur, malade = false)
   }
   if (p.sport === 'course' && p.intensite === 'haute') return { texte: 'Feu orange : un tiers des fractions en moins, mêmes allures.', modifiee: true }
   return { texte: 'Feu orange : séance facile maintenue, reste bien tranquille.', etapes, modifiee: false }
+}
+
+/** Séance à un seul effort long (≥ 5′, hors boucle) : l'effort fait deux tiers de sa durée (arrondie à la minute). */
+export function unEffortRaccourci(etapes: Etape[], cpW: number) {
+  const efforts = etapes.filter((e) => e.repetition ? e.repetition.etapes.some((x) => fort(x, cpW)) : fort(e, cpW))
+  const e = efforts[0]
+  if (efforts.length !== 1 || e.repetition || e.dureeSec < 300) return undefined
+  const avant = Math.round(e.dureeSec / 60)
+  const apres = Math.max(1, Math.round((avant * 2) / 3))
+  return { avant, apres, etapes: recaler(etapes.map((x) => (x === e ? { ...x, dureeSec: apres * 60, libelle: x.libelle.replace(new RegExp(`(^|[^\\d])${avant}′`), `$1${apres}′`) } : x))) }
 }
 
 const fort = (e: { w?: number; libelle: string }, cpW: number) => e.libelle !== 'Échauffement' && (e.w === undefined || (cpW > 0 && e.w > cpW * 0.77))

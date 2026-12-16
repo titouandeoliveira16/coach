@@ -50,6 +50,11 @@ export async function appliquer(deplacements: Deplacement[], raison?: Raison) {
 export async function changerDeJour(p: SeancePrevue, vers: string, ensemble = false) {
   if (vers === p.date || vers < aujourdhui()) return []
   const la = (await db.prevues.where('date').equals(vers).toArray()).filter((x) => x.statut === 'prevue' && x.id !== p.id)
+  // La muscu qui suit une Z2 (« après la Z2 ») part avec elle (audit du 16/12/2026)
+  const compagnon = p.sport === 'velo' && /-velo$/.test(p.id)
+    ? (await db.prevues.get(p.id.replace(/-velo$/, '-muscu')))
+    : undefined
+  if (compagnon && compagnon.statut === 'prevue' && compagnon.date === p.date) await enregistrer(db.prevues, { ...compagnon, date: vers, deplacee: true })
   await enregistrer(db.prevues, { ...p, date: vers, deplacee: true })
   const nom = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long' })
   if (ensemble && la.length) {
@@ -109,10 +114,10 @@ export async function joursPourDeplacer(p: SeancePrevue) {
 }
 
 /** Annuler vraiment une séance (sans la replacer) : elle reste notée « pas faite », avec la raison. */
-export async function annulerPrevue(p: SeancePrevue, raison: Raison) {
-  await enregistrer(db.prevues, { ...p, statut: 'non-faite', raison })
+export async function annulerPrevue(p: SeancePrevue, raison: Raison, statut: 'non-faite' | 'abandonnee' = 'non-faite') {
+  await enregistrer(db.prevues, { ...p, statut, raison })
   suivreEnvois()
-  return [`${p.titre} annulée (${raison}) : elle n'est pas rattrapée.`]
+  return [`${p.titre} ${statut === 'abandonnee' ? 'supprimée' : `annulée (${raison})`} : elle n'est pas rattrapée.`]
 }
 
 /**
@@ -125,7 +130,21 @@ export async function retirerCourseAVenir() {
     if (p.sport === 'course' && p.statut === 'prevue') await supprimer(db.prevues, p.id)
 }
 
-export const enregistrerPrevue = (p: SeancePrevue) => enregistrer(db.prevues, p)
+/**
+ * Séance ajoutée ou modifiée à la main (audit du 16/12/2026) : une séance de la saison retouchée est marquée
+ * `modifieeMain` (la saison ne la réécrit plus) ; un changement de jour passe par `changerDeJour` (échange, envois).
+ */
+export async function enregistrerPrevue(p: SeancePrevue) {
+  const avant = await db.prevues.get(p.id)
+  const q = avant?.origine === 'auto' ? { ...p, modifieeMain: true } : p
+  if (avant && avant.date !== q.date) {
+    await enregistrer(db.prevues, { ...q, date: avant.date })
+    return changerDeJour({ ...q, date: avant.date }, q.date)
+  }
+  await enregistrer(db.prevues, q)
+  suivreEnvois()
+  return []
+}
 export const supprimerPrevue = async (id: string) => {
   await supprimer(db.prevues, id)
   suivreEnvois()

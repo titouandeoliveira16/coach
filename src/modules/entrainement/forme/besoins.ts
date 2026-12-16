@@ -49,6 +49,8 @@ export async function besoinsDe(jour: string, o: { sansCorrection?: boolean; san
   const c = await chargerContexte()
   const seances = await db.seances.where('date').equals(jour).toArray()
   const prevues = await db.prevues.where('date').equals(jour).toArray()
+  const decision = await db.decisions.get(jour)
+  const rougeDuJour = decision?.couleur === 'rouge' && !decision.force
 
   const faites: ActiviteJour[] = seances.map((s) => ({
     sport: s.sport,
@@ -64,11 +66,15 @@ export async function besoinsDe(jour: string, o: { sansCorrection?: boolean; san
   }))
   const aFaire: ActiviteJour[] = prevues
     .filter((p) => p.statut === 'prevue' && !seances.some((s) => s.prevueId === p.id))
-    .map((p) => ({ sport: p.sport, dureeMin: p.dureeMin, intensite: p.intensite, kj: p.kjPrevu }))
+    // Feu rouge du jour sans « séance prévue » gardée (audit du 16/12/2026) : endurance basse, pas la séance dure ; la muscu saute
+    .filter((p) => !(rougeDuJour && p.muscu))
+    .map((p) => (rougeDuJour && p.intensite !== 'basse'
+      ? { sport: p.sport, dureeMin: p.dureeMin, intensite: 'basse' as const, kj: undefined }
+      : { sport: p.sport, dureeMin: p.dureeMin, intensite: p.intensite, kj: p.kjPrevu }))
 
   // Détail lisible : chaque séance (faite ou encore prévue) et ce qu'elle coûte
   const nomSport = (sport: string) => (sport === 'velo' ? 'Vélo' : sport === 'course' ? 'Course' : sport === 'natation' ? 'Natation' : 'Séance')
-  const pasFaites = prevues.filter((p) => p.statut === 'prevue' && !seances.some((s) => s.prevueId === p.id))
+  const pasFaites = prevues.filter((p) => p.statut === 'prevue' && !seances.some((s) => s.prevueId === p.id) && !(rougeDuJour && p.muscu))
   const detailSeances = [
     ...seances.map((s, i) => ({ titre: s.titre ?? nomSport(s.sport), kcal: Math.round(kcalActivite(faites[i], kg)), faite: true })),
     ...pasFaites.map((p, i) => ({ titre: p.titre, kcal: Math.round(kcalActivite(aFaire[i], kg)), faite: false })),

@@ -49,23 +49,36 @@ export function MuscuDuJour({ p, couleur }: { p: SeancePrevue; couleur: 'vert' |
         })}
       </ul>
       <div aria-hidden className="min-h-2 flex-1" />
-      <button type="button" onClick={() => navigate(`/entrainement/muscu/${p.id}`)} className="mt-2 min-h-12 w-full shrink-0 rounded-xl bg-muscu text-base font-bold text-encre">Commencer la séance</button>
+      {/* Feu rouge (audit du 16/12/2026) : « Pas aujourd'hui » devient le bouton principal */}
+      {couleur === 'rouge'
+        ? <button type="button" onClick={() => enregistrer(db.prevues, { ...p, statut: 'non-faite' })} className="mt-2 min-h-12 w-full shrink-0 rounded-xl bg-surface-2 text-base font-bold">Pas aujourd’hui</button>
+        : <button type="button" onClick={() => navigate(`/entrainement/muscu/${p.id}`)} className="mt-2 min-h-12 w-full shrink-0 rounded-xl bg-muscu text-base font-bold text-encre">Commencer la séance</button>}
       <div className="mt-1.5 flex shrink-0 justify-between text-[13px]">
         {fixe ? <span /> : <button type="button" onClick={changerLieu} className="py-1 text-texte-2">{s.lieu === 'salle' ? 'Salle' : 'Maison'} · <u>{s.lieu === 'salle' ? 'à la maison' : 'en salle'}</u></button>}
-        <button type="button" onClick={() => enregistrer(db.prevues, { ...p, statut: 'non-faite' })} className="py-1 text-texte-3">Pas aujourd’hui</button>
+        {couleur === 'rouge'
+          ? <button type="button" onClick={() => navigate(`/entrainement/muscu/${p.id}`)} className="py-1 text-texte-3">La faire quand même</button>
+          : <button type="button" onClick={() => enregistrer(db.prevues, { ...p, statut: 'non-faite' })} className="py-1 text-texte-3">Pas aujourd’hui</button>}
       </div>
     </>
   )
 }
 
-/** Muscu le soir d'une séance de vélo : une ligne en bas de la carte. */
-export function MuscuDuSoir({ p }: { p: SeancePrevue }) {
+/** Muscu le soir d'une séance de vélo : une ligne en bas de la carte (le feu y est dit, audit du 16/12/2026). */
+export function MuscuDuSoir({ p, couleur = 'vert' }: { p: SeancePrevue; couleur?: 'vert' | 'orange' | 'rouge' }) {
   const navigate = useNavigate()
+  const nom = p.muscu?.liste ? `${p.titre.replace(/ \(après la Z2\)$/, '')} · ${p.muscu.liste.length} exercices` : `${p.titre} · ${p.muscu?.series} × ${p.muscu?.reps}`
+  if (couleur === 'rouge') {
+    return (
+      <div className="mt-2 flex w-full shrink-0 items-center justify-between gap-3 rounded-xl bg-surface-2 px-3 py-2 text-[13px]">
+        <span className="min-w-0"><b className="text-attention">Feu rouge</b> · pas de muscu aujourd’hui ({nom})</span>
+        <button type="button" onClick={() => enregistrer(db.prevues, { ...p, statut: 'non-faite' })} className="shrink-0 whitespace-nowrap font-semibold text-texte-2">Pas aujourd’hui</button>
+      </div>
+    )
+  }
   return (
-    <button type="button" onClick={() => navigate(`/entrainement/muscu/${p.id}`)} className="mt-2 flex w-full shrink-0 items-center justify-between rounded-xl bg-surface-2 px-3 py-2 text-left text-[13px]">
-      {p.muscu?.liste ? <span><b className="text-muscu">Après le vélo</b> · {p.titre.replace(/ \(après la Z2\)$/, '')} · {p.muscu.liste.length} exercices</span>
-        : <span><b className="text-muscu">Ce soir</b> · {p.titre} · {p.muscu?.series} × {p.muscu?.reps} (3 h après le vélo au moins)</span>}
-      <span className="font-semibold text-muscu">Commencer ›</span>
+    <button type="button" onClick={() => navigate(`/entrainement/muscu/${p.id}`)} className="mt-2 flex w-full shrink-0 items-center justify-between gap-3 rounded-xl bg-surface-2 px-3 py-2 text-left text-[13px]">
+      <span className="min-w-0"><b className="text-muscu">{p.muscu?.liste ? 'Après le vélo' : 'Ce soir'}</b> · {nom}{p.muscu?.liste ? '' : ' (3 h après le vélo au moins)'}{couleur === 'orange' ? ' · feu orange : une série de moins' : ''}</span>
+      <span className="shrink-0 whitespace-nowrap font-semibold text-muscu">Commencer ›</span>
     </button>
   )
 }

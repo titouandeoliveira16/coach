@@ -1,5 +1,5 @@
 import { Carte } from '../../core/ui/Carte'
-import { useEffect } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { MaMuscu } from './muscu/MaMuscu'
 import { PageMuscu } from './muscu/PageMuscu'
@@ -74,6 +74,15 @@ function AvecOnglets() {
   // Nouvel élève (13/12/2026) : pas encore de saison → le questionnaire, puis l'écran d'attente sur Aujourd'hui
   const [questionnaire] = useReglage<EtatQuestionnaire>(CLE_QUESTIONNAIRE, { reponses: {} })
   const lienEleve = fixe === null ? liens.find((l) => l.athlete_id === moi) : undefined
+  // Saison déposée ou mise à jour pendant que l'appli est ouverte (audit du 16/12/2026) : ses séances sont posées et les
+  // écrans reconstruits, sans relancer l'appli (au démarrage, c'est main.tsx qui s'en charge après la 1re synchro)
+  const cleSaison = useMemo(() => (fixe ? String(hacher(JSON.stringify(fixe))) : String(fixe)), [fixe])
+  const avant = useRef<string>(undefined)
+  useEffect(() => {
+    if (fixe === undefined) return
+    if (avant.current !== undefined && avant.current !== cleSaison) void import('./fixe/saisonFixe').then((m) => m.appliquerSaisonFixe()).catch(() => {})
+    avant.current = cleSaison
+  }, [cleSaison, fixe])
   if (fixe === undefined) return null
   if (lienEleve && !questionnaire.envoyeLe) return <Questionnaire lien={lienEleve} />
   const date = new Date(`${aujourdhui()}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -83,9 +92,9 @@ function AvecOnglets() {
         <Onglets onglets={onglets} />
       </EnTete>
       <Pager pages={[
-        { vers: '/entrainement/aujourdhui', element: lienEleve ? <Attente /> : <Aujourdhui /> },
-        { vers: '/entrainement/semaine', element: fixe ? <SemaineFixe saison={fixe} /> : <SaisonAVenir /> },
-        { vers: '/entrainement/saison', element: fixe ? <SaisonFixeEcran saison={fixe} /> : <SaisonAVenir /> },
+        { vers: '/entrainement/aujourdhui', element: lienEleve ? <Attente /> : <Aujourdhui />, cle: lienEleve ? 'attente' : 'jour' },
+        { vers: '/entrainement/semaine', element: fixe ? <SemaineFixe saison={fixe} /> : <SaisonAVenir />, cle: cleSaison },
+        { vers: '/entrainement/saison', element: fixe ? <SaisonFixeEcran saison={fixe} /> : <SaisonAVenir />, cle: cleSaison },
         { vers: '/entrainement/progres', element: <Progres /> },
         ...(liens.length ? [{ vers: CHEMIN_MESSAGES, element: <EcranMessages />, plein: true }] : []),
       ]} />
@@ -101,4 +110,11 @@ function SaisonAVenir() {
       <p className="mt-1 text-sm text-texte-2">Elle est préparée à la main par ton entraîneur, puis ajoutée à ton compte. Tes séances apparaîtront ici.</p>
     </Carte>
   )
+}
+
+/** Petite empreinte d'un texte (pour savoir si la saison a changé). */
+function hacher(s: string) {
+  let h = 0
+  for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0
+  return h
 }

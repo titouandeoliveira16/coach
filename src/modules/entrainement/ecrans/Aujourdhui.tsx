@@ -62,7 +62,7 @@ function AujourdhuiDuJour() {
       {complet && !edition ? (
         <CarteAujourdhui onModifierMatin={() => setEdition(true)} autreOuvert={nutriOuverte} remplir={!nutrition} apresForme={(an) => <TuilesForme a={an} onPoids={() => setPeseeOuverte(true)} />} />
       ) : (
-        <SaisieMatin key={duJour?.modifieLe} existante={duJour} onTermine={() => setEdition(false)} />
+        <SaisieMatin existante={duJour} onTermine={() => setEdition(false)} />
       )}
       {nutrition && <CarteNutrition ouverte={nutriOuverte} onBasculer={setNutriOuverte} />}
     </div>

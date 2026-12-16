@@ -16,6 +16,10 @@ export type Cible = 'garmin' | 'zwift'
 export interface Envoi { id: string; cible: Cible; le: string; signature?: string; date?: string }
 
 const CLE = 'envois-intervals'
+/** Réponse d'Intervals pour une séance qui n'existe plus */
+const INTROUVABLE = /\b404\b|not found|introuvable/i
+/** Retire une séance d'Intervals ; vrai si elle n'y est plus (déjà effacée comprise), faux si le retrait a échoué. */
+const retirerDIntervals = (id: string) => appeler('retirer', { id }).then(() => true, (e: Error) => INTROUVABLE.test(e.message))
 const lireEnvois = async () => ((await db.reglages.get(CLE))?.valeur as Record<string, Envoi> | undefined) ?? {}
 export const useEnvoi = (prevueId: string) => useLiveQuery(async () => (await lireEnvois())[prevueId] ?? null, [prevueId])
 
@@ -87,9 +91,11 @@ export const signatureSeance = (p: Pick<SeancePrevue, 'date' | 'titre'>, etapes:
 export async function envoyerSeance(p: SeancePrevue, etapes: Etape[], cible: Cible) {
   const envois = await lireEnvois()
   const avant = envois[p.id]
-  const { id } = await appeler<{ id: string }>('planifier', {
-    id: avant?.id, date: p.date, nom: p.titre, description: texteIntervals(etapes),
-    dureeSec: dureeEnvoyee(etapes), indoor: cible === 'zwift',
+  const corps = { date: p.date, nom: p.titre, description: texteIntervals(etapes), dureeSec: dureeEnvoyee(etapes), indoor: cible === 'zwift' }
+  // Séance effacée à la main dans Intervals (audit du 16/12/2026) : la mise à jour échoue (introuvable), on la recrée
+  const { id } = await appeler<{ id: string }>('planifier', { id: avant?.id, ...corps }).catch((e: Error) => {
+    if (avant?.id && INTROUVABLE.test(e.message)) return appeler<{ id: string }>('planifier', corps)
+    throw e
   })
   await enregistrer(db.reglages, { id: CLE, valeur: { ...(await lireEnvois()), [p.id]: { id, cible, le: new Date().toISOString(), signature: signatureSeance(p, etapes), date: p.date } } })
 }
@@ -110,14 +116,17 @@ export async function mettreAJourEnvois() {
     const date = envoi.date ?? prevueId.match(/\d{4}-\d{2}-\d{2}/)?.[0]
     // (et séance annulée « pas faite » ou reportée, 7/12/2026 : elle restait sur Zwift)
     if ((!p || p.statut === 'abandonnee' || p.statut === 'non-faite' || p.statut === 'reportee') && date && date >= jour) {
-      await appeler('retirer', { id: envoi.id }).catch(() => {})
+      // Retrait raté (pas de réseau) : l'envoi reste noté, il sera retenté à la prochaine mise à jour (audit du 16/12/2026)
+      if (!(await retirerDIntervals(envoi.id))) continue
       const { [prevueId]: _retire, ...reste } = await lireEnvois()
       await enregistrer(db.reglages, { id: CLE, valeur: reste })
       continue
     }
     if (!p || p.statut !== 'prevue' || p.date < jour) continue
     // Séance du jour raccourcie par le feu (10/12/2026) : c'est elle qui part, pas la séance complète
-    const { p: q, etapes } = await versionAEnvoyer(p)
+    const { p: q, etapes, repos } = await versionAEnvoyer(p)
+    // Malade (audit du 16/12/2026) : la séance du jour est retirée
+    if (repos) { await retirerSeance(p); continue }
     if (!etapes?.length) continue
     if (envoi.signature === signatureSeance(q, etapes)) continue
     await envoyerSeance(q, etapes, envoi.cible).catch(() => {})
@@ -128,7 +137,7 @@ export async function retirerSeance(p: SeancePrevue) {
   const envois = await lireEnvois()
   const envoi = envois[p.id]
   if (!envoi) return
-  await appeler('retirer', { id: envoi.id }).catch(() => {})
-  const { [p.id]: _retire, ...reste } = envois
+  if (!(await retirerDIntervals(envoi.id))) return
+  const { [p.id]: _retire, ...reste } = await lireEnvois()
   await enregistrer(db.reglages, { id: CLE, valeur: reste })
 }

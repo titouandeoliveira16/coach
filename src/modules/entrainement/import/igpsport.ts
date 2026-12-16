@@ -1,6 +1,6 @@
 import { versionAEnvoyer } from '../plan/versionDuJour'
 import { db } from '../../../core/db'
-import { depuisJour } from '../../../core/dates'
+import { decalerJour, depuisJour } from '../../../core/dates'
 import type { Etape } from '../../../metrics/programme'
 import type { SeancePrevue } from '../types'
 import { dureeIgpsport, versIgpsport } from './igpsportSeances'
@@ -83,7 +83,8 @@ async function apresEnvoi(r: { envoyees?: number; reste?: number }) {
 }
 
 /** Compteur relié (pour montrer le bouton d'envoi) et séances déjà envoyées (id → date). */
-export interface EnvoiIgpsport { relie?: boolean; envois?: Record<string, string>; signatures?: Record<string, string> }
+/** `dates` : jour de la séance envoyée (son emplacement), pour le libérer si elle bouge ou est annulée (16/12/2026) */
+export interface EnvoiIgpsport { relie?: boolean; envois?: Record<string, string>; signatures?: Record<string, string>; dates?: Record<string, string> }
 const lireEnvoi = async () => ((await db.reglages.get('igpsport-envoi'))?.valeur as EnvoiIgpsport | undefined) ?? {}
 const ecrireEnvoi = async (e: EnvoiIgpsport) => enregistrer(db.reglages, { id: 'igpsport-envoi', valeur: { ...(await lireEnvoi()), ...e } })
 
@@ -105,24 +106,49 @@ export async function envoyerSeanceIgpsport(p: SeancePrevue, etapes: Etape[]) {
   })
   if (!r.envoyees) throw new Error('iGPSPORT n’a pas accepté la séance.')
   const avant = await lireEnvoi()
-  await ecrireEnvoi({ envois: { ...avant.envois, [p.id]: new Date().toISOString() }, signatures: { ...avant.signatures, [p.id]: JSON.stringify([titre, etapes]) } })
+  await ecrireEnvoi({ envois: { ...avant.envois, [p.id]: new Date().toISOString() }, signatures: { ...avant.signatures, [p.id]: JSON.stringify([titre, etapes]) }, dates: { ...avant.dates, [p.id]: p.date } })
 }
 
-/** Séances déjà envoyées au compteur puis recalculées : la nouvelle version remplace l'ancienne (16/11/2026). */
+/**
+ * Séances déjà envoyées au compteur puis recalculées : la nouvelle version remplace l'ancienne (16/11/2026).
+ * Audit du 16/12/2026 : seulement les 7 prochains jours (un emplacement par jour de la semaine) ; une séance déplacée,
+ * annulée ou supprimée libère son ancien emplacement (« Pas de séance »), sinon le compteur gardait l'ancienne.
+ */
 export async function mettreAJourEnvoisIgpsport() {
   const e = await lireEnvoi()
   if (!e.relie || !e.envois) return
   const jour = new Date().toLocaleDateString('sv-SE')
+  const fin = decalerJour(jour, 6)
+  const occupes = new Set<string>()
+  const aLiberer: string[] = []
+  const liberes = new Set<string>()
   for (const prevueId of Object.keys(e.envois)) {
     const prevue = await db.prevues.get(prevueId)
-    if (!prevue || prevue.statut !== 'prevue' || prevue.date < jour) continue
+    const ancienne = e.dates?.[prevueId]
+    if (ancienne && ancienne >= jour && ancienne <= fin && (!prevue || prevue.statut !== 'prevue' || prevue.date !== ancienne)) { aLiberer.push(ancienne); liberes.add(prevueId) }
+    if (!prevue || prevue.statut !== 'prevue' || prevue.date < jour || prevue.date > fin) continue
     // Séance du jour raccourcie par le feu (10/12/2026) : c'est elle qui part
     const { p, etapes } = await versionAEnvoyer(prevue)
     if (!etapes?.length) continue
+    occupes.add(p.date)
     const d = depuisJour(p.date)
     const titre = `${NOMS[d.getDay()]} ${p.date.slice(8, 10)}/${p.date.slice(5, 7)} · ${p.titre}`.slice(0, 64)
-    if (e.signatures?.[prevueId] === JSON.stringify([titre, etapes])) continue
+    if (e.signatures?.[prevueId] === JSON.stringify([titre, etapes]) && e.dates?.[prevueId] === p.date) continue
     await envoyerSeanceIgpsport(p, etapes).catch(() => {})
+  }
+  for (const date of new Set(aLiberer)) {
+    if (occupes.has(date)) continue
+    const d = depuisJour(date)
+    const titre = `${NOMS[d.getDay()]} ${date.slice(8, 10)}/${date.slice(5, 7)} · Pas de séance`
+    const structure = versIgpsport([{ debutSec: 0, dureeSec: 300, libelle: 'Pas de séance ce jour', w: undefined }])
+    await appeler('seances', { seances: [{ jour: JOURS[d.getDay()], titre, description: 'Séance déplacée ou annulée.', structure, totalTime: dureeIgpsport(structure) }] }).catch(() => {})
+  }
+  // Les emplacements libérés ne sont plus suivis
+  if (aLiberer.length) {
+    const avant = await lireEnvoi()
+    const garder = (id: string) => !liberes.has(id) || !aLiberer.includes(avant.dates?.[id] ?? '')
+    const filtre = <T,>(r?: Record<string, T>) => (r ? Object.fromEntries(Object.entries(r).filter(([id]) => garder(id))) : r)
+    await enregistrer(db.reglages, { id: 'igpsport-envoi', valeur: { ...avant, envois: filtre(avant.envois), signatures: filtre(avant.signatures), dates: filtre(avant.dates) } })
   }
 }
 

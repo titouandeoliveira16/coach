@@ -7,6 +7,8 @@ export interface Page {
   element: ReactNode
   /** La page gère elle-même son défilement et occupe toute la hauteur (conversation : champ de saisie collé en bas) */
   plein?: boolean
+  /** Version des données dont la page dépend (ex. la saison) : si elle change, la page est reconstruite (16/12/2026) */
+  cle?: string
 }
 
 /** Le geste part-il d'un endroit qui a son propre glissement (graphique, liste qui défile de côté, champ, feuille) ? */
@@ -69,8 +71,12 @@ export function Pager({ pages }: { pages: Page[] }) {
   // Chaque page n'est construite qu'une fois : changer d'onglet ne la recalcule pas (elle se met à jour seule avec ses données)
   const elements = useRef(new Map<string, ReactNode>())
   const element = (p: Page) => {
-    if (!elements.current.has(p.vers)) elements.current.set(p.vers, p.element)
-    return elements.current.get(p.vers)
+    const id = `${p.vers}|${p.cle ?? ''}`
+    if (!elements.current.has(id)) {
+      for (const k of elements.current.keys()) if (k.startsWith(`${p.vers}|`)) elements.current.delete(k)
+      elements.current.set(id, p.element)
+    }
+    return elements.current.get(id)
   }
 
   const n = pages.length

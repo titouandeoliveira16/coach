@@ -269,6 +269,8 @@ export interface SeancePrevue {
   reporteeDu?: string
   /** Changée de jour à la main : le recalcul du vélo la laisse où elle est */
   deplacee?: boolean
+  /** Modifiée à la main (« Modifier ») : la saison écrite à la main ne la réécrit plus (16/12/2026) */
+  modifieeMain?: boolean
   /** Séance manquée faite un autre jour de la semaine suivante (23/11/2026) : elle compte pour la semaine de cette date d'origine */
   rattrapageDe?: string
   /** Faite, mais pas ce qui était prévu (autre intensité ou durée très différente) : ni réussie ni ratée pour la progression */

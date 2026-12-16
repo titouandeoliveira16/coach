@@ -83,7 +83,7 @@ describe('saison fixe', () => {
     expect(adapterDuJour(p, 'rouge').texte).toMatch(/Endurance basse 60 min/)
   })
 
-  it('le moteur ne touche plus aux semaines ; les séances faites ou déplacées restent', async () => {
+  it('le moteur ne touche plus aux semaines ; les séances faites restent, les déplacées gardent leur jour', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-12-08T07:00:00'))
     await db.prevues.clear()
@@ -97,7 +97,11 @@ describe('saison fixe', () => {
     const apres = await db.prevues.toArray()
     expect(apres.find((p) => p.id === 'auto-2026-12-10-velo')).toBeUndefined()
     expect(apres.find((p) => p.id === 'auto-2026-12-08-velo')?.titre).toBe('Faite')
-    expect(apres.find((p) => p.id === 'auto-2026-12-09-velo')?.titre).toBe('Déplacée')
+    // Déplacée (audit du 16/12/2026) : elle garde son jour, mais son contenu suit la saison (watts, déroulé, titre)
+    const deplacee = apres.find((p) => p.id === 'auto-2026-12-09-velo')
+    expect(deplacee?.date).toBe('2026-12-11')
+    expect(deplacee?.deplacee).toBe(true)
+    expect(deplacee?.titre).toBe('Endurance Z2')
     expect(apres.find((p) => p.id === 'auto-2026-12-13-velo')?.titre).toBe('Endurance Z2')
     const avant = JSON.stringify(await db.prevues.toArray())
     // Rien ne change si on réapplique

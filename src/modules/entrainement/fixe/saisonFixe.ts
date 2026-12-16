@@ -388,7 +388,7 @@ export function prevuesDeLaSaison(s: SaisonFixe, cpW: number): SeancePrevue[] {
       // Z2 suivie de la muscu : la muscu a sa propre séance (exercices et charges), juste après le vélo
       if (muscuApres(j)) {
         muscuAvant = muscuDe(j, muscuAvant)
-        const nom = /dernière/i.test(j.titre) ? 'dernière avant la course' : muscuAvant.periode === 'saison' ? 'force en saison' : 'entretien'
+        const nom = /dernière/i.test(j.titre) ? 'dernière avant la course' : muscuAvant.periode === 'saison' ? 'force en saison' : muscuAvant.periode === 'lourd' ? 'force' : 'entretien'
         res.push({ date, titre: `Muscu · ${nom} (après la Z2)`, dureeMin: 25, detail: muscuApres(j)!.replace(/^.*?:\s*/, ''), statut: 'prevue', origine: 'auto', id: `auto-${date}-muscu`, sport: 'renfo', intensite: 'moyenne', priorite: 'normale', muscu: muscuAvant })
       }
       const famille = familleDe(j)
@@ -438,7 +438,7 @@ export async function appliquerSaisonFixe() {
   const ids = new Set(voulues.map((p) => p.id))
   const existantes = await db.prevues.where('date').aboveOrEqual(jour).toArray()
   const parId = new Map((await db.prevues.bulkGet([...ids])).filter((p): p is SeancePrevue => !!p).map((p) => [p.id, p]))
-  const intouchable = (p: SeancePrevue) => p.statut !== 'prevue' || !!p.deplacee || !!p.reporteeDu || !!p.rattrapageDe
+  const intouchable = (p: SeancePrevue) => p.statut !== 'prevue' || !!p.deplacee || !!p.reporteeDu || !!p.rattrapageDe || !!p.modifieeMain
   let change = false
   for (const p of existantes) if (p.origine === 'auto' && !intouchable(p) && !ids.has(p.id)) { await supprimer(db.prevues, p.id); change = true }
   // Séances faites des 14 derniers jours sans plages de watts : on les ajoute, pour que leur contrôle bloc par bloc se fasse
@@ -450,6 +450,12 @@ export async function appliquerSaisonFixe() {
   }
   for (const p of voulues) {
     const ex = parId.get(p.id)
+    // Séance déplacée (audit du 16/12/2026) : elle garde son jour, mais suit la saison et la CP (watts, déroulé, titre)
+    if (ex && ex.statut === 'prevue' && (ex.deplacee || ex.rattrapageDe) && !ex.modifieeMain && !ex.reporteeDu) {
+      const suivie = { ...ex, ...p, date: ex.date, deplacee: ex.deplacee, rattrapageDe: ex.rattrapageDe }
+      if (empreinte(suivie) !== empreinte(ex)) { await enregistrer(db.prevues, suivie); change = true }
+      continue
+    }
     if (ex && (intouchable(ex) || empreinte(ex) === empreinte(p))) continue
     await enregistrer(db.prevues, ex ? { ...ex, ...p } : p)
     change = true

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bouton } from '../../../core/ui/Bouton'
 import { Carte } from '../../../core/ui/Carte'
 import { ChampHeures } from '../../../core/ui/ChampHeures'
@@ -23,6 +23,17 @@ const MONTRES = ['Garmin', 'COROS', 'Suunto', 'Polar', 'Wahoo']
 export function SaisieMatin({ existante, onTermine }: { existante?: MesureMatin; onTermine: () => void }) {
   const [m, setM] = useState<Omit<MesureMatin, 'modifieLe'>>(existante ?? { date: aujourdhui() })
   // Une valeur changée à la main n'est plus remplacée par la montre aux imports suivants
+  // Chiffres de la montre arrivés pendant la saisie (audit du 16/12/2026) : ajoutés sans effacer tes réponses en cours
+  useEffect(() => {
+    if (!existante) return
+    setM((x) => {
+      const plus: Partial<MesureMatin> = {}
+      const importes = (existante.importes ?? []).filter((k) => x[k] === undefined || x.importes?.includes(k))
+      for (const k of importes) if (x[k] !== existante[k]) plus[k] = existante[k]
+      if (existante.pas !== undefined && x.pas !== existante.pas) plus.pas = existante.pas
+      return Object.keys(plus).length ? { ...x, ...plus, importes: [...new Set([...(x.importes ?? []), ...importes])] } : x
+    })
+  }, [existante])
   const changer = (changements: Partial<MesureMatin>) => setM((x) => ({ ...x, ...changements, ...(x.importes ? { importes: x.importes.filter((k) => !(k in changements)) } : {}) }))
   // Ta montre (profil sportif → Mes appareils), pas « ta Garmin » pour tout le monde
   const [ps] = useReglage<{ appareils?: string[] }>('profil-sportif', {})
@@ -114,7 +125,9 @@ export function SaisieMatin({ existante, onTermine }: { existante?: MesureMatin;
         )}
       </div>
 
-      <Bouton
+      {/* Sans aucune note, « Enregistrer sans finir » ramenait au même formulaire (audit du 16/12/2026) : il n'apparaît
+          qu'avec au moins une réponse */}
+      {(fini || QUESTIONS.some((q) => m[q.cle] !== undefined)) && <Bouton
         className="mt-3"
         variante={fini ? undefined : 'secondaire'}
         onClick={async () => {
@@ -125,7 +138,7 @@ export function SaisieMatin({ existante, onTermine }: { existante?: MesureMatin;
         }}
       >
         {fini ? 'Enregistrer' : 'Enregistrer sans finir'}
-      </Bouton>
+      </Bouton>}
     </Carte>
   )
 }
