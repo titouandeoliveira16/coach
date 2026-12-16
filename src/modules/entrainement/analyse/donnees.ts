@@ -1,6 +1,6 @@
 import { db } from '../../../core/db'
 import { aujourdhui, decalerJour, ecartJours } from '../../../core/dates'
-import { contrainte, modeleForme, monotonie, ratioPic, type PointForme } from '../../../metrics/charge'
+import { modeleForme, ratioPic, type PointForme } from '../../../metrics/charge'
 import { analyserVfc, type AnalyseVfc } from '../../../metrics/vfc'
 import { analyserSommeil, calculerSignal, type Signal } from '../../../metrics/signal'
 import { mesureUtile, scoreRessenti } from '../forme/donnees'
@@ -64,8 +64,6 @@ export interface Analyse {
   signal: Signal
   /** Signal des 2 jours précédents (garde-fou « médecin ») */
   signauxPrecedents: Signal[]
-  monotonie?: number
-  contrainte?: number
   ratioPic?: number
 }
 
@@ -84,7 +82,8 @@ function signalDu(date: string, a: Omit<Analyse, 'signal' | 'signauxPrecedents' 
     sommeil: matin?.sommeil,
     sommeilH: analyserSommeil(a.mesures.map((m) => ({ date: m.date, h: m.sommeilH })), date),
     tsb: a.amorcage ? undefined : point?.tsb,
-    ratioPic: a.joursHistorique >= 35 ? ratioPic(charge7, hebdo) : undefined,
+    // Même filtre que le chiffre affiché (audit du 16/12/2026) : 3 semaines roulées sur les 4 d'avant, sinon pas de pic
+    ratioPic: a.joursHistorique >= 35 && hebdo.filter((c) => c > 0).length >= 3 ? ratioPic(charge7, hebdo) : undefined,
     atlSurCtl: point && point.ctl > 0 ? point.atl / point.ctl : undefined,
     maladeOuDouleur: maladeDates.has(date),
     sansMontre: matin?.sansMontre,
@@ -114,16 +113,13 @@ export async function analyser(date = aujourdhui()): Promise<Analyse> {
 
   const { vfc, signal } = signalDu(date, base, maladeDates)
   const signauxPrecedents = [1, 2].map((n) => signalDu(decalerJour(date, -n), base, maladeDates).signal)
-  const charges7 = chargesParJour(seances, contexte, decalerJour(date, -6), date, 'entrainement').map((x) => x.charge)
-  const charge7 = charges7.reduce((a, b) => a + b, 0)
+  const charge7 = chargesParJour(seances, contexte, decalerJour(date, -6), date, 'entrainement').reduce((a, x) => a + x.charge, 0)
 
   return {
     ...base,
     vfc,
     signal,
     signauxPrecedents,
-    monotonie: monotonie(charges7),
-    contrainte: contrainte(charges7),
     // « 7 derniers jours : x % de d'habitude » (audit du 18/11/2026) : seulement avec 5 semaines d'historique et au moins
     // 3 semaines roulées sur les 4 d'avant (sinon 800 % au début ou après une coupure)
     ratioPic: (() => {

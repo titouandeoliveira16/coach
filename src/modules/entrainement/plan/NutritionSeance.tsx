@@ -1,12 +1,11 @@
 import { conseilsSeance, palierVentre, type PriseEffort } from '../../../metrics/nutritionSeance'
-import { epreuveDe } from '../../../metrics/programme'
+import { epreuveDuTitre } from './epreuve'
 import { useProfil } from '../../../core/profil'
 import { formatNombre } from '../../../core/format'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../../core/db'
 import { Aide } from '../../../core/ui/Aide'
 import { AIDES } from '../aides'
-import { programmeDe, useReglagesEntrainement } from '../reglagesEntrainement'
 import type { SeancePrevue, Seance } from '../types'
 
 /** Séances où tu as noté tes glucides, dans l'ordre (les plus anciennes d'abord). */
@@ -23,15 +22,12 @@ function palierAvant(notees: Seance[], date: string, seanceId?: string) {
 
 /** Repères de glucides d'une séance prévue (cible, eau), avec ton palier de ventre à sa date. */
 export function useConseilsSeance(p: SeancePrevue | undefined, seanceId?: string) {
-  const [r] = useReglagesEntrainement()
   const [profil] = useProfil()
   return useLiveQuery(async () => {
     if (!p) return undefined
-    const prog = programmeDe(r.programme)
-    const course = prog.competitions.find((c) => c.date === p.date)
-    const epreuve = p.velo?.famille === 'course' || p.velo?.famille === 'simulation-xco'
-      ? course?.epreuve ?? epreuveDe(prog.discipline ?? 'route', prog.typeCourse)
-      : undefined
+    // Saison écrite à la main (audit du 16/12/2026) : l'épreuve se lit dans le titre de la course, plus dans l'ancien
+    // programme (questionnaire de l'ancien moteur, souvent périmé)
+    const epreuve = p.velo?.famille === 'course' || p.velo?.famille === 'simulation-xco' ? epreuveDuTitre(p.titre) : undefined
     // Une autre séance dure (ou une course) le même jour : recharge rapide (moins de 8 h entre les deux)
     const memeJour = await db.prevues.where('date').equals(p.date).toArray()
     const rechargeRapide = memeJour.some((x) => x.id !== p.id && (x.statut === 'prevue' || x.statut === 'faite') && (x.intensite !== 'basse' || x.velo?.famille === 'course'))
@@ -45,7 +41,7 @@ export function useConseilsSeance(p: SeancePrevue | undefined, seanceId?: string
         kg: profil.poidsKg, rechargeRapide,
       }),
     }
-  }, [p?.id, p?.dureeMin, p?.intensite, p?.date, seanceId, r.programme, profil.poidsKg])
+  }, [p?.id, p?.dureeMin, p?.intensite, p?.date, p?.titre, seanceId, profil.poidsKg])
 }
 
 const litres = (l: number) => `${formatNombre(l, l % 1 ? 1 : 0)} L`

@@ -1,3 +1,4 @@
+import { appliquerSaisonFixe } from './modules/entrainement/fixe/saisonFixe'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
@@ -34,7 +35,7 @@ setTimeout(() => { try { sessionStorage.removeItem('coach-recharge-version') } c
 apresPremiereSynchro().then(async () => {
   const etapes: [string, () => Promise<unknown>][] = [
     // Saison écrite à la main (7/12/2026, moteur mis de côté) : ses séances posées à partir d'aujourd'hui, watts recalés sur ta CP
-    ['saison', () => import('./modules/entrainement/fixe/saisonFixe').then((m) => m.appliquerSaisonFixe())],
+    ['saison', () => appliquerSaisonFixe()],
     // Budget : ses mises à jour au démarrage, pas seulement à l'ouverture de l'écran (sinon l'Accueil affiche un autre reste à vivre)
     ['budget', () => import('./modules/budget/donnees').then(async (m) => { const { db } = await import('./core/db'); if (await db.comptes.count()) await m.mettreAJour() })],
     // Contrôle des séances récentes recalculé avec les règles du moment (ex. arrêts exclus des moyennes, v0.71)

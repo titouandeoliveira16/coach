@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { signalerErreur } from '../../../core/erreurs'
-import { CLE_PUBLIQUE, URL_SUPABASE, supabase } from '../../../core/supabase'
+import { CLE_PUBLIQUE, URL_SUPABASE, fetchAvecDelai, supabase } from '../../../core/supabase'
 import { cleLien, nonLus, type EtatCoache, type Lien, type Message } from './calculs'
 import type { QuestionnaireEnvoye } from '../arrivee/questions'
 
@@ -85,7 +85,7 @@ export function rafraichir() {
 async function notifier(id: string) {
   const { data } = await supabase.auth.getSession()
   if (!data.session) return
-  await fetch(`${URL_SUPABASE}/functions/v1/rappels/message`, {
+  await fetchAvecDelai(`${URL_SUPABASE}/functions/v1/rappels/message`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${data.session.access_token}`, apikey: CLE_PUBLIQUE, 'Content-Type': 'application/json' },
     body: JSON.stringify({ id }),

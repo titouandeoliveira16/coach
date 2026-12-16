@@ -1,3 +1,4 @@
+import { decalerJour } from '../../../core/dates'
 import { duree } from '../../../core/format'
 import { IconeSport } from '../IconeSport'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -78,8 +79,10 @@ function SeanceFaite({ s }: { s: Seance }) {
     // Alerte dérive : sorties longues avec blocs au 1er seuil, valides, jusqu'à celle-ci (controleFc.ts)
     let alerte = false
     if (prevue && sortieValide(s, prevue)) {
-      const avecBlocs = new Map((await db.prevues.toArray()).filter((p) => p.velo?.blocsSv1).map((p) => [p.id, p]))
-      const derives = (await db.seances.toArray())
+      // 4 mois suffisent (audit du 16/12/2026 : avant, toutes les séances lues à chaque carte)
+      const depuis = decalerJour(s.date, -120)
+      const avecBlocs = new Map((await db.prevues.where('date').between(depuis, s.date, true, true).toArray()).filter((p) => p.velo?.blocsSv1).map((p) => [p.id, p]))
+      const derives = (await db.seances.where('date').between(depuis, s.date, true, true).toArray())
         .filter((x) => x.prevueId && avecBlocs.has(x.prevueId) && x.date <= s.date && sortieValide(x, avecBlocs.get(x.prevueId)))
         .sort((a, b) => (a.date + (a.debut ?? '')).localeCompare(b.date + (b.debut ?? '')))
       const jusqua = derives.slice(0, derives.findIndex((x) => x.id === s.id) + 1)

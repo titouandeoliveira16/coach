@@ -1,6 +1,6 @@
 import { db } from '../core/db'
 import { enregistrer } from '../core/stockage'
-import { CLE_SAISON_FIXE, verifierSaisonFixe, type SaisonFixe } from '../modules/entrainement/fixe/saisonFixe'
+import { appliquerSaisonFixe, CLE_SAISON_FIXE, verifierSaisonFixe, type SaisonFixe } from '../modules/entrainement/fixe/saisonFixe'
 
 /**
  * Import de données personnelles depuis un fichier gardé sur le téléphone (jamais dans le code, le dépôt est public).
@@ -81,7 +81,6 @@ export async function importerDonnees(f: FichierDonnees) {
   if (comptes) fait.push(`${comptes} comptes du Budget`)
   if (f.saisonFixe) {
     await enregistrer(db.reglages, { id: CLE_SAISON_FIXE, valeur: f.saisonFixe })
-    const { appliquerSaisonFixe } = await import('../modules/entrainement/fixe/saisonFixe')
     await appliquerSaisonFixe()
     fait.push(`ta saison (${f.saisonFixe.semaines.length} semaines)`)
   }

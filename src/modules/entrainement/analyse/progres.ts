@@ -1,32 +1,14 @@
 import { db } from '../../../core/db'
 import { aujourdhui, decalerJour } from '../../../core/dates'
-import { modeleForme } from '../../../metrics/charge'
 import { analyserVfc } from '../../../metrics/vfc'
-import { lundiDe } from '../seances/donnees'
 import { poidsAu } from '../forme/pesees'
-import { calculerCP, testImpossible } from '../calculs'
-import { DUREES_CP } from '../../../metrics/puissance'
-import { programmeDe } from '../reglagesEntrainement'
 import type { ReglagesEntrainement } from '../types'
-import { analyser, chargesParJour } from './donnees'
+import { analyser } from './donnees'
+import { estimerCp } from './estimerCp'
 import { mesureUtile } from '../forme/donnees'
 import { apresChangementMontre } from './donnees'
 
 const somme = (x: number[]) => x.reduce((a, b) => a + b, 0)
-
-/**
- * Estimation de la CP entre deux tests : meilleurs efforts de 3, 7 et 12 min des 6 dernières semaines (Karsten 2015 :
- * CP de terrain fiable à ~2-4 % près). Undefined si les efforts ne s'alignent pas assez bien (r² ≤ 0,95).
- */
-function estimerCp(seances: { sport: string; date: string; meilleurs?: Record<number, number> }[], jour: string) {
-  const recents = seances.filter((s) => s.sport === 'velo' && s.meilleurs && s.date > decalerJour(jour, -42))
-  const efforts = DUREES_CP.flatMap((d) => {
-    const w = Math.max(0, ...recents.map((s) => s.meilleurs?.[d] ?? 0))
-    return w ? [{ dureeSec: d, puissanceW: w }] : []
-  })
-  const estimation = efforts.length >= 2 && !testImpossible(efforts) ? calculerCP(efforts) : undefined
-  return estimation && estimation.cpW > 0 && estimation.r2 > 0.95 ? Math.round(estimation.cpW) : undefined
-}
 
 /**
  * Séances qui comptent pour juger un progrès (audit du 16/12/2026) : sans celles marquées « réalisé différent »
@@ -52,7 +34,7 @@ export async function alerteCp() {
   return estimee && estimee >= r.cpW * HAUSSE_CP ? { estimee, cpW: r.cpW } : undefined
 }
 
-/** Données de l'onglet Progrès : watts, volume par semaine, forme / fatigue, VFC et FC de repos. */
+/** Données de l'onglet Progrès : tests, CP estimée, efficacité aérobie et petites victoires. */
 export async function donneesProgres() {
   const jour = aujourdhui()
   const a = await analyser(jour)
@@ -66,7 +48,6 @@ export async function donneesProgres() {
       const poidsKg = t.poidsKg ?? (await poidsAu(t.date))
       return { date: t.date, w: t.valeur, poidsKg, wkg: poidsKg ? t.valeur / poidsKg : undefined }
     }))
-  const cpPrecedente = tests.length >= 2 ? tests[tests.length - 2].w : undefined
 
   const comparables = await sansRealiseDifferent(seances)
   const cpEstimee = estimerCp(comparables, jour)
@@ -84,14 +65,6 @@ export async function donneesProgres() {
   const moy = (x: { valeur: number }[]) => (x.length ? somme(x.map((v) => v.valeur)) / x.length : undefined)
   const effRecente = moy(efficacite.slice(-4))
   const effAvant = efficacite.length >= 6 ? moy(efficacite.slice(-8, -4)) : undefined
-
-  // kJ vélo : 28 derniers jours contre les 28 précédents
-  const kjEntre = (du: string, au: string) => somme(seances.filter((s) => s.sport === 'velo' && s.date >= du && s.date <= au).map((s) => s.kj ?? 0))
-  const kj28 = kjEntre(decalerJour(jour, -27), jour)
-  const kj28Avant = kjEntre(decalerJour(jour, -55), decalerJour(jour, -28))
-  // Système kJ : total des 90 derniers jours contre les 90 précédents (le vrai compteur de progression)
-  const kj90 = kjEntre(decalerJour(jour, -89), jour)
-  const kj90Avant = kjEntre(decalerJour(jour, -179), decalerJour(jour, -90))
 
   // Petites victoires : même type de séance comparée à la précédente
   const prevues = new Map((await db.prevues.toArray()).map((p) => [p.id, p]))
@@ -117,19 +90,14 @@ export async function donneesProgres() {
   const passees = [...prevues.values()].filter((p) => p.date >= decalerJour(jour, -27) && p.date < jour && p.statut !== 'reportee')
   const regularite = passees.length ? { faites: passees.filter((p) => p.statut === 'faite').length, prevues: passees.length } : undefined
 
-  // Volume par semaine (12 semaines) : kJ vélo et charge course
-  const lundi = lundiDe(jour)
-  const semaines = Array.from({ length: 12 }, (_, i) => decalerJour(lundi, -7 * (11 - i)))
-  const dans = (d: string, l: string) => d >= l && d <= decalerJour(l, 6)
-  const kjVelo = semaines.map((l) => somme(seances.filter((s) => s.sport === 'velo' && dans(s.date, l)).map((s) => s.kj ?? 0)))
-  const chargeCourse = semaines.map((l) => somme(chargesParJour(seances, c, l, decalerJour(l, 6), 'course').map((x) => x.charge)))
+  return {
+    cpW: r?.cpW, tests, cpEstimee, effRecente, effAvant, effDedans: dedans, regularite,
+    victoires: { z2: [resumeZ2(precedenteZ2), resumeZ2(derniereZ2)] as const, intervalles: [resumeInt(precedenteInt), resumeInt(derniereInt)] as const } }
+}
 
-  // Forme et fatigue (tous sports) sur 90 jours, recalculées depuis le début
-  const premier = seances.reduce((m, s) => (s.date < m ? s.date : m), jour)
-  const debut = premier < decalerJour(jour, -365) ? decalerJour(jour, -365) : premier
-  const forme = modeleForme(chargesParJour(seances, c, debut, jour)).filter((p) => p.date > decalerJour(jour, -90))
-
-  // VFC et FC de repos sur 60 jours
+/** VFC 7 jours (avec ta zone normale) et pouls au repos sur 60 jours (détail du feu). */
+export async function physioRecente() {
+  const jour = aujourdhui()
   const mesures = (await db.mesures.where('date').between(decalerJour(jour, -130), jour, true, true).toArray()).filter(await apresChangementMontre()).map(mesureUtile)
   const parDate = new Map(mesures.map((m) => [m.date, m]))
   const jv = mesures.map((m) => ({ date: m.date, rmssd: m.vfcMs, fcRepos: m.fcRepos }))
@@ -138,8 +106,5 @@ export async function donneesProgres() {
     return { date: d, ln7: v.ln7, bas: v.zoneBasse, haut: v.zoneHaute, fcRepos: parDate.get(d)?.fcRepos }
   })
 
-  return {
-    a, cpW: r?.cpW, cpPrecedente, tests, cpEstimee, poidsKg: await poidsAu(jour), testsPrevus: programmeDe(r?.programme).testsCp.filter((d) => d >= jour).sort(), testsCourts: programmeDe(r?.programme).testsCourts ?? [],
-    efficacite, effRecente, effAvant, effDedans: dedans, kj28, kj28Avant, kj90, kj90Avant, regularite,
-    victoires: { z2: [resumeZ2(precedenteZ2), resumeZ2(derniereZ2)] as const, intervalles: [resumeInt(precedenteInt), resumeInt(derniereInt)] as const }, semaines, kjVelo, chargeCourse, unite: c.chargeRef === 'trimp' ? 'TSS' : 'sRPE', forme, physio }
+  return physio
 }

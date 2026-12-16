@@ -1,3 +1,5 @@
+import { appliquerSaisonFixe } from './fixe/saisonFixe'
+import { signalerErreur } from '../../core/erreurs'
 import { Carte } from '../../core/ui/Carte'
 import { useEffect, useMemo, useRef } from 'react'
 import { Route, Routes } from 'react-router-dom'
@@ -80,7 +82,7 @@ function AvecOnglets() {
   const avant = useRef<string>(undefined)
   useEffect(() => {
     if (fixe === undefined) return
-    if (avant.current !== undefined && avant.current !== cleSaison) void import('./fixe/saisonFixe').then((m) => m.appliquerSaisonFixe()).catch(() => {})
+    if (avant.current !== undefined && avant.current !== cleSaison) void appliquerSaisonFixe().catch((e) => signalerErreur(e, 'Saison (changement)'))
     avant.current = cleSaison
   }, [cleSaison, fixe])
   if (fixe === undefined) return null

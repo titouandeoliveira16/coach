@@ -2,10 +2,9 @@ import { db } from '../../../core/db'
 import { aujourdhui, decalerJour } from '../../../core/dates'
 import { enregistrer, supprimer } from '../../../core/stockage'
 import { srpe } from '../../../metrics/charge'
-import { trimpPrevu, type Deplacement } from '../../../metrics/planif'
+import { trimpPrevu } from '../../../metrics/planif'
 import { chargeDe, chargerContexte, kjDe, lundiDe, TRIMP_VERS_TSS } from '../seances/donnees'
 import { type Raison, type Seance, type SeancePrevue } from '../types'
-import { joursPanneVelo } from './imprevus'
 
 /** Les 7 dates (lundi → dimanche) de la semaine qui commence `lundi`. */
 const joursDe = (lundi: string) => Array.from({ length: 7 }, (_, i) => decalerJour(lundi, i))
@@ -22,30 +21,12 @@ const suivreEnvois = () => { void import('./envois').then((m) => m.mettreAJourTo
 /** Séances qui comptent encore dans le plan (ni abandonnées ni reportées). */
 const actives = (p: SeancePrevue) => p.statut === 'prevue' || p.statut === 'faite'
 
-/** Applique le résultat d'une replanification et renvoie des phrases lisibles. */
-export async function appliquer(deplacements: Deplacement[], raison?: Raison) {
-  const phrases: string[] = []
-  for (const d of deplacements) {
-    const p = await db.prevues.get(d.id)
-    if (!p) continue
-    if (d.statut === 'deplacee' && d.vers) {
-      await enregistrer(db.prevues, { ...p, date: d.vers, statut: 'prevue', raison })
-      phrases.push(`${p.titre} déplacée au ${new Date(`${d.vers}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long' })}`)
-    } else {
-      await enregistrer(db.prevues, { ...p, statut: d.statut === 'reportee' ? 'reportee' : 'abandonnee', raison })
-      phrases.push(`${p.titre} ${d.statut === 'reportee' ? 'à reporter à la semaine prochaine (séance clé)' : 'abandonnée'}`)
-    }
-  }
-  suivreEnvois()
-  return phrases
-}
-
 /**
  * Change une séance de jour. Si le jour choisi a déjà des séances à faire, elles prennent sa place : les jours sont échangés.
  */
 /**
  * Change une séance de jour. Par défaut, si une séance est déjà prévue ce jour-là, les deux échangent leur jour ;
- * avec `ensemble`, les deux restent le même jour (ex. renfo le jour d'un footing).
+ * avec `ensemble`, les deux restent le même jour (ex. renfo le jour d'une Z2).
  */
 export async function changerDeJour(p: SeancePrevue, vers: string, ensemble = false) {
   if (vers === p.date || vers < aujourdhui()) return []
@@ -103,7 +84,6 @@ export async function joursPourDeplacer(p: SeancePrevue) {
   const autour = (await db.prevues.where('date').between(decalerJour(semaine[0], -1), decalerJour(semaine[6], 1), true, true).toArray())
     .filter((x) => x.id !== p.id && (x.statut === 'prevue' || x.statut === 'faite'))
   const indispos = new Set((await db.indispos.where('date').between(semaine[0], semaine[6], true, true).toArray()).map((i) => i.date))
-  if (p.sport === 'velo') for (const d of await joursPanneVelo()) indispos.add(d)
   const dur = (d: string) => autour.some((x) => x.date === d && x.intensite === 'haute')
   return semaine
     .filter((d) => d >= debut && d !== p.date && !indispos.has(d) && !autour.some((x) => x.date === d))

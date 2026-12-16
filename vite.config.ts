@@ -56,7 +56,7 @@ export default defineConfig({
       manifest: {
         name: 'Cycle',
         short_name: 'Cycle',
-        description: 'Ton plan vélo calculé depuis ta course et ajusté chaque matin à ta récupération. En français, appuyé sur la science.',
+        description: 'Ton plan vélo écrit par ton entraîneur, adapté chaque matin à ta récupération. En français, appuyé sur la science.',
         lang: 'fr',
         start_url: BASE,
         scope: BASE,

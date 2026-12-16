@@ -54,7 +54,6 @@ export function adapterDuJour(p: SeancePrevue, couleur: Couleur, malade = false,
       // Titre de la version (audit du 16/12/2026) : la carte et Zwift ne gardent plus le nom de la séance dure
       return { texte: `Feu rouge : pas d’intensité aujourd’hui. Endurance basse ${min} min (bas de ta Z2), ou repos si tu te sens mal. On ne rattrape pas la séance dure.`, titre: `Endurance basse · ${duree(min)} (feu rouge)`, etapes: [{ debutSec: 0, dureeSec: min * 60, libelle: 'Endurance basse, très régulière (RPE 2-3)', w }], modifiee: true }
     }
-    if (p.sport === 'course') return { texte: 'Feu rouge : remplace par 30 min de footing très facile, ou repos complet.', modifiee: true }
     return { texte: 'Feu rouge : repos ou mobilité légère.', modifiee: true }
   }
 

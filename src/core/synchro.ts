@@ -1,3 +1,4 @@
+import { desactiverRappels } from './notifications'
 import { APPLI_BUDGET } from '../app/appli'
 import { useSyncExternalStore } from 'react'
 import type { Session } from '@supabase/supabase-js'
@@ -439,7 +440,7 @@ export async function seDeconnecter() {
       : 'Des saisies ne sont pas encore envoyées sur ton compte. Réessaie dans un moment (Synchroniser maintenant).')
   const userId = etat.session?.user.id
   // Plus de rappels sur ce téléphone une fois déconnecté (audit du 14/12/2026)
-  await (await import('./notifications')).desactiverRappels().catch(() => {})
+  await desactiverRappels().catch(() => {})
   await supabase.auth.signOut()
   if (userId) {
     localStorage.removeItem(cleCurseurs(userId))
@@ -528,7 +529,7 @@ async function verifierSessionActive() {
     try { sessionStorage.setItem(CLE_SESSION_FERMEE, '1') } catch { /* stockage indisponible */ }
     // Plus de notifications de ce compte sur ce téléphone (audit du 16/12/2026 : l'ancien téléphone recevait encore
     // les messages de l'entraîneur sur l'écran verrouillé)
-    await (await import('./notifications')).desactiverRappels().catch(() => {})
+    await desactiverRappels().catch(() => {})
     await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
   }
 }

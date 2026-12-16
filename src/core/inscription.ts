@@ -1,5 +1,6 @@
+import { desactiverRappels } from './notifications'
 import { db } from './db'
-import { CLE_PUBLIQUE, URL_SUPABASE, supabase } from './supabase'
+import { CLE_PUBLIQUE, URL_SUPABASE, fetchAvecDelai, supabase } from './supabase'
 
 /** Réglage « compte » : un compte créé avec un code n'a que l'Entraînement à l'accueil (Budget et CAPEPS sont à Titouan). */
 export interface ReglageCompte {
@@ -13,7 +14,7 @@ async function appeler<T>(route: string, corps: unknown, avecSession = false): P
     if (!data.session) throw new Error('Connecte-toi d’abord.')
     entetes.Authorization = `Bearer ${data.session.access_token}`
   }
-  const r = await fetch(`${URL_SUPABASE}/functions/v1/inscription/${route}`, { method: 'POST', headers: entetes, body: JSON.stringify(corps) })
+  const r = await fetchAvecDelai(`${URL_SUPABASE}/functions/v1/inscription/${route}`, { method: 'POST', headers: entetes, body: JSON.stringify(corps) })
     .catch(() => { throw new Error('Pas de connexion internet.') })
   const json = await r.json().catch(() => ({}))
   if (r.status === 404 && !json.erreur) throw new Error('La fonction « inscription » n’est pas encore installée sur Supabase.')
@@ -27,7 +28,7 @@ async function appeler<T>(route: string, corps: unknown, avecSession = false): P
  */
 export async function supprimerMonCompte() {
   // Rien ne reste sur ce téléphone (audit du 14/12/2026) : rappels coupés, base locale et mémoires du navigateur effacées
-  await (await import('./notifications')).desactiverRappels().catch(() => {})
+  await desactiverRappels().catch(() => {})
   await appeler('supprimer-compte', {}, true)
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
   db.close()
