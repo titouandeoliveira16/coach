@@ -55,6 +55,13 @@ export function fusionnerEnchainement(a: Seance, b: Seance): Seance {
     notes: [p.notes, q.notes].filter(Boolean).join(' · ') || undefined,
     prevueId: p.prevueId ?? q.prevueId,
     parties: (p.parties ?? 1) + (q.parties ?? 1),
+    // Audit du 16/12/2026 : la partie Zwift garde la séance marquée Zwift (sinon l'import la reprenait seule au
+    // lancement suivant) ; contrôle, glucides et « sans ceinture » ne se perdent plus
+    zwift: p.zwift || q.zwift || undefined,
+    controle: p.controle ?? q.controle,
+    glucidesEffort: p.glucidesEffort ?? q.glucidesEffort,
+    sansCeinture: p.sansCeinture || q.sansCeinture || undefined,
+    terrainVtt: p.terrainVtt || q.terrainVtt || undefined,
     autresIds: [...new Set([...(p.autresIds ?? []), ...(q.autresIds ?? []), ...(q.idExterne ? [q.idExterne] : [])])].filter((id) => id !== p.idExterne),
   }
 }

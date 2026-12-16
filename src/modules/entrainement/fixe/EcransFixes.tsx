@@ -1,3 +1,4 @@
+import { chargerContexte, kjDe } from '../seances/donnees'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -74,7 +75,11 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
   const i = saison.semaines.findIndex((s) => s.lundi === lundi)
   const s: SemaineFixe | undefined = saison.semaines[i]
   const prevues = useLiveQuery(() => db.prevues.where('date').between(lundi, decalerJour(lundi, 6), true, true).toArray(), [lundi])
-  const faites = useLiveQuery(async () => (await db.seances.where('date').between(lundi, decalerJour(lundi, 6), true, true).toArray()).filter((x) => x.sport === 'velo'), [lundi])
+  const faites = useLiveQuery(async () => {
+    const c = await chargerContexte()
+    // Sortie sans capteur de puissance : kJ estimés avec la FC (audit du 16/12/2026)
+    return (await db.seances.where('date').between(lundi, decalerJour(lundi, 6), true, true).toArray()).filter((x) => x.sport === 'velo').map((x) => ({ ...x, kj: kjDe(x, c) }))
+  }, [lundi])
   // Touche une séance : sa fiche (déroulé, envoi, changer de jour) monte du bas
   const [choisie, setChoisie] = useState<SeancePrevue | null>(null)
   const [message, setMessage] = useState<string[]>()

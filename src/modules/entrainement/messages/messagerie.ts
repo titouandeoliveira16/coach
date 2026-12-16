@@ -20,7 +20,9 @@ const CLE_CACHE = 'cycle-messages'
 function lireCache(): EtatMessagerie {
   try {
     const c = JSON.parse(localStorage.getItem(CLE_CACHE) ?? 'null') as EtatMessagerie | null
-    if (c && Array.isArray(c.liens) && Array.isArray(c.messages)) return { ...c, messages: c.messages.filter((m) => m.envoi !== 'en-cours') }
+    // Message en cours d'envoi quand l'appli a été fermée (audit du 16/12/2026) : « Pas parti · Réessayer » au lieu de
+    // disparaître (s'il était arrivé, le serveur le renvoie avec le même identifiant et le brouillon s'efface)
+    if (c && Array.isArray(c.liens) && Array.isArray(c.messages)) return { ...c, messages: c.messages.map((m) => (m.envoi === 'en-cours' ? { ...m, envoi: 'echec' as const } : m)) }
   } catch { /* stockage indisponible */ }
   return { liens: [], messages: [] }
 }
@@ -67,7 +69,8 @@ export function rafraichir() {
         supabase.from('messages').select('*').order('cree_le', { ascending: false }).limit(500),
       ])
       if (l.error || m.error) return
-      const enAttente = etat.moi === moi ? etat.messages.filter((x) => x.envoi) : []
+      const recus = new Set((m.data as Message[]).map((x) => x.id))
+      const enAttente = etat.moi === moi ? etat.messages.filter((x) => x.envoi && !recus.has(x.id)) : []
       maj({ moi, liens: l.data as Lien[], messages: [...(m.data as Message[]), ...enAttente] })
     } catch {
       // Pas de réseau : la copie de l'appareil reste affichée
@@ -96,7 +99,8 @@ const remplacer = (id: string, m: Message | null) =>
 export async function envoyer(lien: Lien, texte: string, extra: Pick<Message, 'seance' | 'question'> = {}) {
   if (!etat.moi || !texte.trim()) return
   const brouillon: Message = {
-    id: `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, coach_id: lien.coach_id, athlete_id: lien.athlete_id, de: etat.moi,
+    // Identifiant choisi ici (audit du 16/12/2026) : renvoyé tel quel par « Réessayer », jamais de doublon
+    id: crypto.randomUUID(), coach_id: lien.coach_id, athlete_id: lien.athlete_id, de: etat.moi,
     texte: texte.trim().slice(0, 2000), seance: extra.seance ?? null, question: extra.question ?? null, cree_le: new Date().toISOString(), envoi: 'en-cours',
   }
   maj({ messages: [...etat.messages, brouillon] })
@@ -105,7 +109,13 @@ export async function envoyer(lien: Lien, texte: string, extra: Pick<Message, 's
 
 async function partir(b: Message) {
   const { data, error } = await supabase.from('messages')
-    .insert({ coach_id: b.coach_id, athlete_id: b.athlete_id, texte: b.texte, seance: b.seance, question: b.question }).select().single()
+    .insert({ id: b.id, coach_id: b.coach_id, athlete_id: b.athlete_id, texte: b.texte, seance: b.seance, question: b.question }).select().single()
+  // Déjà arrivé (envoi précédent coupé après l'enregistrement) : c'est bon, sans 2e message ni 2e notification
+  if (error?.code === '23505') {
+    const { data: deja } = await supabase.from('messages').select('*').eq('id', b.id).maybeSingle()
+    remplacer(b.id, deja ? (deja as Message) : { ...b, envoi: undefined })
+    return
+  }
   if (error || !data) {
     if (navigator.onLine) signalerErreur(error ?? new Error('Message refusé'), 'messages')
     remplacer(b.id, { ...b, envoi: 'echec' })
@@ -129,8 +139,10 @@ export async function envoyerQuestionnaire(lien: Lien, texte: string, questionna
 
 /** Message pas parti : on réessaie. */
 export async function renvoyer(m: Message) {
-  remplacer(m.id, { ...m, envoi: 'en-cours' })
-  await partir({ ...m, cree_le: new Date().toISOString() })
+  // Brouillon d'une version d'avant (identifiant « tmp-… ») : il reçoit un vrai identifiant
+  const n = m.id.startsWith('tmp-') ? { ...m, id: crypto.randomUUID() } : m
+  remplacer(m.id, { ...n, envoi: 'en-cours' })
+  await partir({ ...n, cree_le: new Date().toISOString() })
 }
 
 /** Message pas parti : on l'abandonne. */

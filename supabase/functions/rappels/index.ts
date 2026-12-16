@@ -318,17 +318,21 @@ async function notifierMessage(m: any, c: ClesVapid) {
   const { count } = await admin.from('messages').select('id', { count: 'exact', head: true })
     .or(`coach_id.eq.${pour},athlete_id.eq.${pour}`).neq('de', pour).is('lu_le', null)
   const nom = versCoach ? lien?.nom_athlete : lien?.nom_coach
-  const texte = m.question ? `❓ ${m.texte}` : m.texte
+  // Sans le texte sur l'écran verrouillé (audit du 16/12/2026, choix de Titouan) : un message peut parler de santé
+  const texte = m.question ? 'Une question pour toi : ouvre Cycle pour répondre.' : 'Ouvre Cycle pour le lire.'
   const { data: abonnements } = await admin.from('push_abonnements').select('*').eq('user_id', pour).neq('appli', 'budget')
   let n = 0
   for (const a of abonnements ?? []) {
     const statut = await envoyerPush(a.abonnement, {
-      titre: `💬 ${nom ?? 'Message'}`, texte: texte.length > 180 ? `${texte.slice(0, 177)}…` : texte,
+      titre: `💬 Nouveau message${nom ? ` de ${nom}` : ''}`, texte,
       tag: `message-${m.id}`, url: './#/entrainement/messages', badge: count ?? 1,
     }, c).catch(() => 0)
     if (statut === 404 || statut === 410) await admin.from('push_abonnements').delete().eq('endpoint', a.endpoint)
     if (statut >= 200 && statut < 300) n++
   }
+  // Aucune notification partie (réseau, Apple indisponible, pas encore d'appareil inscrit) : la tâche des 15 min
+  // réessaiera (audit du 16/12/2026)
+  if (!n) await admin.from('messages').update({ notifie: false }).eq('id', m.id)
   return n
 }
 

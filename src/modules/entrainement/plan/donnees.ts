@@ -3,7 +3,7 @@ import { aujourdhui, decalerJour } from '../../../core/dates'
 import { enregistrer, supprimer } from '../../../core/stockage'
 import { srpe } from '../../../metrics/charge'
 import { trimpPrevu, type Deplacement } from '../../../metrics/planif'
-import { chargeDe, chargerContexte, lundiDe, TRIMP_VERS_TSS } from '../seances/donnees'
+import { chargeDe, chargerContexte, kjDe, lundiDe, TRIMP_VERS_TSS } from '../seances/donnees'
 import { type Raison, type Seance, type SeancePrevue } from '../types'
 import { joursPanneVelo } from './imprevus'
 
@@ -195,7 +195,7 @@ export async function chargesSemaine(lundi: string) {
   const precedentes = [1, 2, 3, 4].map((n) => realiseeEntre(decalerJour(lundi, -7 * n), decalerJour(lundi, -7 * n + 6)))
   // Budget kJ (vélo) : réalisé + reste à faire ; séances rattrapées comptées dans leur semaine d'origine
   const compte = await semaineComptee(lundi, toutes, seances.filter((s) => s.date >= lundi && s.date <= decalerJour(lundi, 6)))
-  const kjRealises = compte.seances.reduce((a, s) => a + (s.kj ?? 0), 0)
+  const kjRealises = compte.seances.reduce((a, s) => a + kjDe(s, c), 0)
   // Prévu = ce qui était prévu au départ (toutes les séances prévues de la semaine, faites ou non), comme le bilan du
   // dimanche (16/11/2026 : avant, « fait + reste à faire », qui devenait égal au fait une fois la semaine finie)
   // Une séance pas faite reste dans le prévu (17/11/2026, même total que le bilan du dimanche)

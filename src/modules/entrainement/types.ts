@@ -282,6 +282,8 @@ export interface SeancePrevue {
   /** Minutes ajoutées pour compenser un imprévu (ex. vélo en panne) */
   compensationMin?: number
   /** Séance d'intensité : blocs tous tenus ou non (fait avancer la progression) */
+  /** « réussie » posée par le contrôle de l'appli (pas à la main) : enlevée si un nouveau contrôle dit non (16/12/2026) */
+  resultatAuto?: boolean
   resultat?: 'reussie' | 'ratee'
   /** Muscu reliée à l'Entraînement (13/11/2026) : période, séries, répétitions, lieu */
   muscu?: import('./muscu/force').SeanceForce

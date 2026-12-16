@@ -86,14 +86,20 @@ Deno.serve(async (req) => {
         athleteId = anciennes[0].athlete_id
         await admin.from('invitations').delete().eq('email', email).eq('coach_id', user.id)
       }
+      // Une étape ratée après la création du compte (audit du 16/12/2026) : le compte tout neuf est retiré, sinon
+      // l'adresse restait bloquée (« déjà un compte ») et l'élève impossible à réinviter
+      const annuler = async (e: unknown) => {
+        if (cree?.user) await admin.auth.admin.deleteUser(cree.user.id).catch(() => {})
+        throw e
+      }
       const { error: e2 } = await admin.from('coaching').upsert({ coach_id: user.id, athlete_id: athleteId, nom_coach: siens[0].nom_coach, nom_athlete: prenom }, { onConflict: 'coach_id,athlete_id' })
-      if (e2) throw e2
+      if (e2) await annuler(e2)
       const code = nouveauCode()
       const { error: e3 } = await admin.from('invitations').insert({
         code_hash: await hacher(code), coach_id: user.id, athlete_id: athleteId, email, prenom,
         expire_le: new Date(Date.now() + JOURS_VALIDITE * 86_400_000).toISOString(),
       })
-      if (e3) throw e3
+      if (e3) await annuler(e3)
       return json({ lien: `${APPLI}?invitation=${code}`, jours: JOURS_VALIDITE })
     }
     if (route === 'infos') {

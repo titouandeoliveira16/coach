@@ -7,13 +7,20 @@ import { CLE_PUBLIQUE, URL_SUPABASE, supabase } from './supabase'
  */
 
 /**
- * Rappels de Titouan : chaque matin à 8 h 30 ; pesée à 7 h (heure fixée dans la fonction « rappels »)
- * les lundi, mardi, mercredi, samedi et dimanche (pas les matins d'internat). 0 = dimanche.
+ * Rappels : chaque matin à 8 h 30 ; pesée à 7 h (heure fixée dans la fonction « rappels », seulement pour un objectif de
+ * perte de poids). Jours de pesée : ceux du compte (réglage synchronisé « rappels-pesee », 0 = dimanche), sinon le lundi
+ * (audit du 16/12/2026 : avant, tous les comptes recevaient les mêmes jours).
  */
-export const RAPPELS = { heure: '08:30', peseeJours: [1, 2, 3, 6, 0], peseeDates: [] as string[] }
+export const RAPPELS = { heure: '08:30', peseeDates: [] as string[] }
+const PESEE_DEFAUT = [1]
+const reglagesRappels = async () => {
+  const { db } = await import('./db')
+  const jours = (await db.reglages.get('rappels-pesee'))?.valeur
+  return { ...RAPPELS, peseeJours: Array.isArray(jours) ? (jours as number[]) : PESEE_DEFAUT }
+}
 /** À changer quand RAPPELS change : l'appareil renvoie alors ses réglages au serveur tout seul. */
-// 3 (3/12/2026) : l'appli (Cycle ou Budget) est envoyée avec l'abonnement
-const VERSION_RAPPELS = '3'
+// 3 (3/12/2026) : l'appli (Cycle ou Budget) est envoyée avec l'abonnement ; 4 (16/12/2026) : jours de pesée du compte
+const VERSION_RAPPELS = '4'
 
 export const notificationsPossibles = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
@@ -21,6 +28,8 @@ async function appeler<T>(route: string, corps?: unknown): Promise<T> {
   const { data } = await supabase.auth.getSession()
   if (!data.session) throw new Error('Connecte-toi d’abord à ton compte (Réglages → L’appli → Compte).')
   const r = await fetch(`${URL_SUPABASE}/functions/v1/rappels/${route}`, {
+    // Délai maximum (audit du 16/12/2026) : « Se déconnecter » ne tourne plus sans fin sur un mauvais réseau
+    ...(typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(20_000) } : {}),
     method: 'POST',
     headers: { Authorization: `Bearer ${data.session.access_token}`, apikey: CLE_PUBLIQUE, 'Content-Type': 'application/json' },
     body: JSON.stringify(corps ?? {}),
@@ -54,7 +63,7 @@ export async function activerRappels() {
   const reg = await navigator.serviceWorker.ready
   const abonnement = (await reg.pushManager.getSubscription()) ??
     (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versOctets(cle) }))
-  await appeler('abonner', { abonnement: abonnement.toJSON(), fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone, ...RAPPELS, appli: APPLI_BUDGET ? 'budget' : 'cycle' })
+  await appeler('abonner', { abonnement: abonnement.toJSON(), fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(await reglagesRappels()), appli: APPLI_BUDGET ? 'budget' : 'cycle' })
   try { localStorage.setItem('rappels-version', VERSION_RAPPELS) } catch { /* stockage indisponible */ }
 }
 
@@ -84,7 +93,7 @@ export async function synchroniserRappels() {
       const { cle: publique } = await appeler<{ cle: string }>('cle')
       abonnement = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versOctets(publique) })
     }
-    await appeler('abonner', { abonnement: abonnement.toJSON(), fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone, ...RAPPELS, appli: APPLI_BUDGET ? 'budget' : 'cycle' })
+    await appeler('abonner', { abonnement: abonnement.toJSON(), fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(await reglagesRappels()), appli: APPLI_BUDGET ? 'budget' : 'cycle' })
     localStorage.setItem(cle, VERSION_RAPPELS)
     localStorage.setItem('rappels-verifie', jour)
   } catch {

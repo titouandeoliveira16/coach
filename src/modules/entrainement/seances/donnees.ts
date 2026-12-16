@@ -1,3 +1,4 @@
+import { kjEstime } from '../../../metrics/saison'
 import { db } from '../../../core/db'
 import { aujourdhui, decalerJour, ecartJours } from '../../../core/dates'
 import { PROFIL_DEFAUT, type Profil } from '../../../core/profil'
@@ -136,7 +137,7 @@ function plage(s: Pick<Seance, 'debut' | 'dureeSec'>) {
  * sur au moins la moitié de la plus courte (ex. sortie enregistrée à la fois
  * par la montre et par le compteur, lancés à quelques minutes d'écart).
  */
-export function sontDoublons(a: Pick<Seance, 'id' | 'debut' | 'dureeSec' | 'sport' | 'idExterne' | 'autresIds'> & { date?: string; source?: string }, b: typeof a) {
+export function sontDoublons(a: Pick<Seance, 'id' | 'debut' | 'dureeSec' | 'sport' | 'idExterne' | 'autresIds'> & { date?: string; source?: string; prevueId?: string }, b: typeof a) {
   if (a.id === b.id || a.sport !== b.sport) return false
   const idsA = [a.idExterne, ...(a.autresIds ?? [])].filter(Boolean)
   if (b.idExterne && idsA.includes(b.idExterne)) return true
@@ -144,8 +145,13 @@ export function sontDoublons(a: Pick<Seance, 'id' | 'debut' | 'dureeSec' | 'spor
   const pb = plage(b)
   // Saisie à la main (sans heure) puis la même sortie importée (audit du 18/11/2026 : comptée deux fois) : même jour et
   // durée à ±20 % près
-  if ((!pa || !pb) && a.date && a.date === b.date && (a.source === 'manuel' || b.source === 'manuel'))
+  if ((!pa || !pb) && a.date && a.date === b.date && (a.source === 'manuel' || b.source === 'manuel')) {
+    // « Faite : saisir » depuis une séance prévue, sans heure (audit du 16/12/2026) : la sortie importée ce jour-là est
+    // la même, quelle que soit sa durée (120 min prévues, 94 min en mouvement à la montre)
+    const manuelle = a.source === 'manuel' ? a : b
+    if (!plage(manuelle) && (manuelle as { prevueId?: string }).prevueId) return true
     return Math.abs(a.dureeSec - b.dureeSec) <= 0.2 * Math.max(a.dureeSec, b.dureeSec)
+  }
   if (!pa || !pb) return false
   const commun = Math.min(pa[1], pb[1]) - Math.max(pa[0], pb[0])
   return commun >= 0.5 * Math.min(pa[1] - pa[0], pb[1] - pb[0])
@@ -190,6 +196,15 @@ export function fusionner(gardee: Seance, autre: Seance): Seance {
     type: gardee.type ?? autre.type,
     prevueId: gardee.prevueId ?? autre.prevueId,
     meilleurs: gardee.meilleurs ?? autre.meilleurs,
+    // Ce que tu as saisi sur l'autre version (audit du 16/12/2026 : perdu quand Zwift arrivait après la montre)
+    glucidesEffort: gardee.glucidesEffort ?? autre.glucidesEffort,
+    reserve: gardee.reserve ?? autre.reserve,
+    sansCeinture: gardee.sansCeinture ?? autre.sansCeinture,
+    terrainVtt: gardee.terrainVtt ?? autre.terrainVtt,
+    parties: gardee.parties ?? autre.parties,
+    controle: gardee.controle ?? autre.controle,
+    blocs: gardee.blocs ?? autre.blocs,
+    tempsFc90: gardee.tempsFc90 ?? autre.tempsFc90,
     // Ce qui manque à la plus riche est pris dans l'autre (16/11/2026) : ex. watts du compteur + cœur de la montre
     fcMoy: prendre(gardee.fcMoy, autre.fcMoy),
     fcMax: prendre(gardee.fcMax, autre.fcMax),
@@ -258,7 +273,9 @@ export async function enregistrerSeance(s: Seance) {
       .filter((p) => p.sport === s.sport && p.statut === 'prevue' && lundiDe(p.date) === lundi)
       // Un autre jour (audit du 18/11/2026) : seulement une sortie d'au moins 60 % de la durée prévue (25 min de vélotaf le
       // lundi n'emportent plus la séance seuil du mercredi)
-      .filter((p) => p.date === s.date || s.dureeSec / 60 >= 0.6 * p.dureeMin)
+      // Le même jour aussi, au moins 40 % (audit du 16/12/2026 : 20 min de vélotaf le matin prenaient le 2 × 20′ du soir ;
+      // une sortie écourtée le jour même reste la séance du jour)
+      .filter((p) => s.dureeSec / 60 >= (p.date === s.date ? 0.4 : 0.6) * p.dureeMin)
       .sort((a, b) => Math.abs(ecartJours(a.date, s.date)) - Math.abs(ecartJours(b.date, s.date)) || a.date.localeCompare(b.date))
     const prevue = proches[0]
     if (prevue) {
@@ -314,3 +331,12 @@ export function lundiDe(jour: string) {
 }
 
 export const nouvelId = () => crypto.randomUUID()
+
+/**
+ * kJ d'une sortie vélo (audit du 16/12/2026) : ceux du capteur, sinon estimés avec ta FC (comme l'historique), pour qu'une
+ * sortie sans capteur de puissance ne compte plus 0 kJ dans ta semaine.
+ */
+export function kjDe(s: Pick<Seance, 'kj' | 'sport' | 'dureeSec' | 'fcMoy'>, c: { fcRepos: number; fcMax: number; cpW?: number }) {
+  if (s.kj !== undefined || s.sport !== 'velo') return s.kj ?? 0
+  return kjEstime({ dureeSec: s.dureeSec, fcMoy: s.fcMoy, fcRepos: c.fcRepos, fcMax: c.fcMax, cpW: c.cpW ?? 220 })
+}

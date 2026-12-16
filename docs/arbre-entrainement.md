@@ -81,7 +81,7 @@ Version du 1er décembre 2026, complétée le 13 décembre 2026 (courses FFC Acc
 ### 2.5 Les zones
 
 - Zones de l'appli en % de CP : Z1 < 55 % · Z2 56-70 % · Z3 71-90 % (sweet spot 88-94 %) · Z4 91-100 % · Z5 101-120 % · Z6 > 120 % · Z7 sprint [Choix] [Étude Jones 2019]
-- Zones CPA (exemple CP 336 W, FC max ≈ 200) : Z2 endurance 185-250 W ; Z3 moyenne intensité (le 1er seuil lactate est au milieu de Z3 chez lui) ; Z4 jusqu'à la CP ; Z5 VO2max au-dessus de la CP ; Z6 glycolytique (30 s à 2-3 min) ; Z7 sprints [CPA]
+- Zones CPA (exemple de la formation) : Z2 endurance ≈ 55-75 % de la CP ; Z3 moyenne intensité (dans l'exemple, le 1er seuil lactate est au milieu de Z3) ; Z4 jusqu'à la CP ; Z5 VO2max au-dessus de la CP ; Z6 glycolytique (30 s à 2-3 min) ; Z7 sprints [CPA]
 - Les zones en % d'un test 5 ou 20 min fonctionnent en moyenne mais trompent individuellement [CPA] ; les zones ne sont pas universelles [CPA]
 - Paradoxe : ce sont les débutants qui ont le plus besoin de tests lactates, car ils s'entraînent trop fort [CPA]
 - Zones de FC : la FC varie énormément d'une personne à l'autre ; les % de FC max ne délimitent pas les vraies zones [Étude Iannetta 2020 ; Jamnick 2020]

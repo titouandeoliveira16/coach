@@ -445,17 +445,19 @@ export async function seDeconnecter() {
     localStorage.removeItem(cleCurseurs(userId))
     localStorage.removeItem(cleRefus(userId))
   }
-  localStorage.removeItem(CLE_PROPRIETAIRE)
+  // La base d'abord, la marque du propriétaire ensuite (audit du 16/12/2026) : appli tuée entre les deux, les données de
+  // ce compte ne restent plus sans propriétaire noté (elles seraient parties sur le compte suivant)
   await db.transaction('rw', [...TABLES_DONNEES(), db.suppressions], async () => {
     for (const t of [...TABLES_DONNEES(), db.suppressions]) await t.clear()
   })
+  localStorage.removeItem(CLE_PROPRIETAIRE)
 }
 
 function traduire(message: string) {
   if (/invalid login credentials/i.test(message)) return 'Email ou mot de passe incorrect.'
   if (/already registered|already exists/i.test(message)) return 'Un compte existe déjà avec cet email : utilise « Se connecter ».'
   if (/at least|password should/i.test(message)) return 'Mot de passe trop court (8 caractères minimum).'
-  if (/email not confirmed/i.test(message)) return 'Email non confirmé : désactive « Confirm email » dans Supabase.'
+  if (/email not confirmed/i.test(message)) return 'Ce compte n’est pas encore activé : ouvre le lien d’invitation reçu de ton entraîneur.'
   if (/rate limit|security purposes/i.test(message)) return 'Trop de tentatives : patiente quelques minutes.'
   if (/fetch|network/i.test(message)) return 'Pas de connexion internet.'
   return message
@@ -524,6 +526,9 @@ async function verifierSessionActive() {
   }
   if (fermee) {
     try { sessionStorage.setItem(CLE_SESSION_FERMEE, '1') } catch { /* stockage indisponible */ }
+    // Plus de notifications de ce compte sur ce téléphone (audit du 16/12/2026 : l'ancien téléphone recevait encore
+    // les messages de l'entraîneur sur l'écran verrouillé)
+    await (await import('./notifications')).desactiverRappels().catch(() => {})
     await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
   }
 }

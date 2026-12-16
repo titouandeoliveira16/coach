@@ -17,7 +17,7 @@ import { AIDES } from '../aides'
 import { importerFit } from '../import/fit'
 import { NOMS_SPORTS } from '../sports'
 import { TYPES_SEANCE, type Seance, type Sport } from '../types'
-import { chargerContexte, completerMetriques, derniereSeance, enregistrerSeance, nouvelId, supprimerSeance, trouverDoublon } from './donnees'
+import { chargerContexte, completerMetriques, derniereSeance, enregistrerSeance, nouvelId, supprimerSeance, trouverDoublon, fusionner } from './donnees'
 
 /** Échelle CR-10 de Borg modifiée par Foster. */
 export const LIBELLES_RPE: Record<number, string> = {
@@ -66,7 +66,9 @@ export function FormulaireSeance() {
     try {
       const importee = await importerFit(fichier, contexte!)
       const doublon = await trouverDoublon(importee)
-      setS({ ...importee, id: doublon?.id ?? importee.id, rpe: doublon?.rpe, sensations: doublon?.sensations, notes: doublon?.notes, type: doublon?.type ?? importee.type })
+      // Séance déjà là (audit du 16/12/2026) : fusionnée comme à l'import Intervals, elle garde sa séance prévue, son
+      // identifiant Intervals, tes glucides et « sans ceinture »
+      setS(doublon ? { ...fusionner(importee, doublon), id: doublon.id, idExterne: doublon.idExterne ?? importee.idExterne } : importee)
       setMessage(doublon ? 'Cette séance existait déjà : elle sera complétée avec les données du fichier.' : 'Fichier lu ✓ Ajoute ton RPE et tes sensations.')
     } catch (e) {
       setMessage((e as Error).message)
