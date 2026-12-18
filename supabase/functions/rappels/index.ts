@@ -14,6 +14,7 @@
 // et le 5 du mois à 9 h : relevés du mois (placements seulement : les livrets suivent les virements), une fois les revenus de début de mois arrivés.
 // Nouvelle sortie : dès qu'une nouvelle activité arrive sur Intervals.icu (montre, Zwift, Strava), une notification
 // (comme Strava) ; la clé Intervals est lue chiffrée, avec la même clé de chiffrement que la fonction « intervals ».
+// Test CP d'un coaché : un message de son entraîneur, envoyé tout seul (CP estimée, rappel de la saisir).
 // Aucun secret à ajouter : les clés VAPID sont créées et gardées par la fonction elle-même.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -287,6 +288,13 @@ async function envoyerRappels() {
   } catch (e) {
     console.error('rappels : alerte erreurs impossible', (e as Error).message)
   }
+  // Test CP d'un coaché : le message de son entraîneur est déposé ici, puis notifié par le filet juste en dessous
+  // (au passage suivant : il attend 2 min)
+  try {
+    await messagesTestCp()
+  } catch (e) {
+    console.error('rappels : messages test CP', (e as Error).message)
+  }
   try {
     envoyes += await messagesEnAttente(c)
   } catch (e) {
@@ -343,6 +351,64 @@ async function messagesEnAttente(c: ClesVapid) {
   const { data } = await admin.from('messages').select('*').eq('notifie', false).lt('cree_le', avant).gt('cree_le', depuis).limit(50)
   let n = 0
   for (const m of data ?? []) n += await notifierMessage(m, c).catch(() => 0)
+  return n
+}
+
+const fmtW = (w: number) => `${Math.round(w)} W`
+const fmtKg = (x: number) => x.toFixed(1).replace('.', ',')
+
+/**
+ * Après chaque test CP d'un coaché (18/12/2026, choix de Titouan) : un message de son entraîneur, envoyé tout seul,
+ * avec ses puissances 3′ et 12′, la CP estimée (modèle travail-durée, comme le calculateur de l'appli) et le rappel de
+ * la saisir pour que zones et watts suivent. Un seul message par test (réglage « message-test-cp » du coaché).
+ * Rien si un effort n'a pas été tenu jusqu'au bout ou si le résultat est impossible (12′ ≥ 3′).
+ */
+async function messagesTestCp() {
+  const { data: liens } = await admin.from('coaching').select('coach_id, athlete_id')
+  const depuis = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10)
+  let n = 0
+  for (const l of liens ?? []) {
+    const { data: tests } = await admin.from('donnees').select('cle, valeur').eq('user_id', l.athlete_id).eq('table_nom', 'seances')
+      .eq('supprime', false).gte('valeur->>date', depuis).ilike('valeur->>titre', 'Test CP%')
+    if (!tests?.length) continue
+    const etat = (await ligne(l.athlete_id, 'reglages', 'message-test-cp'))?.valeur as { seances?: string[] } | undefined
+    const faits = new Set(etat?.seances ?? [])
+    const avant = faits.size
+    for (const t of tests) {
+      if (faits.has(t.cle)) continue
+      // deno-lint-ignore no-explicit-any
+      const s = t.valeur as any
+      // deno-lint-ignore no-explicit-any
+      const effort = (sec: number) => (s.controle?.lignes ?? []).find((x: any) => x.aFond && x.prevuSec === sec && x.faitSec >= sec * 0.95)?.w as number | undefined
+      const p3 = effort(180), p12 = effort(720)
+      faits.add(t.cle)
+      if (!p3 || !p12 || p12 >= p3) continue
+      const cp = (p12 * 720 - p3 * 180) / 540
+      if (cp < 80 || cp > 600) continue
+      const reg = (await ligne(l.athlete_id, 'reglages', 'entrainement'))?.valeur as { cpW?: number; tests?: { date: string; type: string }[] } | undefined
+      const profil = (await ligne(l.athlete_id, 'reglages', 'profil'))?.valeur as { poidsKg?: number } | undefined
+      const deja = (reg?.tests ?? []).some((x) => x.type === 'cp' && x.date >= s.date)
+      const actuelle = reg?.cpW
+      const ecart = actuelle ? Math.round(cp) - actuelle : 0
+      const wkg = profil?.poidsKg ? ` · environ ${fmtKg(cp / profil.poidsKg)} W/kg` : ''
+      const lignes = [
+        `Test CP fait, bravo 💪 ${fmtW(p3)} sur le 3′ et ${fmtW(p12)} sur le 12′.`,
+        actuelle
+          ? `Ça te met une CP autour de ${fmtW(cp)} (${ecart >= 0 ? '+' : ''}${ecart} W par rapport à tes ${actuelle} W)${wkg}.`
+          : `Ça te met une CP autour de ${fmtW(cp)}${wkg}.`,
+        actuelle && ecart < 0
+          ? 'C’est un peu en dessous de ta CP actuelle : si tu n’étais pas frais ce jour-là, garde-la et refais le test après un jour facile. Sinon, saisis-le : Réglages (en haut à droite) → Vélo → « modifier » à côté de ta CP → « + Calculer depuis mon test ».'
+          : deja
+            ? 'Tu l’as déjà saisi dans l’appli : tes zones et les watts de tes séances à venir sont recalculés.'
+            : `Pense à le saisir pour que tes séances s’adaptent : Réglages (en haut à droite) → Vélo → « modifier » à côté de ta CP → « + Calculer depuis mon test », entre ${Math.round(p3)} et ${Math.round(p12)}, et valide. Tes zones et les watts de toutes tes séances à venir seront recalculés tout seuls, pour t’entraîner pile au bon niveau.`,
+        `Mets aussi ta FTP à ${fmtW(cp * 0.97)} dans Zwift et Intervals.icu.`,
+      ]
+      const { error } = await admin.from('messages').insert({ coach_id: l.coach_id, athlete_id: l.athlete_id, de: l.coach_id, texte: lignes.join('\n\n') })
+      if (error) { faits.delete(t.cle); console.error('rappels : message test CP', error.message) } else n++
+    }
+    if (faits.size === avant) continue
+    await admin.from('donnees').upsert({ user_id: l.athlete_id, table_nom: 'reglages', cle: 'message-test-cp', valeur: { id: 'message-test-cp', valeur: { seances: [...faits].slice(-20) } }, supprime: false, modifie_le: new Date().toISOString() }, { onConflict: 'user_id,table_nom,cle' })
+  }
   return n
 }
 

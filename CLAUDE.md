@@ -35,9 +35,10 @@ Semaine (Entraînement) : « Envoyer la semaine à Zwift » (`plan/EnvoiSemaine.
   Pour lui écrire depuis le serveur : une ligne dans `messages` (de = l'entraîneur), notifiée par la tâche des 15 min.
   **Jamais de message à un élève (ou à son frère) sans l'accord de Titouan** : lui montrer le texte exact, attendre son « ok », puis envoyer.
   Pareil pour toute modification de la saison d'un élève : proposer d'abord, déposer seulement après son accord.
-  **Après chaque test CP** d'un élève ou de son frère (séance `Test CP · 3′ + 12′` remontée) : préparer un message
-  (félicitations, puissances 3′ et 12′, CP estimée et écart, rappel de la saisir : Réglages → Vélo → « modifier » →
-  « + Calculer depuis mon test », FTP = 97 % de la CP dans Zwift et Intervals), le montrer à Titouan, l'envoyer après son « ok ».
+  Seule exception, accordée par Titouan le 18/12/2026 : **après chaque test CP** d'un coaché (séance « Test CP… »
+  remontée, 3′ et 12′ tenus à fond), le serveur envoie tout seul un message de félicitations (puissances, CP estimée et
+  écart, rappel de la saisir dans Réglages → Vélo → « + Calculer depuis mon test », FTP = 97 % de la CP) :
+  `messagesTestCp` dans `rappels`, un seul par test (réglage `message-test-cp` du coaché).
 - L'ancien moteur (saisons calculées, questionnaire d'arrivée, codes d'invitation, audit des 500 saisons, panne,
   report d'intensité) est rangé sur la branche `archive-moteur-2026-12-07`, retiré de l'appli.
 En ligne : https://titouandeoliveira16.github.io/coach/ (GitHub Pages, déployé à chaque push sur `main`).
