@@ -362,6 +362,8 @@ const fmtKg = (x: number) => x.toFixed(1).replace('.', ',')
  * avec ses puissances 3′ et 12′, la CP estimée (modèle travail-durée, comme le calculateur de l'appli) et le rappel de
  * la saisir pour que zones et watts suivent. Un seul message par test (réglage « message-test-cp » du coaché).
  * Rien si un effort n'a pas été tenu jusqu'au bout ou si le résultat est impossible (12′ ≥ 3′).
+ * Puissances : celles des 2 blocs du test (choix de Titouan, 20/12/2026), lues par l'appli à l'import. Si le coaché a
+ * déjà saisi son test : on compare à sa CP d'avant, et on le prévient si sa saisie ne colle pas avec le test (plus de 3 W).
  */
 async function messagesTestCp() {
   const { data: liens } = await admin.from('coaching').select('coach_id, athlete_id')
@@ -378,6 +380,7 @@ async function messagesTestCp() {
       if (faits.has(t.cle)) continue
       // deno-lint-ignore no-explicit-any
       const s = t.valeur as any
+      // Puissances des 2 blocs du test (lignes « à fond » du contrôle), jamais les meilleurs efforts de toute la sortie
       // deno-lint-ignore no-explicit-any
       const effort = (sec: number) => (s.controle?.lignes ?? []).find((x: any) => x.aFond && x.prevuSec === sec && x.faitSec >= sec * 0.95)?.w as number | undefined
       const p3 = effort(180), p12 = effort(720)
@@ -385,22 +388,27 @@ async function messagesTestCp() {
       if (!p3 || !p12 || p12 >= p3) continue
       const cp = (p12 * 720 - p3 * 180) / 540
       if (cp < 80 || cp > 600) continue
-      const reg = (await ligne(l.athlete_id, 'reglages', 'entrainement'))?.valeur as { cpW?: number; tests?: { date: string; type: string }[] } | undefined
+      const reg = (await ligne(l.athlete_id, 'reglages', 'entrainement'))?.valeur as { cpW?: number; tests?: { date: string; type: string; valeur?: number }[] } | undefined
       const profil = (await ligne(l.athlete_id, 'reglages', 'profil'))?.valeur as { poidsKg?: number } | undefined
-      const deja = (reg?.tests ?? []).some((x) => x.type === 'cp' && x.date >= s.date)
-      const actuelle = reg?.cpW
-      const ecart = actuelle ? Math.round(cp) - actuelle : 0
+      const testsCp = (reg?.tests ?? []).filter((x) => x.type === 'cp' && x.valeur).sort((x, y) => x.date.localeCompare(y.date))
+      const saisi = testsCp.filter((x) => x.date >= s.date).at(-1)?.valeur
+      // CP d'avant le test : la dernière saisie avant lui si le test est déjà saisi, sinon la CP de l'appli
+      const ancienne = saisi ? testsCp.filter((x) => x.date < s.date).at(-1)?.valeur : reg?.cpW
+      const ecart = ancienne ? Math.round(cp) - ancienne : 0
       const wkg = profil?.poidsKg ? ` · environ ${fmtKg(cp / profil.poidsKg)} W/kg` : ''
+      const chemin = 'Réglages (en haut à droite) → Vélo → « modifier » à côté de ta CP → « + Calculer depuis mon test »'
       const lignes = [
         `Test CP fait, bravo 💪 ${fmtW(p3)} sur le 3′ et ${fmtW(p12)} sur le 12′.`,
-        actuelle
-          ? `Ça te met une CP autour de ${fmtW(cp)} (${ecart >= 0 ? '+' : ''}${ecart} W par rapport à tes ${actuelle} W)${wkg}.`
+        ancienne
+          ? `Ça te met une CP autour de ${fmtW(cp)} (${ecart >= 0 ? '+' : ''}${ecart} W par rapport à tes ${ancienne} W d’avant)${wkg}.`
           : `Ça te met une CP autour de ${fmtW(cp)}${wkg}.`,
-        actuelle && ecart < 0
-          ? 'C’est un peu en dessous de ta CP actuelle : si tu n’étais pas frais ce jour-là, garde-la et refais le test après un jour facile. Sinon, saisis-le : Réglages (en haut à droite) → Vélo → « modifier » à côté de ta CP → « + Calculer depuis mon test ».'
-          : deja
-            ? 'Tu l’as déjà saisi dans l’appli : tes zones et les watts de tes séances à venir sont recalculés.'
-            : `Pense à le saisir pour que tes séances s’adaptent : Réglages (en haut à droite) → Vélo → « modifier » à côté de ta CP → « + Calculer depuis mon test », entre ${Math.round(p3)} et ${Math.round(p12)}, et valide. Tes zones et les watts de toutes tes séances à venir seront recalculés tout seuls, pour t’entraîner pile au bon niveau.`,
+        saisi
+          ? Math.abs(saisi - Math.round(cp)) <= 3
+            ? 'Tu l’as déjà saisi dans l’appli, c’est bien ça : tes zones et les watts de tes séances à venir sont recalculés.'
+            : `Attention : tu as saisi ${saisi} W, mais ton test donne ${fmtW(cp)}. Corrige-la : ${chemin}, entre ${Math.round(p3)} et ${Math.round(p12)} (tes moyennes du 3′ et du 12′ du test), et valide.`
+          : ancienne && ecart < 0
+            ? `C’est un peu en dessous de ta CP actuelle : si tu n’étais pas frais ce jour-là, garde-la et refais le test après un jour facile. Sinon, saisis-le : ${chemin}, entre ${Math.round(p3)} et ${Math.round(p12)}.`
+            : `Pense à le saisir pour que tes séances s’adaptent : ${chemin}, entre ${Math.round(p3)} et ${Math.round(p12)}, et valide. Tes zones et les watts de toutes tes séances à venir seront recalculés tout seuls, pour t’entraîner pile au bon niveau.`,
         `Mets aussi ta FTP à ${fmtW(cp * 0.97)} dans Zwift et Intervals.icu.`,
       ]
       const { error } = await admin.from('messages').insert({ coach_id: l.coach_id, athlete_id: l.athlete_id, de: l.coach_id, texte: lignes.join('\n\n') })

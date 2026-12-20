@@ -272,3 +272,26 @@ describe('pourcentage de réussite : audit du 15/12/2026', () => {
     expect(reussite(sans)!).toBeLessThan(100)
   })
 })
+
+describe('test CP : meilleur effort de la durée du bloc (20/12/2026)', () => {
+  const etapes: Etape[] = [
+    { w: 150, wMin: 140, wMax: 170, libelle: 'Échauffement', debutSec: 0, dureeSec: 600 },
+    { libelle: '3′ à fond', controle: '3′ à fond', debutSec: 600, dureeSec: 180 },
+    { w: 120, libelle: 'Récup', debutSec: 780, dureeSec: 600 },
+    { libelle: '12′ à fond', controle: '12′ à fond', debutSec: 1380, dureeSec: 720 },
+    { w: 120, libelle: 'Retour au calme', debutSec: 2100, dureeSec: 600 },
+  ]
+  it('efforts partis en retard : on lit quand même 340 W et 288 W', () => {
+    // 3′ parti 25 s en retard, 12′ parti 70 s en retard (l'appui sur « lap » ou le minuteur décalé)
+    const w = Array.from({ length: 2700 }, (_, t) => (t >= 625 && t < 805 ? 340 : t >= 1450 && t < 2170 ? 288 : 130))
+    const c = controlerSeance({ etapes, famille: 'test', w1Hz: w, cpW: 260, titre: 'Test CP · 3′ + 12′' })!
+    expect(c.lignes.find((l) => l.libelle === '3′ à fond')!.w).toBe(340)
+    expect(c.lignes.find((l) => l.libelle === '12′ à fond')!.w).toBe(288)
+    expect(c.lignes.every((l) => l.faitSec === l.prevuSec)).toBe(true)
+  })
+  it('un effort plus fort ailleurs dans la sortie ne remplace jamais le bloc du test', () => {
+    const w = Array.from({ length: 2700 }, (_, t) => (t >= 600 && t < 780 ? 340 : t >= 1380 && t < 2100 ? 288 : t >= 2400 && t < 2580 ? 420 : 130))
+    const c = controlerSeance({ etapes, famille: 'test', w1Hz: w, cpW: 260, titre: 'Test CP · 3′ + 12′' })!
+    expect(c.lignes.find((l) => l.libelle === '3′ à fond')!.w).toBe(340)
+  })
+})

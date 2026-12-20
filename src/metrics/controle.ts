@@ -285,15 +285,21 @@ export function controlerSeance(o: {
    * Efforts courts à fond (sprints de 8″ par ex., 60 s au plus) : les N meilleurs efforts de même durée, sans se
    * chevaucher, de 3 min avant le premier à 3 min après le dernier (9/12/2026 : sprints à 622 et 782 W lus à 356 puis
    * 403 W, la fenêtre recalée tombait à côté). Lus sur le fichier même avec des tours (un tour de 8″ est souvent mal coupé).
+   * Efforts longs à fond aussi (20/12/2026, blocs du test CP) : le bloc lui-même, retrouvé s'il est parti un peu avant ou
+   * après l'heure prévue (3 min au plus), jamais un autre effort de la sortie.
    */
   const meilleursPics = (idx: number[]) => {
     const d = Math.max(...idx.map((i) => plat[i].dureeSec))
-    if (d > 60 || !W.length || !idx.length) return undefined
+    if (!W.length || !idx.length || d <= 0) return undefined
+    const marge = 180
     const pos = (i: number) => (k !== undefined ? debutsTours[k + i] : plat[i].debutSec + off)
-    const a = Math.max(0, Math.min(...idx.map(pos)) - 180)
-    const b = Math.min(W.length, Math.max(...idx.map((i) => pos(i) + plat[i].dureeSec)) + 180)
+    const a = Math.max(0, Math.min(...idx.map(pos)) - marge)
+    const b = Math.min(W.length, Math.max(...idx.map((i) => pos(i) + plat[i].dureeSec)) + marge)
+    if (b - a < d) return undefined
+    const cumul = [0]
+    for (let x = a; x < b; x++) cumul.push(cumul[cumul.length - 1] + (W[x] || 0))
     const moy: number[] = []
-    for (let x = a; x + d <= b; x++) moy.push(moyenne(W.slice(x, x + d)))
+    for (let x = 0; x + d <= b - a; x++) moy.push((cumul[x + d] - cumul[x]) / d)
     const pris: number[] = []
     for (let n = 0; n < idx.length; n++) {
       let best = -1
@@ -373,7 +379,8 @@ export function controlerSeance(o: {
       if (pics) {
         const fcs = pics.map((x) => x.fc).filter((x): x is number => x !== undefined)
         const dp = g.idx.reduce((a, i) => a + plat[i].dureeSec, 0)
-        lignes.push({ libelle: nom, w: Math.round(moyenne(pics.map((x) => x.w))), wMin: 0, wMax: 0, verdict: 'ok', tenu: true, aFond: true, ...(pics.length > 1 ? { valeurs: pics.map((x) => Math.round(x.w)) } : {}), ...(fcs.length ? { fc: Math.round(moyenne(fcs)) } : {}), prevuSec: dp, faitSec: Math.round((dp * pics.filter((x) => x.w >= cpW * SPRINT_FAIT).length) / g.idx.length) })
+        const long = Math.max(...g.idx.map((i) => plat[i].dureeSec)) > 60
+        lignes.push({ libelle: nom, w: Math.round(moyenne(pics.map((x) => x.w))), wMin: 0, wMax: 0, verdict: 'ok', tenu: true, aFond: true, ...(pics.length > 1 ? { valeurs: pics.map((x) => Math.round(x.w)) } : {}), ...(fcs.length ? { fc: Math.round(moyenne(fcs)) } : {}), prevuSec: dp, faitSec: long ? Math.round(dp * Math.min(1, moyenne(pics.map((x) => x.w)) / (cpW * EFFORT_LONG_FAIT))) : Math.round((dp * pics.filter((x) => x.w >= cpW * SPRINT_FAIT).length) / g.idx.length) })
         continue
       }
       const m = groupe(g.idx)
