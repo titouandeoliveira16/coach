@@ -9,6 +9,9 @@ import { formatNombre } from '../../../core/format'
 import { useProfil } from '../../../core/profil'
 import { useReglagesEntrainement } from '../reglagesEntrainement'
 import { CalculateurCP } from './CalculateurCP'
+import { db } from '../../../core/db'
+import { decalerJour, jourCourt } from '../../../core/dates'
+import { cpDuDernierTest, ECART_CP_TEST_W } from '../calculs'
 import { poidsAu } from '../forme/pesees'
 
 
@@ -36,7 +39,7 @@ export function SectionVelo() {
       </div>
       {cpOuvert && (
         <div className="mt-2">
-          <ChampNombre libelle="CP" unite="W" decimales={0} min={80} max={600} valeur={reglages.cpW} onValider={async (v) => { if (v === undefined) return; await modifier({ cpW: v, zonesVelo: zonesDepuisCp(v, reglages.zonesVelo, reglages.cpW) }); await appliquerSaisonFixe() }} />
+          <ChampNombre libelle="CP" unite="W" decimales={0} min={80} max={600} valeur={reglages.cpW} onValider={async (v) => { if (v === undefined) return; if (!(await confirmerEcartTest(v))) return; await modifier({ cpW: v, zonesVelo: zonesDepuisCp(v, reglages.zonesVelo, reglages.cpW) }); await appliquerSaisonFixe() }} />
           <p className="text-xs text-texte-3">Après chaque test CP, entre tes 2 puissances avec « Calculer depuis mon test » : tes zones et les watts de toutes tes séances suivent tout seuls.</p>
           <button type="button" onClick={() => setCalculateur(!calculateur)} className="mt-1 w-full py-2 text-left text-sm font-semibold text-accent">
             {calculateur ? '× Fermer le calculateur' : '+ Calculer depuis mon test'}
@@ -62,4 +65,15 @@ export function SectionVelo() {
 
     </section>
   )
+}
+
+/**
+ * CP tapée à la main différente de celle de ton dernier test (20/12/2026) : on demande confirmation avant de l'enregistrer.
+ * Vrai si on peut enregistrer.
+ */
+async function confirmerEcartTest(cpW: number) {
+  const jour = aujourdhui()
+  const test = cpDuDernierTest(await db.seances.where('date').between(decalerJour(jour, -14), jour, true, true).toArray(), jour)
+  if (!test || Math.abs(cpW - test.cpW) <= ECART_CP_TEST_W) return true
+  return window.confirm(`Ton test du ${jourCourt(test.date)} donne ${test.p3} W sur le 3′ et ${test.p12} W sur le 12′, soit une CP de ${test.cpW} W.\n\nEs-tu sûr de vouloir enregistrer une CP différente (${cpW} W) ?`)
 }

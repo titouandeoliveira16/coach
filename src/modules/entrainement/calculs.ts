@@ -45,3 +45,26 @@ export function testImpossible(efforts: EffortTest[]): string | undefined {
   if (r.wPrimeKj <= 0 || r.cpW >= tries.at(-1)!.puissanceW) return 'Ces efforts donnent une CP au-dessus de ta puissance sur l’effort le plus long : ce n’est pas possible. Vérifie les watts, ou refais le test.'
   return undefined
 }
+
+/**
+ * CP trouvée par ton dernier test 3′ + 12′ (20/12/2026, demande de Titouan : une CP saisie à la main différente de
+ * celle du test est confirmée avant d'être enregistrée). Séance « Test CP… » des 14 derniers jours, ses 2 blocs à fond
+ * tenus jusqu'au bout (lignes du contrôle, lues bloc par bloc).
+ */
+export function cpDuDernierTest(seances: { date: string; titre?: string; controle?: { lignes: { aFond?: boolean; prevuSec?: number; faitSec?: number; w: number }[] } }[], jour: string) {
+  const debut = new Date(Date.parse(`${jour}T12:00:00Z`) - 14 * 86_400_000).toISOString().slice(0, 10)
+  const tests = seances.filter((s) => /^Test CP/.test(s.titre ?? '') && s.date >= debut && s.date <= jour).sort((a, b) => b.date.localeCompare(a.date))
+  for (const s of tests) {
+    const bloc = (sec: number) => s.controle?.lignes.find((l) => l.aFond && l.prevuSec === sec && (l.faitSec ?? 0) >= sec * 0.95)?.w
+    const p3 = bloc(180), p12 = bloc(720)
+    if (!p3 || !p12) continue
+    const efforts = [{ dureeSec: 180, puissanceW: p3 }, { dureeSec: 720, puissanceW: p12 }]
+    if (testImpossible(efforts)) continue
+    const r = calculerCP(efforts)
+    if (r) return { date: s.date, p3, p12, cpW: Math.round(r.cpW) }
+  }
+  return undefined
+}
+
+/** Écart toléré entre la CP saisie et celle du test avant de demander confirmation (arrondis de lecture). */
+export const ECART_CP_TEST_W = 3
