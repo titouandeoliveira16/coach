@@ -82,6 +82,8 @@ for i, s in enumerate(S):
         prev_charge = m
     # 9. Semaines chargées d'affilée : 3 au plus (5 en spécifique), jamais 5 avant l'affûtage
     if t == 'affutage' and serie > 4: p(i, f"{serie} semaines chargées juste avant l'affûtage (4 au plus)")
+    # 9 bis. 3 chargées + 1 allégée autant que possible (20/12/2026, Titouan) : jamais une allégée après moins de 2 chargées
+    if t == 'allegee' and i > 0 and serie < 2: p(i, f"allégée après {serie} semaine(s) chargée(s) seulement (3 + 1 : 2 au moins, 3 de préférence)")
     if t == 'chargee': serie += 1
     else: serie = 0
     if t == 'chargee' and serie > (5 if s['bloc'] in ('spe', 'spe2') else 3): p(i, f"{serie} semaines chargées d'affilée")
@@ -129,7 +131,9 @@ tests = [(i, jour(s, k)) for i, s in enumerate(S) for k, j in enumerate(s['jours
 if not 1 <= len(tests) + R.get('testsDejaFaits', 0) <= 3: pb.append(f"{len(tests)} test(s) prévus (CPA : 2 à 3 par an, courses en plus)")
 for i, d in tests:
     if S[i]['type'] != 'allegee': p(i, "test hors semaine allégée")
-    if S[i + 1]['bloc'] == S[i]['bloc']: p(i, "le test n'est pas en fin de bloc")
+    # Fin de bloc, ou fin d'un cycle 3 + 1 (allégée après 3 chargées) dans un bloc long (20/12/2026)
+    cycle = i >= 3 and all(S[i - k]['type'] == 'chargee' for k in (1, 2, 3))
+    if S[i + 1]['bloc'] == S[i]['bloc'] and not cycle: p(i, "le test n'est ni en fin de bloc ni après 3 semaines chargées")
 print("\n".join(pb) if pb else "Aucun problème : toutes les règles sont respectées.")
 
 # --- Audit séance par séance ---

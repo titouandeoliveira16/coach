@@ -716,6 +716,7 @@ Construite étape par étape avec « structurer une saison en 8 étapes » (CPA)
 
 - Ordre de prépa cyclo de montagne, « du polarisé vers le pyramidal » : volume + répétitions de sprint (10″/50″, décembre) → HIIT court (30/15) → seuils (tiré puis poussé) → HIIT long (VO2max) → lactate shuttling → seuils (spécifique) [CPA]
 - 3 semaines chargées + 1 allégée sur toute la saison ; allégée à −30 % avec une seule intensité à son palier, 5 séances gardées [Methodic] [Choix]
+- Décision de Titouan (20/12/2026) : le 3 + 1 est tenu autant que possible, jamais une allégée après moins de 2 semaines chargées ; un test CP va dans l'allégée qui suit 3 chargées, même au milieu d'un bloc (la CP mesurée recale les watts de la suite du bloc) [Choix]
 - 2 séances difficiles par semaine (au-dessus du 1er seuil) + une intermédiaire (1er seuil, sprints, répétitions de sprint) ; jour de repos ou facile avant chaque séance intense [CPA]
 - Bloc 2e seuil : 2 séances de seuil par semaine ; février : séance mixte un vendredi sur deux (sweet spot puis 30/15) pour entretenir la VO2max [CPA] [Antonin] [Étude Hickson 1985 ; Rønnestad 2014]
 - Pas de 1er seuil dans la longue pendant le bloc VO2max ; blocs au 1er seuil dans la longue le reste de l'hiver (sous le 1er seuil : pas une séance dure, Stanley 2013) [CPA] [Methodic]
