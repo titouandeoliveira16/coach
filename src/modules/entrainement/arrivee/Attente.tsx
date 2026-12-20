@@ -26,7 +26,7 @@ export function Attente() {
   ]
   return (
     <div className="flex flex-col gap-2.5">
-      {relie === false && <RelierIntervals appareils={[...((q.reponses.appareils as string[] | undefined) ?? []), ...(String(q.reponses.homeTrainer ?? '').includes('Zwift') ? ['Zwift'] : [])]} />}
+      {relie === false && <RelierIntervals appareils={[...((q.reponses.appareils as string[] | undefined) ?? []), ...['Zwift', 'MyWhoosh'].filter((a) => String(q.reponses.homeTrainer ?? '').includes(a))]} />}
       <Carte>
         <p className="text-[22px] leading-tight font-bold">Ta saison arrive</p>
         <p className="mt-1 mb-4 text-sm text-texte-2">Ton entraîneur lit tes réponses et écrit ta saison à la main. Tu recevras une notification dès qu’elle est prête.</p>

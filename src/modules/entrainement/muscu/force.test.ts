@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chargeProposee, echauffementDe, evolutionExo, dureeForce, etapesDe, EXOS, exosDe, forceEstimee, jambesLourdes, preventionDe, progression, repsVisees, type FaiteExo } from './force'
+import { chargeAjustee, chargeProposee, echauffementDe, evolutionExo, dureeForce, etapesDe, EXOS, exosDe, forceEstimee, jambesLourdes, preventionDe, progression, repsVisees, type FaiteExo } from './force'
 import { bilansMuscu, blocsMuscu, valeurFois } from './suivi'
 
 const squat = EXOS.salle.find((e) => e.id === 'squat')!
@@ -106,5 +106,26 @@ describe('bilans de 6 semaines et blocs (5/12/2026)', () => {
   })
   it('blocs qui se suivent', () => {
     expect(blocsMuscu([{ date: '2026-12-05', periode: 'apprentissage' }, { date: '2026-12-12', periode: 'apprentissage' }, { date: '2026-12-19', periode: 'lourd' }]).map((b) => [b.periode, b.n])).toEqual([['apprentissage', 2], ['lourd', 1]])
+  })
+})
+
+describe('chargeAjustee (20/12/2026)', () => {
+  const barre = { pas: 2.5 }
+  it('répétitions manquées : −5 % sur la série suivante', () => {
+    expect(chargeAjustee(barre, 60, [{ faite: true, reps: 4 }, {}, {}], 1, 5)).toEqual({ kg: 57.5, raison: '−5 % : répétitions manquées' })
+  })
+  it('0 en réserve isolé (pas à la 1re série) : même charge ; 2 fois de suite : on baisse', () => {
+    expect(chargeAjustee(barre, 60, [{ faite: true, reserve: 2 }, { faite: true, reserve: 0 }, {}], 2, 5).kg).toBe(60)
+    expect(chargeAjustee(barre, 60, [{ faite: true, reserve: 0 }, { faite: true, reserve: 0 }, {}, {}], 2, 5).kg).toBe(55)
+  })
+  it('3+ en réserve au début, en lourd : un pas de plus, une seule fois, jamais en léger ni sur la dernière série', () => {
+    const s = [{ faite: true, reserve: 3 }, { faite: true, reserve: 3 }, {}, {}, {}]
+    expect(chargeAjustee(barre, 60, s, 2, 5)).toEqual({ kg: 62.5, raison: '+2,5 kg : 3+ en réserve' })
+    expect(chargeAjustee(barre, 60, s, 2, 5, true).kg).toBe(60)
+    expect(chargeAjustee(barre, 60, [{ faite: true }, { faite: true, reserve: 3 }, {}], 2, 5).kg).toBe(60)
+  })
+  it('charge tapée : elle passe devant et sert de base ; haltères légers : pas de baisse de plus de 10 %', () => {
+    expect(chargeAjustee(barre, 60, [{ kg: 65, faite: true }, {}], 1, 5).kg).toBe(65)
+    expect(chargeAjustee({ pas: 2 }, 12, [{ faite: true, reps: 6 }, {}], 1, 8).kg).toBe(12)
   })
 })

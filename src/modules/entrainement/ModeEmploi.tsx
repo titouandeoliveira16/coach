@@ -46,7 +46,7 @@ export function ModeEmploi() {
 
         <Rubrique titre="Chaque dimanche : Semaine">
           <Etape n={1}>Va sur la semaine suivante (flèche ›).</Etape>
-          <Etape n={2}>Touche <b className="text-texte">Envoyer la semaine à Zwift</b> : tes séances arrivent dans Zwift et sur ta montre.</Etape>
+          <Etape n={2}>Touche <b className="text-texte">Envoyer la semaine</b> : tes séances arrivent dans Zwift ou MyWhoosh et sur ta montre.</Etape>
           <p className="pt-1 font-semibold text-texte">Les couleurs</p>
           <p>Vert : faite · orange : à valider (rien n'est remonté) · rouge : pas faite · sans couleur : à venir.</p>
           <p>Touche une séance pour voir son <b className="text-texte">déroulé minute par minute</b> et sa nutrition.</p>

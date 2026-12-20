@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { db } from '../../../core/db'
 import { aujourdhui, decalerJour } from '../../../core/dates'
 import { useReglage } from '../../../core/reglages'
-import { avecZwift } from '../appareils'
+import { appliInterieur } from '../appareils'
 import { envoyerSeance, signatureSeance, type Envoi } from '../import/envoi'
 import type { ProfilSportif } from '../reglages/ProfilSportif'
 import type { SeancePrevue } from '../types'
@@ -28,7 +28,9 @@ export function EnvoiSemaine({ lundi }: { lundi: string }) {
   }, [lundi, jour])
   const [occupe, setOccupe] = useState(false)
   const [message, setMessage] = useState<string>()
-  if (!etat || !etat.prevues.length || !avecZwift(ps.appareils)) return null
+  // Zwift, MyWhoosh ou les deux (20/12/2026) : même envoi « intérieur » par le calendrier Intervals
+  const appli = appliInterieur(ps.appareils)
+  if (!etat || !etat.prevues.length || !appli) return null
   const n = etat.aEnvoyer.length
 
   const envoyer = async () => {
@@ -38,7 +40,7 @@ export function EnvoiSemaine({ lundi }: { lundi: string }) {
     try {
       // Une par une : Intervals n'aime pas les rafales, et une erreur s'arrête à la séance qui coince
       for (const p of etat.aEnvoyer) { await envoyerSeance(p, p.velo!.etapes!, 'zwift'); ok++ }
-      setMessage(`✓ ${ok} séance${ok > 1 ? 's' : ''} envoyée${ok > 1 ? 's' : ''}. Dans Zwift : Workouts → Custom → Intervals.icu.`)
+      setMessage(`✓ ${ok} séance${ok > 1 ? 's' : ''} envoyée${ok > 1 ? 's' : ''}. ${appli === 'MyWhoosh' ? 'Elles arrivent dans les entraînements de MyWhoosh (7 jours à l’avance).' : 'Dans Zwift : Workouts → Custom → Intervals.icu.'}`)
     } catch (e) {
       setMessage(`${ok ? `${ok} envoyée${ok > 1 ? 's' : ''}, puis échec` : 'Échec'} : ${(e as Error).message}`)
     } finally {
@@ -51,10 +53,10 @@ export function EnvoiSemaine({ lundi }: { lundi: string }) {
       {n > 0 ? (
         <button type="button" disabled={occupe} onClick={envoyer}
           className="presse w-full rounded-xl border border-bordure bg-surface-2 py-2.5 text-sm font-semibold disabled:opacity-40">
-          {occupe ? 'Envoi…' : `Envoyer la semaine à Zwift (${n} séance${n > 1 ? 's' : ''})`}
+          {occupe ? 'Envoi…' : `Envoyer la semaine à ${appli} (${n} séance${n > 1 ? 's' : ''})`}
         </button>
       ) : (
-        <p className="text-center text-sm text-texte-2">✓ Séances de la semaine envoyées à Zwift</p>
+        <p className="text-center text-sm text-texte-2">✓ Séances de la semaine envoyées à {appli}</p>
       )}
       <p role="status" aria-live="polite" className="mt-1 text-xs text-texte-3">{message}</p>
     </div>

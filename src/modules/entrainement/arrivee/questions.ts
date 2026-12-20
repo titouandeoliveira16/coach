@@ -80,7 +80,7 @@ export const ETAPES: Etape[] = [
     titre: 'Ton matériel',
     questions: [
       { cle: 'capteur', libelle: 'As-tu un capteur de puissance ?', type: 'choix', options: ['Non', 'Sur le home trainer', 'Sur le vélo', 'Les deux'], pastille: (v) => (v === 'Non' ? 'Pas de capteur' : `Capteur ${String(v).toLowerCase()}`) },
-      { cle: 'homeTrainer', libelle: 'Un home trainer connecté ?', type: 'choix', options: ['Non', 'Oui, avec Zwift', 'Oui, avec une autre appli'], pastille: (v) => (v === 'Non' ? 'Pas de home trainer' : `Home trainer${String(v).includes('Zwift') ? ' Zwift' : ''}`) },
+      { cle: 'homeTrainer', libelle: 'Un home trainer connecté ?', type: 'choix', options: ['Non', 'Oui, avec Zwift', 'Oui, avec MyWhoosh', 'Oui, avec une autre appli'], pastille: (v) => (v === 'Non' ? 'Pas de home trainer' : `Home trainer${String(v).includes('Zwift') ? ' Zwift' : String(v).includes('MyWhoosh') ? ' MyWhoosh' : ''}`) },
       { cle: 'ceinture', libelle: 'Une ceinture cardio ?', type: 'choix', options: ['Oui', 'Non'], pastille: (v) => `Ceinture ${String(v).toLowerCase()}` },
       { cle: 'appareils', libelle: 'Ta montre et ton compteur', aide: 'Touche tout ce que tu as.', type: 'multi', options: ['Garmin', 'Wahoo', 'Coros', 'Polar', 'Suunto', 'Apple Watch', 'iGPSPORT', 'Autre', 'Aucun'], pastille: (v) => (v as string[]).join(', ') },
       {

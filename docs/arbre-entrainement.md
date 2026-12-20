@@ -659,6 +659,12 @@ Relecture du 6/12/2026 : une cible par séance, en grammes de glucides, jamais p
 - Mental : motivation, résilience, esprit compétitif ; faire du vélo pour soi ; savoir se transcender en course (certains utilisent 100 % à l'entraînement et 90 % en course) [Methodic]
 - Sur les réseaux, on ne voit que la partie émergée de l'iceberg chez les pros : les heures « pas fun » de charge ne se montrent pas [Methodic]
 
+- Patience sur des années : on surestime ce qu'on peut faire en quelques mois et on sous-estime ce qu'on fait en plusieurs années ; une progression régulière, sans « cap » de 20 W d'un coup [CPA, carnet #21, 19/12/2026]
+- On ne progresse pas d'une séance à l'autre : vouloir plus de watts sur la 2e séance VO2 de la semaine que sur la 1re est une erreur ; certains jours il faut accepter quelques watts de moins [CPA #21]
+- Ce qui empêche de progresser compte plus que ce qu'on pourrait ajouter : blessures, maladies, faible disponibilité énergétique (ne pas manger assez pour son volume), longues coupures ; s'entraîner régulièrement et bien assimiler sa charge vaut mieux qu'un plan optimisé [CPA #21]
+- Ne pas se perdre dans la complexité : ne pas changer de méthode à chaque nouvelle étude, ni ajouter des exercices là où il n'en faut pas ; volume optimal ≠ volume maximal [CPA #21]
+- Dans l'appli : la muscu montre « la dernière fois » comme repère, pas comme défi ; la charge monte d'elle-même sur des semaines (double progression) [Choix, 20/12/2026]
+
 ## 20. Là où les sources divergent
 
 [Choix] ici = ce que faisait l'appli avant les décisions du 1/12/2026 (voir la partie 21).

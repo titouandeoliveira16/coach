@@ -46,6 +46,16 @@ apresPremiereSynchro().then(async () => {
   // Chaque appli ses propres tâches (3/12/2026, audit du 14/12/2026 : Cycle lançait encore celles du Budget)
   for (const [nom, etape] of etapes.filter(([n]) => (n === 'budget') === APPLI_BUDGET)) await etape().catch((e) => signalerErreur(e, `Démarrage (${nom})`))
 })
+// Bouton touché pendant une saisie (20/12/2026, pesée du matin enregistrée avec l'ancien poids) : sur iPhone, toucher un
+// bouton ne fait pas quitter le champ, donc le chiffre tapé n'était pas encore validé quand le bouton agissait. On quitte
+// le champ dès que le doigt se pose sur un bouton : le chiffre est validé avant le « clic ».
+document.addEventListener('pointerdown', (ev) => {
+  const actif = document.activeElement
+  if (!(actif instanceof HTMLInputElement || actif instanceof HTMLTextAreaElement)) return
+  const cible = ev.target instanceof Element ? ev.target.closest('button, [role="button"], a') : null
+  if (cible) actif.blur()
+}, true)
+
 // Au retour dans l'appli
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || APPLI_BUDGET) return

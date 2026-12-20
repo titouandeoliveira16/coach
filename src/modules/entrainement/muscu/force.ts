@@ -383,3 +383,40 @@ export function evolutionExo(f: Fois, avant: Fois | undefined, sansCharge?: bool
   const a = forceEstimee(avant.charge, avant.reps, avant.charges)
   return a ? Math.round(((forceEstimee(f.charge, f.reps, f.charges) - a) / a) * 100) : undefined
 }
+
+/** Une série de la séance en cours : charge tapée (sinon proposée), répétitions, réserve, cochée ou non. */
+export interface SerieEnCours { kg?: number; reps?: number; reserve?: number; faite?: boolean }
+
+/**
+ * Charge proposée pour la série `i`, ajustée sur les séries d'avant (20/12/2026, demande de Titouan ; relu : plausible,
+ * Hickmott 2022, Halperin 2022, seuils = choix d'entraîneur) :
+ *  - répétitions manquées → −5 % arrondi au pas le plus proche, au moins un pas de moins (sauf si ce pas ferait plus de −10 % : haltères légers) ;
+ *  - 0 en réserve, répétitions faites → on baisse seulement à la 1re série, ou si c'est la 2e fois de suite
+ *    (on se trompe d'environ 1 répétition, et la réserve baisse normalement d'une série à l'autre) ;
+ *  - 3+ en réserve à la série 1 ou 2, en lourd → un pas de plus, une fois par exercice, jamais sur la dernière série ;
+ *  - apprentissage / léger : jamais de hausse.
+ * Une charge tapée pour une série passe toujours devant ; elle sert de base aux séries suivantes.
+ */
+export function chargeAjustee(exo: Pick<ExoForce, 'pas' | 'sansCharge'>, base: number | undefined, series: SerieEnCours[], i: number, cible: number, legere?: boolean): { kg?: number; raison?: string } {
+  if (exo.sansCharge) return {}
+  const pas = exo.pas || 1
+  let c = base
+  let raison: string | undefined
+  let monte = false
+  for (let j = 0; j < i; j++) {
+    const s = series[j] ?? {}
+    if (s.kg !== undefined) { c = s.kg; raison = undefined }
+    if (!s.faite || c === undefined) continue
+    const reps = s.reps ?? cible
+    const baisse = () => {
+      const n = Math.max(pas, Math.round((c! * 0.95) / pas) * pas)
+      const m = n < c! ? n : c! - pas
+      if (m > 0 && c! - m <= c! * 0.1) { c = m; return true }
+      return false
+    }
+    if (reps < cible) { if (baisse()) raison = '−5 % : répétitions manquées' }
+    else if (s.reserve === 0 && (j === 0 || series[j - 1]?.reserve === 0)) { if (baisse()) raison = '−5 % : 0 en réserve' }
+    else if (!legere && !monte && (s.reserve ?? 0) >= 3 && j <= 1 && j + 1 < series.length - 1) { c += pas; monte = true; raison = `+${String(pas).replace('.', ',')} kg : 3+ en réserve` }
+  }
+  return { kg: c, raison: i > 0 && series[i]?.kg === undefined ? raison : undefined }
+}

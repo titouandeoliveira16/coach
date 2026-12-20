@@ -4,10 +4,9 @@ import { envoyerSeance, retirerSeance, useEnvoi, type Cible } from '../import/en
 import type { SeancePrevue } from '../types'
 import { useReglage } from '../../../core/reglages'
 import { envoyerSeanceIgpsport, type EnvoiIgpsport } from '../import/igpsport'
-import { avecZwift, libelleEnvoiMontre } from '../appareils'
+import { appliInterieur, libelleEnvoiMontre } from '../appareils'
 import type { ProfilSportif } from '../reglages/ProfilSportif'
 
-const NOMS: Record<Cible, string> = { garmin: 'ta montre / ton compteur', zwift: 'Zwift' }
 
 /** « Envoyer à Garmin » / « Envoyer à Zwift » : la séance part dans ton calendrier Intervals.icu, qui la transmet. */
 export function BoutonsEnvoi({ p, etapes }: { p: SeancePrevue; etapes: Etape[] }) {
@@ -21,7 +20,10 @@ export function BoutonsEnvoi({ p, etapes }: { p: SeancePrevue; etapes: Etape[] }
   const compteurIgp = !!igp.relie && (!appareils.length || appareils.includes('iGPSPORT'))
   const montre = compteurIgp ? undefined : libelleEnvoiMontre(ps.appareils)
   // Pas de Zwift pour une séance dehors, sur le terrain (VTT technique, spéciales)
-  const zwift = avecZwift(ps.appareils) && !['vtt-terrain', 'vtt-speciales'].includes(p.velo?.famille ?? '')
+  // Appli de home trainer (Zwift, MyWhoosh : 20/12/2026), même envoi « intérieur » par Intervals
+  const interieur = appliInterieur(ps.appareils)
+  const zwift = !!interieur && !['vtt-terrain', 'vtt-speciales'].includes(p.velo?.famille ?? '')
+  const NOMS: Record<Cible, string> = { garmin: 'ta montre / ton compteur', zwift: interieur ?? 'Zwift' }
   const envoyeCompteur = igp.envois?.[p.id]
   const [occupe, setOccupe] = useState(false)
   const [message, setMessage] = useState<string>()
@@ -62,7 +64,7 @@ export function BoutonsEnvoi({ p, etapes }: { p: SeancePrevue; etapes: Etape[] }
       ) : (
         <div className="flex gap-2">
           {montre && <button type="button" disabled={occupe} className={bouton} onClick={() => agir(() => envoyerSeance(p, etapes, 'garmin'), 'Envoyée ✓ Intervals.icu la transmet à ta montre ou ton compteur (« Upload planned workouts » coché) : elle arrive à la prochaine synchro.')}>{montre}</button>}
-          {zwift && <button type="button" disabled={occupe} className={bouton} onClick={() => agir(() => envoyerSeance(p, etapes, 'zwift'), 'Envoyée ✓ Zwift → Workouts → Custom → Intervals.icu.')}>Envoyer à Zwift</button>}
+          {zwift && <button type="button" disabled={occupe} className={bouton} onClick={() => agir(() => envoyerSeance(p, etapes, 'zwift'), `Envoyée ✓ ${interieur === 'MyWhoosh' ? 'Elle arrive dans les entraînements de MyWhoosh.' : 'Zwift → Workouts → Custom → Intervals.icu.'}`)}>Envoyer à {interieur}</button>}
         </div>
       )}
       {/* Compteur iGPSPORT (16/11/2026) : seulement quand tu le demandes */}

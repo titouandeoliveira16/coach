@@ -29,6 +29,9 @@ moteur de saisons sur la branche `archive-moteur-2026-12-07`.
 - Versions des actions GitHub à épingler ; avertissements « Fast refresh » / « purity » du lint (sans effet pour toi).
 - Charge (TSS, fond / fatigue / fraîcheur) : pas dans l'appli (essai retiré en 16.20.1, seul le TSS reste sur la séance faite). À utiliser comme indicateur lors de l'audit d'entraîneur, pour ajuster la saison et les mésocycles.
 
+- RYDR (home trainer, cyclocross en salle) : savoir s'il lit un fichier de séance (.zwo, .erg) ou se relie à Intervals.icu ;
+  Titouan se renseigne (20/12/2026). Si oui : bouton « Télécharger la séance » ou envoi comme Zwift / MyWhoosh.
+
 ## Idées refusées par Titouan (ne pas reproposer)
 - Budget : « ≈ X € par jour jusqu'à la fin du mois » sous le reste à vivre (retiré le 15/12/2026, refusé deux fois).
 - Budget : rappel « mouvements à classer » dans la carte « À faire » (retiré le 15/12/2026 : une catégorie n'est pas obligatoire, seul le solde compte).
