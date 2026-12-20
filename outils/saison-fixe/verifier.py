@@ -120,10 +120,10 @@ for i, s in enumerate(S):
             for c in COURSES:
                 e = (dt.date.fromisoformat(c) - dt.date.fromisoformat(d)).days
                 if 0 <= e < (3 if DUREES_COURSES[c] <= 150 else 5): p(i, f"muscu {e} jours avant {COURSES[c]}")
-    # 15. Jours : jeudi repos, samedi muscu ou repos (sauf veille de course, ou test CP en semaine allégée : 20/12/2026)
+    # 15. Jours : jeudi repos, samedi muscu ou repos (sauf veille de course, ou, exceptionnellement, test CP pendant des vacances, écrit dans la note de la semaine : 20/12/2026)
     JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
     if s['jours'][REPOS]['t'] not in ('repos',) and i > 0: p(i, f"{JOURS[REPOS]} n'est pas un repos")  # la 1re semaine du fichier peut être déjà commencée
-    if MUSCU_OU_REPOS is not None and s['jours'][MUSCU_OU_REPOS]['t'] not in ('muscu', 'repos') and 'Ouverture' not in s['jours'][MUSCU_OU_REPOS]['titre'] and s['jours'][MUSCU_OU_REPOS]['t'] not in ('course', 'test'): p(i, f"{JOURS[MUSCU_OU_REPOS]} : ni muscu ni repos")
+    if MUSCU_OU_REPOS is not None and s['jours'][MUSCU_OU_REPOS]['t'] not in ('muscu', 'repos') and 'Ouverture' not in s['jours'][MUSCU_OU_REPOS]['titre'] and s['jours'][MUSCU_OU_REPOS]['t'] != 'course' and not (s['jours'][MUSCU_OU_REPOS]['t'] == 'test' and 'vacances' in (s.get('note') or '').lower()): p(i, f"{JOURS[MUSCU_OU_REPOS]} : ni muscu ni repos")
 # 16. Tests : 2 à 3 par an (CPA), en semaine allégée, en fin de bloc ; les courses servent aussi de test
 tests = [(i, jour(s, k)) for i, s in enumerate(S) for k, j in enumerate(s['jours']) if j['t'] == 'test']
 if not 1 <= len(tests) + R.get('testsDejaFaits', 0) <= 3: pb.append(f"{len(tests)} test(s) prévus (CPA : 2 à 3 par an, courses en plus)")
