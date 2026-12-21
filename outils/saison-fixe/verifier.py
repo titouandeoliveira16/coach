@@ -31,6 +31,7 @@ prev_charge = None; prev_long = []
 # Semaines chargées d'affilée juste avant la 1re semaine du fichier (pour la règle 3 + 1)
 serie = R.get('chargeesAvant', 0)
 serie_avant_aff = 0
+deja_charge = R.get('chargeesAvant', 0) > 0  # 3 + 1 : compté à partir de la 1re semaine chargée (début de saison)
 for i, s in enumerate(S):
     t = s['type']; m = s['min']
     # 1. Séances de semaine : 1 h 15 au plus
@@ -83,8 +84,8 @@ for i, s in enumerate(S):
     # 9. Semaines chargées d'affilée : 3 au plus (5 en spécifique), jamais 5 avant l'affûtage
     if t == 'affutage' and serie > 4: p(i, f"{serie} semaines chargées juste avant l'affûtage (4 au plus)")
     # 9 bis. 3 chargées + 1 allégée autant que possible (20/12/2026, Titouan) : jamais une allégée après moins de 2 chargées
-    if t == 'allegee' and i > 0 and serie < 2: p(i, f"allégée après {serie} semaine(s) chargée(s) seulement (3 + 1 : 2 au moins, 3 de préférence)")
-    if t == 'chargee': serie += 1
+    if t == 'allegee' and i > 0 and serie < 2 and deja_charge: p(i, f"allégée après {serie} semaine(s) chargée(s) seulement (3 + 1 : 2 au moins, 3 de préférence)")
+    if t == 'chargee': serie += 1; deja_charge = True
     else: serie = 0
     if t == 'chargee' and serie > (5 if s['bloc'] in ('spe', 'spe2') else 3): p(i, f"{serie} semaines chargées d'affilée")
     # 10. Allégée : −25 à −40 % de la dernière chargée
@@ -147,6 +148,13 @@ for i, s in enumerate(S):
             durees = Counter(round(x[0], 2) for x in efforts)
             if len(durees) > 1 and not any(w in j['titre'] for w in ('30/15', '40/20', 'Test', 'shuttling', 'relances', 'départ')): pb.append(f"S{i+1} {j['titre']} : blocs de longueurs différentes {dict(durees)}")
             if not 40 <= j['min'] <= 75: pb.append(f"S{i+1} {j['titre']} : {j['min']} min")
+        # Retour au calme : 10 min au plus après le dernier effort d'une séance dure (21/12/2026, Titouan : le temps en plus va en Z2)
+        if j['t'] in ('dur', 'sv1', 'test'):
+            calme = 0
+            for x in reversed(seg):
+                if x[1] > 0.56 * CP: break
+                calme += x[0]
+            if calme > 10.01: pb.append(f"S{i+1} {j['titre']} : {calme:.0f} min de retour au calme (10 au plus)")
         if j['t'] == 'z2' and j['min'] < 30: pb.append(f"S{i+1} Z2 de {j['min']} min")
         if j['t'] == 'z2' and ('sprints' in j['titre'] or 'repères' in j['titre']) and k != SPRINTS and i > 0: pb.append(f"S{i+1} sprints hors du jour prévu")
         if j['t'] == 'long':
