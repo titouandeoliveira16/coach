@@ -212,6 +212,7 @@ export function fusionner(gardee: Seance, autre: Seance): Seance {
     terrainVtt: gardee.terrainVtt ?? autre.terrainVtt,
     parties: gardee.parties ?? autre.parties,
     controle: gardee.controle ?? autre.controle,
+    toursRecus: gardee.toursRecus || autre.toursRecus ? { ...autre.toursRecus, ...gardee.toursRecus } : undefined,
     blocs: gardee.blocs ?? autre.blocs,
     tempsFc90: gardee.tempsFc90 ?? autre.tempsFc90,
     // Ce qui manque à la plus riche est pris dans l'autre (16/11/2026) : ex. watts du compteur + cœur de la montre

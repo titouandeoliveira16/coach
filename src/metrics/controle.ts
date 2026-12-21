@@ -322,7 +322,7 @@ export function controlerSeance(o: {
     // Tours de même durée (le tour de 10″ de ton compteur, 21/12/2026) : leur moyenne si elle est plus haute que le
     // fichier (fichier de Zwift enregistré moins finement, tour un peu plus court que prévu)
     if (court) {
-      const tours = (o.tours ?? []).filter((t) => t.w >= cpW && Math.abs(t.dureeSec - d) <= Math.max(2, d * 0.25)).map((t) => t.w).sort((x, y) => y - x).slice(0, pics.length)
+      const tours = (o.tours ?? []).filter((t) => t.w >= cpW && Math.abs(t.dureeSec - d) <= Math.max(5, d * 0.5)).map((t) => t.w).sort((x, y) => y - x).slice(0, pics.length)
       const ordre = pics.map((_, i) => i).sort((x, y) => pics[y].w - pics[x].w)
       tours.forEach((w, r) => { const p = pics[ordre[r]]; if (w > p.w) p.w = w })
     }

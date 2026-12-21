@@ -212,7 +212,7 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
         // Même séance déjà reçue d'un autre appareil : chaque effort à fond garde le plus haut des deux (21/12/2026)
         const controle = brut && doublon ? fusionnerControles(enregistree.controle, brut) : brut
         if (prevue && (blocs || t90 !== undefined || controle)) {
-          await enregistrer(db.seances, { ...enregistree, ...(blocs ? { blocs } : {}), ...(t90 !== undefined ? { tempsFc90: t90 } : {}), ...(controle ? { controle } : {}) })
+          await enregistrer(db.seances, { ...enregistree, ...(blocs ? { blocs } : {}), ...(t90 !== undefined ? { tempsFc90: t90 } : {}), ...(controle ? { controle } : {}), ...(f.tours?.length ? { toursRecus: { ...enregistree.toursRecus, [a.id]: f.tours.map((t) => [t.dureeSec, Math.round(t.w)] as [number, number]) } } : {}) })
           const intensite = !['z2', 'z2-long', 'test'].includes(prevue.velo?.famille ?? 'z2')
           const tenue = controle ? controleTenu(controle) : blocs ? tousTenus(blocs) : false
           if (intensite && !prevue.resultat && tenue) await enregistrer(db.prevues, { ...(await db.prevues.get(prevue.id))!, resultat: 'reussie', resultatAuto: true })
@@ -240,7 +240,8 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
 // 12 (15/12/2026) : recalage sans décalage au hasard (Z2 en libre, séances répétitives) ; sprints oubliés comptés non faits
 // 13 (21/12/2026) : efforts à fond de 1′ au plus cherchés dans toute la séance, tours de même durée, et le plus haut des
 //     enregistrements de la même séance (Zwift et compteur) ; meilleurs efforts recalculés de même
-const VERSION_CONTROLE = 13
+// 14 (21/12/2026) : tour de même durée accepté à ±50 % (5 s au moins) ; tours reçus gardés sur la séance
+const VERSION_CONTROLE = 14
 /**
  * Séances prévues faites sans contrôle bloc par bloc (23/11/2026 : fichier de watts pas encore prêt sur Intervals à
  * l'import, la séance restait sans watts ni pouls par bloc) : fichier redemandé sur 14 jours, au plus une fois par heure, à
@@ -344,7 +345,8 @@ export async function recontrolerRecentes() {
       if (!controle) continue
       // Ressenti déjà noté sur un bloc : on le garde
       controle.lignes.forEach((l, i) => { const avant = s.controle!.lignes[i]; if (avant?.rpe !== undefined && avant.libelle === l.libelle) l.rpe = avant.rpe })
-      await enregistrer(db.seances, { ...(await db.seances.get(s.id))!, controle, ...(meilleurs ? { meilleurs } : {}) })
+      const toursRecus = Object.fromEntries([s.idExterne!, ...(s.autresIds ?? [])].filter((id) => flux[id]?.tours?.length).map((id) => [id, flux[id].tours!.map((t) => [t.dureeSec, Math.round(t.w)] as [number, number])]))
+      await enregistrer(db.seances, { ...(await db.seances.get(s.id))!, controle, ...(meilleurs ? { meilleurs } : {}), ...(Object.keys(toursRecus).length ? { toursRecus } : {}) })
       await noterReussite(prevue, controle)
     }
   }

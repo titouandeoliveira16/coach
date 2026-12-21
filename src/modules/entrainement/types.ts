@@ -217,6 +217,8 @@ export interface Seance {
   decouplage?: number
   /** Meilleures puissances moyennes (W) sur 3, 7 et 12 min (clé : durée en s) */
   meilleurs?: Record<string, number>
+  /** Tours reçus d'Intervals pour chaque enregistrement (id → [durée s, watts]) : pour vérifier la lecture des efforts (21/12/2026) */
+  toursRecus?: Record<string, [number, number][]>
   source: 'manuel' | 'fit' | 'intervals'
   /** Identifiant de l'activité chez Intervals.icu */
   idExterne?: string
