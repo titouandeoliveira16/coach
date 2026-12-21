@@ -93,7 +93,7 @@ export function Deroule({ etapes, sansProfil = false }: { etapes: Etape[]; sansP
                 {ligne?.sous && <span className="block text-xs text-texte-3">{ligne.sous}</span>}
                 {e.libelle.startsWith('Souffle') && <Aide titre="Échauffement" texte={AIDES.echauffement} />}
                 {cible.cadence && <span className="block text-xs text-texte-3">↻ repère {cible.cadence} tr/min</span>}
-                {tte !== undefined && tte > (cible.dureeSec ?? 0) && (
+                {tte !== undefined && tte > (cible.dureeSec ?? 0) && tte <= 1200 && (
                   <span className="block text-xs text-texte-3">
                     ⏱ à ces watts, tu tiendrais environ {tte >= 90 ? `${Math.round(tte / 60)} min` : `${Math.round(tte)} s`} à fond
                     {i === etapes.findIndex((x) => (x.repetition?.etapes[0] ?? x).w === cible.w) && <Aide titre="Temps limite" texte={AIDES.tte} />}
