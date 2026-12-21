@@ -244,7 +244,8 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
 // 14 (21/12/2026) : efforts à fond pris sur les tours de l'enregistrement gardé (Zwift, sinon le compteur), sinon
 //     meilleur effort du fichier ; plus de mélange entre appareils ; tours reçus gardés sur la séance
 // 15 (21/12/2026) : idem, appliqué
-const VERSION_CONTROLE = 15
+// 16 (21/12/2026) : tours lus dans le fichier d'origine (laps de Zwift ou du compteur), plus les intervalles détectés par Intervals
+const VERSION_CONTROLE = 16
 /**
  * Séances prévues faites sans contrôle bloc par bloc (23/11/2026 : fichier de watts pas encore prêt sur Intervals à
  * l'import, la séance restait sans watts ni pouls par bloc) : fichier redemandé sur 14 jours, au plus une fois par heure, à

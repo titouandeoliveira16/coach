@@ -15,6 +15,7 @@
 // Secret CLE_CHIFFREMENT (clé de chiffrement dédiée, 18/11/2026) ; sans lui, repli sur l'ancienne clé.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { Decoder, Stream } from 'npm:@garmin/fitsdk@21.218.0'
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 const API = 'https://intervals.icu/api/v1'
@@ -96,6 +97,20 @@ async function compte(userId: string) {
   return { athlete: data.athlete_id as string, cle }
 }
 
+/** Tours (laps) du fichier d'origine de l'activité (.FIT, parfois compressé) : durée, watts et FC moyens. */
+async function toursDuFichier(id: string, cleApi: string) {
+  const r = await fetch(`${API}/activity/${id}/file`, { headers: entete(cleApi), signal: AbortSignal.timeout(15_000) })
+  if (!r.ok) return []
+  let octets = new Uint8Array(await r.arrayBuffer())
+  if (octets[0] === 0x1f && octets[1] === 0x8b) octets = new Uint8Array(await new Response(new Blob([octets]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+  const stream = Stream.fromByteArray(Array.from(octets))
+  if (!Decoder.isFIT(stream)) return []
+  const { messages } = new Decoder(stream).read()
+  return ((messages.lapMesgs ?? []) as { totalElapsedTime?: number; totalTimerTime?: number; avgPower?: number; avgHeartRate?: number }[])
+    .map((l) => ({ dureeSec: Math.round(Number(l.totalElapsedTime ?? l.totalTimerTime ?? 0)), w: Number(l.avgPower ?? 0), ...(l.avgHeartRate ? { fc: Math.round(Number(l.avgHeartRate)) } : {}) }))
+    .filter((l) => l.dureeSec > 0)
+}
+
 const SPORTS = new Set(['Ride', 'VirtualRide', 'GravelRide', 'MountainBikeRide', 'Run', 'TrailRun', 'VirtualRun',
   // Renfo : remonte pour cocher la séance prévue et compter dans les calories (pas dans la charge)
   'WeightTraining', 'Workout', 'Crossfit', 'Pilates', 'Yoga'])
@@ -168,12 +183,18 @@ Deno.serve(async (req) => {
         const series = (await intervals(`/activity/${id}/streams.json?types=time,heartrate,watts,velocity_smooth`, c.cle).catch(() => { echec = true; return [] })) as { type: string; data: unknown[] }[]
         flux[id] = Object.fromEntries(series.map((s) => [s.type, s.data]))
         if (echec) flux[id].echec = [1]
-        // Tours (laps) de l'activité : Zwift en crée un par étape de la séance ; durée, watts et FC moyens de chacun
-        const tours = (await intervals(`/activity/${id}/intervals`, c.cle).catch(() => ({}))) as { icu_intervals?: Record<string, unknown>[] }
-        flux[id].tours = (tours.icu_intervals ?? []).map((t) => ({
-          dureeSec: Number(t.elapsed_time ?? t.moving_time ?? 0), w: Number(t.average_watts ?? 0),
-          ...(t.average_heartrate ? { fc: Math.round(Number(t.average_heartrate)) } : {}),
-        }))
+        // Tours (laps) de l'activité, lus dans son fichier d'origine (21/12/2026) : Zwift en crée un par étape de la séance
+        // (10″, 30″, 1′…), le compteur un par circuit ; durée, watts et FC moyens de chacun, comme sur Zwift ou le compteur.
+        // Les « intervalles » d'Intervals sont détectés par lui (un 10″ y devenait 17″ à 751 W) : seulement sans fichier.
+        const laps = await toursDuFichier(id, c.cle).catch(() => [])
+        if (laps.length >= 2) flux[id].tours = laps
+        else {
+          const tours = (await intervals(`/activity/${id}/intervals`, c.cle).catch(() => ({}))) as { icu_intervals?: Record<string, unknown>[] }
+          flux[id].tours = (tours.icu_intervals ?? []).map((t) => ({
+            dureeSec: Number(t.elapsed_time ?? t.moving_time ?? 0), w: Number(t.average_watts ?? 0),
+            ...(t.average_heartrate ? { fc: Math.round(Number(t.average_heartrate)) } : {}),
+          }))
+        }
       }
       for (let i = 0; i < ids.length; i += 3) await Promise.all(ids.slice(i, i + 3).map(unFlux))
       return json({ flux })
