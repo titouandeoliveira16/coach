@@ -288,30 +288,45 @@ export function controlerSeance(o: {
    * Efforts longs à fond aussi (20/12/2026, blocs du test CP) : le bloc lui-même, retrouvé s'il est parti un peu avant ou
    * après l'heure prévue (3 min au plus), jamais un autre effort de la sortie.
    */
+  /** Fenêtres du fichier déjà prises par un effort à fond : un autre effort ne peut pas les reprendre */
+  const prisAFond: [number, number][] = []
   const meilleursPics = (idx: number[]) => {
     const d = Math.max(...idx.map((i) => plat[i].dureeSec))
     if (!W.length || !idx.length || d <= 0) return undefined
+    // Efforts courts (1′ au plus, 21/12/2026 : 10″ fait à 979 W lu à 590 W, l'effort était parti plus loin que les
+    // 3 min tolérées) : cherchés dans toute la séance. Efforts longs (test CP) : autour de l'heure prévue.
+    const court = d <= 60
     const marge = 180
     const pos = (i: number) => (k !== undefined ? debutsTours[k + i] : plat[i].debutSec + off)
-    const a = Math.max(0, Math.min(...idx.map(pos)) - marge)
-    const b = Math.min(W.length, Math.max(...idx.map((i) => pos(i) + plat[i].dureeSec)) + marge)
+    const a = court ? 0 : Math.max(0, Math.min(...idx.map(pos)) - marge)
+    const b = court ? W.length : Math.min(W.length, Math.max(...idx.map((i) => pos(i) + plat[i].dureeSec)) + marge)
     if (b - a < d) return undefined
     const cumul = [0]
     for (let x = a; x < b; x++) cumul.push(cumul[cumul.length - 1] + (W[x] || 0))
     const moy: number[] = []
     for (let x = 0; x + d <= b - a; x++) moy.push((cumul[x + d] - cumul[x]) / d)
+    const libre = (j: number) => prisAFond.every(([s, e]) => a + j + d <= s || a + j >= e)
     const pris: number[] = []
     for (let n = 0; n < idx.length; n++) {
       let best = -1
-      for (let j = 0; j < moy.length; j++) if ((best < 0 || moy[j] > moy[best]) && pris.every((p) => Math.abs(p - j) >= d + 20)) best = j
+      for (let j = 0; j < moy.length; j++) if ((best < 0 || moy[j] > moy[best]) && libre(j) && pris.every((p) => Math.abs(p - j) >= d + 20)) best = j
       if (best < 0) break
       pris.push(best)
     }
     if (!pris.length) return undefined
-    return pris.sort((x, y) => x - y).map((j) => {
+    for (const j of pris) prisAFond.push([a + j, a + j + d])
+    const pics = pris.sort((x, y) => x - y).map((j) => {
       const f = FC?.length ? FC.slice(a + j, a + j + d).filter((x) => x > 0) : []
       return { w: moy[j], fc: f.length ? moyenne(f) : undefined }
     })
+    // Tours de même durée (le tour de 10″ de ton compteur, 21/12/2026) : leur moyenne si elle est plus haute que le
+    // fichier (fichier de Zwift enregistré moins finement, tour un peu plus court que prévu)
+    if (court) {
+      const tours = (o.tours ?? []).filter((t) => t.w >= cpW && Math.abs(t.dureeSec - d) <= Math.max(2, d * 0.25)).map((t) => t.w).sort((x, y) => y - x).slice(0, pics.length)
+      const ordre = pics.map((_, i) => i).sort((x, y) => pics[y].w - pics[x].w)
+      tours.forEach((w, r) => { const p = pics[ordre[r]]; if (w > p.w) p.w = w })
+    }
+    return pics
   }
   /** Blocs prévus sans aucune mesure (séance arrêtée avant) : comptent à 0 dans le pourcentage de réussite */
   let nonFaitSec = 0
@@ -491,6 +506,21 @@ export const TOLERANCE_BAS_W = 3
 export const controleTenu = (c: Controle) => c.lignes.every((l) => l.tenu) && (c.auDessusSeuil1 ?? 0) < MAX_AU_DESSUS_SEUIL1
 
 /** Bilan en une phrase, avec le ressenti des blocs s'il est saisi. */
+/**
+ * Même séance enregistrée deux fois (Zwift et compteur, 21/12/2026) : chaque effort à fond garde les watts les plus
+ * hauts des deux enregistrements (un fichier moins fin rate le haut d'un sprint) ; le reste vient du nouveau contrôle.
+ */
+export function fusionnerControles(ancien: Controle | undefined, nouveau: Controle): Controle {
+  if (!ancien) return nouveau
+  return {
+    ...nouveau,
+    lignes: nouveau.lignes.map((l) => {
+      const a = ancien.lignes.find((x) => x.aFond && x.libelle === l.libelle)
+      return l.aFond && a && a.w > l.w ? { ...a, ...(l.rpe !== undefined ? { rpe: l.rpe } : {}) } : l
+    }),
+  }
+}
+
 export function bilanControle(c: Controle, famille: string) {
   const avecPlage = c.lignes.filter((l) => !l.aFond)
   const n = avecPlage.length

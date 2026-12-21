@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bilanControle, controlerSeance, controleTenu, reussite } from './controle'
+import { bilanControle, controlerSeance, controleTenu, fusionnerControles, reussite } from './controle'
 import { construireIntervalles, deplier, formatDe, type Etape } from './programme'
 
 /** Fichier simulé : la séance prévue jouée telle quelle, avec un départ décalé et un facteur sur les efforts. */
@@ -293,5 +293,55 @@ describe('test CP : meilleur effort de la durée du bloc (20/12/2026)', () => {
     const w = Array.from({ length: 2700 }, (_, t) => (t >= 600 && t < 780 ? 340 : t >= 1380 && t < 2100 ? 288 : t >= 2400 && t < 2580 ? 420 : 130))
     const c = controlerSeance({ etapes, famille: 'test', w1Hz: w, cpW: 260, titre: 'Test CP · 3′ + 12′' })!
     expect(c.lignes.find((l) => l.libelle === '3′ à fond')!.w).toBe(340)
+  })
+})
+
+describe('repères à fond (21/12/2026 : 10″ fait à 979 W lu à 590 W)', () => {
+  const z2 = { w: 155, wMin: 145, wMax: 165, libelle: 'Z2', controle: 'Z2' }
+  const etapes: Etape[] = [
+    { w: 140, libelle: 'Mise en route', debutSec: 0, dureeSec: 300 },
+    { ...z2, debutSec: 300, dureeSec: 840 },
+    { libelle: 'Sprint à fond', controle: '10″ à fond', debutSec: 1140, dureeSec: 10 },
+    { ...z2, debutSec: 1150, dureeSec: 290 },
+    { libelle: 'Sprint à fond', controle: '30″ à fond', debutSec: 1440, dureeSec: 30 },
+    { ...z2, debutSec: 1470, dureeSec: 270 },
+    { libelle: 'Sprint à fond', controle: '1′ à fond', debutSec: 1740, dureeSec: 60 },
+    { ...z2, debutSec: 1800, dureeSec: 420 },
+    { w: 140, libelle: 'Retour au calme', debutSec: 2220, dureeSec: 180 },
+  ]
+  // Efforts faits 6 min plus tard que prévu, avec une relance à 590 W près de l'heure prévue du 10″
+  const fichier = () => {
+    const w = Array.from({ length: 2600 }, () => 155)
+    for (let t = 1135; t < 1145; t++) w[t] = 590
+    for (let t = 1500; t < 1510; t++) w[t] = 979
+    for (let t = 1810; t < 1840; t++) w[t] = 576
+    for (let t = 2110; t < 2170; t++) w[t] = 460
+    return w
+  }
+  const watts = (c: ReturnType<typeof controlerSeance>, nom: string) => c!.lignes.find((l) => l.libelle === nom)!.w
+
+  it('chaque effort est retrouvé dans toute la séance, sans reprendre celui d’un autre', () => {
+    const c = controlerSeance({ etapes, famille: 'z2', w1Hz: fichier(), cpW: 235 })
+    expect(watts(c, '10″ à fond')).toBe(979)
+    expect(watts(c, '30″ à fond')).toBe(576)
+    expect(watts(c, '1′ à fond')).toBe(460)
+  })
+
+  it('un tour de même durée plus haut que le fichier (compteur plus fin que Zwift) l’emporte', () => {
+    const w = fichier()
+    for (let t = 1500; t < 1510; t++) w[t] = 771
+    const tours = [{ dureeSec: 1500, w: 155 }, { dureeSec: 9, w: 979 }, { dureeSec: 300, w: 155 }]
+    const c = controlerSeance({ etapes, famille: 'z2', w1Hz: w, cpW: 235, tours })
+    expect(watts(c, '10″ à fond')).toBe(979)
+  })
+
+  it('deux enregistrements de la même séance : le plus haut de chaque effort', () => {
+    const zwift = fichier()
+    for (let t = 1500; t < 1510; t++) zwift[t] = 771
+    const a = controlerSeance({ etapes, famille: 'z2', w1Hz: zwift, cpW: 235 })!
+    const b = controlerSeance({ etapes, famille: 'z2', w1Hz: fichier().map((x) => (x === 576 ? 560 : x)), cpW: 235 })!
+    const c = fusionnerControles(b, a)
+    expect(watts(c, '10″ à fond')).toBe(979)
+    expect(watts(c, '30″ à fond')).toBe(576)
   })
 })

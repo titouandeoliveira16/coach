@@ -15,7 +15,7 @@ export const AIDES = {
   vttTerrain:
     "Sur le terrain, les watts oublient tes bras et la FC s'emballe avec le stress (Stapelfeldt 2004, Burr 2012). On ne juge donc ni la FC ni les watts bloc par bloc : la charge est ton effort perçu × la durée (méthode de Foster), le repère le plus simple, validé dans beaucoup de sports mais pas encore en VTT. Les kJ prévus sont une estimation.",
   aFond:
-    "À fond, il n'y a pas de watts à viser : tu donnes tout (allure libre sur Zwift, sans ERG), et la progression vient du nombre de sprints, pas d'un bonus de watts.",
+    "À fond, il n'y a pas de watts à viser : tu donnes tout (allure libre sur Zwift, sans ERG), et la progression vient du nombre de sprints, pas d'un bonus de watts. Pour lire tes efforts d'une minute ou moins, l'appli prend ton meilleur effort de cette durée dans toute la séance (même si tu l'as fait plus tôt ou plus tard que prévu), ou le tour de même durée s'il est plus haut. Si la séance arrive de deux appareils (Zwift et ton compteur), elle garde le plus haut des deux.",
   srpe: 'sRPE (Foster) = ton RPE (0 à 10) × la durée en minutes. Marche pour tous les sports, même sans capteur.',
   trimp:
     'TRIMP (Banister) = pour chaque minute, part de ta réserve de FC utilisée × 0,64 × e^(1,92 × cette part). Calculé seconde par seconde avec un fichier, sinon depuis ta FC moyenne (ou estimé depuis le RPE si pas de FC).',

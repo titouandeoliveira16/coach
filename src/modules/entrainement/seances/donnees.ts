@@ -182,6 +182,13 @@ export function aGarder(a: Seance, b: Seance): [Seance, Seance] {
   return richesse(b) > richesse(a) ? [b, a] : [a, b]
 }
 
+/** Meilleurs efforts de deux enregistrements : le plus haut pour chaque durée. */
+export function maxMeilleurs(a: Record<string, number>, b: Record<string, number>) {
+  const r = { ...a }
+  for (const [d, w] of Object.entries(b)) r[d] = Math.max(r[d] ?? 0, w)
+  return r
+}
+
 /** Fusionne deux versions d'une même séance : données de la plus riche, ressenti saisi conservé. */
 export function fusionner(gardee: Seance, autre: Seance): Seance {
   // Cœur et distance de l'autre version seulement si elle couvre presque toute la séance (9/12/2026) : le cœur d'une
@@ -195,7 +202,9 @@ export function fusionner(gardee: Seance, autre: Seance): Seance {
     notes: gardee.notes ?? autre.notes,
     type: gardee.type ?? autre.type,
     prevueId: gardee.prevueId ?? autre.prevueId,
-    meilleurs: gardee.meilleurs ?? autre.meilleurs,
+    // Meilleurs efforts : le plus haut des deux enregistrements pour chaque durée (21/12/2026 : sprint de 979 W
+    // enregistré à 771 W par Zwift)
+    meilleurs: gardee.meilleurs && autre.meilleurs ? maxMeilleurs(gardee.meilleurs, autre.meilleurs) : gardee.meilleurs ?? autre.meilleurs,
     // Ce que tu as saisi sur l'autre version (audit du 16/12/2026 : perdu quand Zwift arrivait après la montre)
     glucidesEffort: gardee.glucidesEffort ?? autre.glucidesEffort,
     reserve: gardee.reserve ?? autre.reserve,
