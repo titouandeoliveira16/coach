@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bilanControle, controlerSeance, controleTenu, fusionnerControles, reussite } from './controle'
+import { bilanControle, controlerSeance, controleTenu, reussite } from './controle'
 import { construireIntervalles, deplier, formatDe, type Etape } from './programme'
 
 /** Fichier simulé : la séance prévue jouée telle quelle, avec un départ décalé et un facteur sur les efforts. */
@@ -327,21 +327,15 @@ describe('repères à fond (21/12/2026 : 10″ fait à 979 W lu à 590 W)', () =
     expect(watts(c, '1′ à fond')).toBe(460)
   })
 
-  it('un tour de même durée plus haut que le fichier (compteur plus fin que Zwift) l’emporte', () => {
+  it('les tours (Zwift, ou les circuits du compteur) font foi, même plus bas que le fichier', () => {
     const w = fichier()
     for (let t = 1500; t < 1510; t++) w[t] = 771
-    const tours = [{ dureeSec: 1500, w: 155 }, { dureeSec: 9, w: 979 }, { dureeSec: 300, w: 155 }]
+    for (let t = 1810; t < 1840; t++) w[t] = 600
+    const tours = [{ dureeSec: 1500, w: 155 }, { dureeSec: 10, w: 979 }, { dureeSec: 300, w: 155 }, { dureeSec: 30, w: 576 }, { dureeSec: 270, w: 150 }, { dureeSec: 60, w: 460 }, { dureeSec: 400, w: 150 }]
     const c = controlerSeance({ etapes, famille: 'z2', w1Hz: w, cpW: 235, tours })
     expect(watts(c, '10″ à fond')).toBe(979)
+    expect(watts(c, '30″ à fond')).toBe(576)
+    expect(watts(c, '1′ à fond')).toBe(460)
   })
 
-  it('deux enregistrements de la même séance : le plus haut de chaque effort', () => {
-    const zwift = fichier()
-    for (let t = 1500; t < 1510; t++) zwift[t] = 771
-    const a = controlerSeance({ etapes, famille: 'z2', w1Hz: zwift, cpW: 235 })!
-    const b = controlerSeance({ etapes, famille: 'z2', w1Hz: fichier().map((x) => (x === 576 ? 560 : x)), cpW: 235 })!
-    const c = fusionnerControles(b, a)
-    expect(watts(c, '10″ à fond')).toBe(979)
-    expect(watts(c, '30″ à fond')).toBe(576)
-  })
 })

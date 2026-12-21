@@ -5,12 +5,12 @@ import { aujourdhui, decalerJour, versJour } from '../../../core/dates'
 import type { Profil } from '../../../core/profil'
 import { enregistrer } from '../../../core/stockage'
 import { CLE_PUBLIQUE, URL_SUPABASE, supabase } from '../../../core/supabase'
-import { chargerContexte, completerMetriques, aGarder, enregistrerSeance, fusionner, maxMeilleurs, nettoyerDoublons, trouverDoublon } from '../seances/donnees'
+import { chargerContexte, completerMetriques, aGarder, enregistrerSeance, fusionner, nettoyerDoublons, trouverDoublon } from '../seances/donnees'
 import { sportDepuisType } from '../sports'
 import type { MesureMatin, Seance, SeancePrevue } from '../types'
 import { meilleursEfforts, reechantillonner1Hz } from '../../../metrics/puissance'
 import { blocsDeLaSeance, tempsFc90, tousTenus } from '../plan/blocs'
-import { controlerSeance, controleTenu, fusionnerControles, type Controle, type Tour } from '../../../metrics/controle'
+import { controlerSeance, controleTenu, type Controle, type Tour } from '../../../metrics/controle'
 import { analyserFlux } from './flux'
 import { CLE_PESEES_EFFACEES, nettoyerPeseesEffacees } from '../forme/pesees'
 import { kjEstime, sansDoublons } from '../../../metrics/saison'
@@ -198,7 +198,10 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
       const enregistree = await enregistrerSeance(s)
       // Watts de chaque bloc comparés à la séance prévue ; tous tenus → progression validée toute seule
       // et contrôle FC (montée de FC dans chaque bloc, temps à 90 % de la FC max en VO2)
-      if (enregistree.prevueId && f.time?.length && f.watts?.length) {
+      // Seul l'enregistrement gardé est contrôlé (Zwift à l'intérieur, le compteur dehors, 21/12/2026) : l'autre
+      // appareil arrivé après ne remplace plus son contrôle
+      const autreAppareil = !!doublon && enregistree.idExterne !== a.id && !!enregistree.controle
+      if (enregistree.prevueId && f.time?.length && f.watts?.length && !autreAppareil) {
         const prevue = await db.prevues.get(enregistree.prevueId)
         const fc1Hz = f.heartrate?.length ? reechantillonner1Hz(f.time, f.heartrate) : undefined
         const w1Hz = reechantillonner1Hz(f.time, f.watts)
@@ -208,9 +211,7 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
         // Sans test de CP (nouvel élève, 15/12/2026) : la CP estimée de sa saison, sinon pas de contrôle ni de score
         const cpW = c.cpW ?? prevue?.velo?.cpW
         const aControler = prevue ? await etapesAControler(prevue) : undefined
-        const brut = aControler && prevue?.velo && cpW ? controlerSeance({ etapes: aControler, famille: prevue.velo.famille, w1Hz, fc1Hz, cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre }) : undefined
-        // Même séance déjà reçue d'un autre appareil : chaque effort à fond garde le plus haut des deux (21/12/2026)
-        const controle = brut && doublon ? fusionnerControles(enregistree.controle, brut) : brut
+        const controle = aControler && prevue?.velo && cpW ? controlerSeance({ etapes: aControler, famille: prevue.velo.famille, w1Hz, fc1Hz, cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre }) : undefined
         if (prevue && (blocs || t90 !== undefined || controle)) {
           await enregistrer(db.seances, { ...enregistree, ...(blocs ? { blocs } : {}), ...(t90 !== undefined ? { tempsFc90: t90 } : {}), ...(controle ? { controle } : {}), ...(f.tours?.length ? { toursRecus: { ...enregistree.toursRecus, [a.id]: f.tours.map((t) => [t.dureeSec, Math.round(t.w)] as [number, number]) } } : {}) })
           const intensite = !['z2', 'z2-long', 'test'].includes(prevue.velo?.famille ?? 'z2')
@@ -240,8 +241,10 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
 // 12 (15/12/2026) : recalage sans décalage au hasard (Z2 en libre, séances répétitives) ; sprints oubliés comptés non faits
 // 13 (21/12/2026) : efforts à fond de 1′ au plus cherchés dans toute la séance, tours de même durée, et le plus haut des
 //     enregistrements de la même séance (Zwift et compteur) ; meilleurs efforts recalculés de même
-// 14 (21/12/2026) : tour de même durée accepté à ±50 % (5 s au moins) ; tours reçus gardés sur la séance
-const VERSION_CONTROLE = 14
+// 14 (21/12/2026) : efforts à fond pris sur les tours de l'enregistrement gardé (Zwift, sinon le compteur), sinon
+//     meilleur effort du fichier ; plus de mélange entre appareils ; tours reçus gardés sur la séance
+// 15 (21/12/2026) : idem, appliqué
+const VERSION_CONTROLE = 15
 /**
  * Séances prévues faites sans contrôle bloc par bloc (23/11/2026 : fichier de watts pas encore prêt sur Intervals à
  * l'import, la séance restait sans watts ni pouls par bloc) : fichier redemandé sur 14 jours, au plus une fois par heure, à
@@ -327,21 +330,13 @@ export async function recontrolerRecentes() {
       const cpW = c.cpW ?? prevue?.velo?.cpW
       const aControler = prevue ? await etapesAControler(prevue) : undefined
       if (!f.watts?.length || !aControler || !prevue?.velo || !cpW) continue
-      const controler = (g: Flux) => controlerSeance({
-        etapes: aControler, famille: prevue.velo!.famille, w1Hz: reechantillonner1Hz(g.time!, g.watts!),
-        fc1Hz: g.heartrate?.length ? reechantillonner1Hz(g.time!, g.heartrate) : undefined, cpW, tours: g.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre,
+      // L'enregistrement gardé seulement (Zwift à l'intérieur, le compteur dehors), ses tours d'abord
+      const controle = controlerSeance({
+        etapes: aControler, famille: prevue.velo.famille, w1Hz: reechantillonner1Hz(f.time, f.watts),
+        fc1Hz: f.heartrate?.length ? reechantillonner1Hz(f.time, f.heartrate) : undefined, cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre,
       })
-      // Le contrôle de l'enregistrement gardé, avec les efforts à fond les plus hauts des autres enregistrements
-      let controle = controler(f)
-      let meilleurs = s.meilleurs
-      for (const id of s.autresIds ?? []) {
-        const g = flux[id]
-        if (!g?.time?.length || !g.watts?.length) continue
-        const autre = controler(g)
-        if (controle && autre) controle = fusionnerControles(autre, controle)
-        const m = meilleursEfforts(reechantillonner1Hz(g.time, g.watts, true))
-        if (Object.keys(m).length) meilleurs = meilleurs ? maxMeilleurs(meilleurs, m) : m
-      }
+      const m = meilleursEfforts(reechantillonner1Hz(f.time, f.watts, true))
+      const meilleurs = Object.keys(m).length ? m : s.meilleurs
       if (!controle) continue
       // Ressenti déjà noté sur un bloc : on le garde
       controle.lignes.forEach((l, i) => { const avant = s.controle!.lignes[i]; if (avant?.rpe !== undefined && avant.libelle === l.libelle) l.rpe = avant.rpe })

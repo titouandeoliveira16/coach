@@ -296,6 +296,15 @@ export function controlerSeance(o: {
     // Efforts courts (1′ au plus, 21/12/2026 : 10″ fait à 979 W lu à 590 W, l'effort était parti plus loin que les
     // 3 min tolérées) : cherchés dans toute la séance. Efforts longs (test CP) : autour de l'heure prévue.
     const court = d <= 60
+    // Tours de l'enregistrement gardé (Zwift en crée un par étape : 10″, 30″, 1′ ; dehors, les circuits du compteur) :
+    // leur moyenne telle quelle, c'est la référence (21/12/2026, demande de Titouan). Le fichier seulement sans tour.
+    if (court) {
+      const tours = (o.tours ?? []).filter((t) => t.w >= cpW && Math.abs(t.dureeSec - d) <= Math.max(2, d * 0.25))
+      if (tours.length >= idx.length) {
+        const gardes = tours.map((t, i) => ({ t, i })).sort((x, y) => y.t.w - x.t.w).slice(0, idx.length).sort((x, y) => x.i - y.i)
+        return gardes.map(({ t }) => ({ w: t.w, fc: t.fc }))
+      }
+    }
     const marge = 180
     const pos = (i: number) => (k !== undefined ? debutsTours[k + i] : plat[i].debutSec + off)
     const a = court ? 0 : Math.max(0, Math.min(...idx.map(pos)) - marge)
@@ -319,13 +328,6 @@ export function controlerSeance(o: {
       const f = FC?.length ? FC.slice(a + j, a + j + d).filter((x) => x > 0) : []
       return { w: moy[j], fc: f.length ? moyenne(f) : undefined }
     })
-    // Tours de même durée (le tour de 10″ de ton compteur, 21/12/2026) : leur moyenne si elle est plus haute que le
-    // fichier (fichier de Zwift enregistré moins finement, tour un peu plus court que prévu)
-    if (court) {
-      const tours = (o.tours ?? []).filter((t) => t.w >= cpW && Math.abs(t.dureeSec - d) <= Math.max(5, d * 0.5)).map((t) => t.w).sort((x, y) => y - x).slice(0, pics.length)
-      const ordre = pics.map((_, i) => i).sort((x, y) => pics[y].w - pics[x].w)
-      tours.forEach((w, r) => { const p = pics[ordre[r]]; if (w > p.w) p.w = w })
-    }
     return pics
   }
   /** Blocs prévus sans aucune mesure (séance arrêtée avant) : comptent à 0 dans le pourcentage de réussite */
@@ -506,21 +508,6 @@ export const TOLERANCE_BAS_W = 3
 export const controleTenu = (c: Controle) => c.lignes.every((l) => l.tenu) && (c.auDessusSeuil1 ?? 0) < MAX_AU_DESSUS_SEUIL1
 
 /** Bilan en une phrase, avec le ressenti des blocs s'il est saisi. */
-/**
- * Même séance enregistrée deux fois (Zwift et compteur, 21/12/2026) : chaque effort à fond garde les watts les plus
- * hauts des deux enregistrements (un fichier moins fin rate le haut d'un sprint) ; le reste vient du nouveau contrôle.
- */
-export function fusionnerControles(ancien: Controle | undefined, nouveau: Controle): Controle {
-  if (!ancien) return nouveau
-  return {
-    ...nouveau,
-    lignes: nouveau.lignes.map((l) => {
-      const a = ancien.lignes.find((x) => x.aFond && x.libelle === l.libelle)
-      return l.aFond && a && a.w > l.w ? { ...a, ...(l.rpe !== undefined ? { rpe: l.rpe } : {}) } : l
-    }),
-  }
-}
-
 export function bilanControle(c: Controle, famille: string) {
   const avecPlage = c.lignes.filter((l) => !l.aFond)
   const n = avecPlage.length
