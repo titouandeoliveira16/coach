@@ -167,7 +167,7 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
 
   for (let i = 0; i < nouvelles.length; i += 10) {
     const lot = nouvelles.slice(i, i + 10)
-    const { flux } = await appeler<{ flux: Record<string, { time?: number[]; heartrate?: number[]; watts?: number[]; velocity_smooth?: number[]; tours?: Tour[]; echec?: number[] }> }>('flux', { ids: lot.map((a) => a.id) })
+    const { flux } = await appeler<{ flux: Record<string, { time?: number[]; heartrate?: number[]; watts?: number[]; velocity_smooth?: number[]; tours?: Tour[]; wattsFichier?: number[]; echec?: number[] }> }>('flux', { ids: lot.map((a) => a.id) })
     for (const a of lot) {
       const f = flux[a.id] ?? {}
       // Flux pas reçu (coupure, trop de requêtes) sur une sortie récente : on la laisse pour le prochain import (les 3
@@ -183,6 +183,8 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
         c,
       )
       if (a.type.startsWith('Virtual')) s = { ...s, zwift: true }
+      // Records lus dans le fichier d'origine (22/12/2026) : le flux d'Intervals lissait les sprints
+      if (f.wattsFichier?.length) s = { ...s, meilleurs: meilleursEfforts(f.wattsFichier) }
       // Sans flux : on garde les moyennes calculées par Intervals
       if (!s.fcMoy && a.average_heartrate) s = { ...s, fcMoy: Math.round(a.average_heartrate), fcMax: a.max_heartrate }
       if (!s.kj && a.joules) s = { ...s, kj: Math.round(a.joules / 1000), puissanceMoyW: a.average_watts && Math.round(a.average_watts) }
@@ -287,7 +289,7 @@ export async function completerControles() {
   await enregistrer(db.reglages, { id: cle, valeur: new Date().toISOString() })
 }
 
-type Flux = { time?: number[]; heartrate?: number[]; watts?: number[]; tours?: Tour[] }
+type Flux = { time?: number[]; heartrate?: number[]; watts?: number[]; tours?: Tour[]; wattsFichier?: number[] }
 const CLE_SANS_WATTS = 'controle-sans-watts'
 /** Fichiers demandés au serveur à la fois (il n'en renvoie pas plus : MAX_FLUX de la fonction intervals) */
 const MAX_FLUX = 10
@@ -336,7 +338,7 @@ export async function recontrolerRecentes() {
         etapes: aControler, famille: prevue.velo.famille, w1Hz: reechantillonner1Hz(f.time, f.watts),
         fc1Hz: f.heartrate?.length ? reechantillonner1Hz(f.time, f.heartrate) : undefined, cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre,
       })
-      const m = meilleursEfforts(reechantillonner1Hz(f.time, f.watts, true))
+      const m = meilleursEfforts(f.wattsFichier?.length ? f.wattsFichier : reechantillonner1Hz(f.time, f.watts, true))
       const meilleurs = Object.keys(m).length ? m : s.meilleurs
       if (!controle) continue
       // Ressenti déjà noté sur un bloc : on le garde
@@ -401,23 +403,25 @@ async function importerIntervalsBrut(surProgression?: (n: number) => void) {
 }
 
 /**
- * Une seule fois : recalcule les meilleurs efforts (1 s à 1 h) des séances vélo déjà importées,
- * pour que la courbe de puissance parte de tout l'historique.
+ * Une seule fois : recalcule les meilleurs efforts (1 s à 2 h) des séances vélo déjà importées, pour que la courbe de
+ * puissance parte de tout l'historique. Version 4 (22/12/2026) : relus dans le fichier d'origine de chaque sortie
+ * (le flux d'Intervals lissait les sprints) ; sans fichier lisible, la séance garde ses records.
  */
 async function completerCourbe() {
-  if (((await lireEtat()).courbeVersion ?? 0) >= 3) return
-  const aRefaire = (await db.seances.toArray()).filter((s) => s.sport === 'velo' && s.source === 'intervals' && s.idExterne && s.kj && !s.meilleurs?.['10'])
-  for (let i = 0; i < aRefaire.length; i += 10) {
-    const lot = aRefaire.slice(i, i + 10)
-    const { flux } = await appeler<{ flux: Record<string, { time?: number[]; watts?: number[] }> }>('flux', { ids: lot.map((s) => s.idExterne) })
+  if (((await lireEtat()).courbeVersion ?? 0) >= 4) return
+  const aRefaire = (await db.seances.toArray()).filter((s) => s.sport === 'velo' && s.source === 'intervals' && s.idExterne && s.kj)
+  for (let i = 0; i < aRefaire.length; i += MAX_FLUX) {
+    const lot = aRefaire.slice(i, i + MAX_FLUX)
+    const { flux } = await appeler<{ flux: Record<string, Flux> }>('flux', { ids: lot.map((s) => s.idExterne) })
     for (const s of lot) {
       const f = flux[s.idExterne!]
-      if (!f?.time?.length || !f.watts?.length) continue
-      const meilleurs = meilleursEfforts(reechantillonner1Hz(f.time, f.watts, true))
-      if (Object.keys(meilleurs).length) await enregistrer(db.seances, { ...s, meilleurs: { ...s.meilleurs, ...meilleurs } })
+      const w = f?.wattsFichier?.length ? f.wattsFichier : !s.meilleurs?.['10'] && f?.time?.length && f.watts?.length ? reechantillonner1Hz(f.time, f.watts, true) : undefined
+      if (!w) continue
+      const meilleurs = meilleursEfforts(w)
+      if (Object.keys(meilleurs).length) await enregistrer(db.seances, { ...(await db.seances.get(s.id))!, meilleurs })
     }
   }
-  await ecrireEtat({ ...(await lireEtat()), courbeVersion: 3 })
+  await ecrireEtat({ ...(await lireEtat()), courbeVersion: 4 })
 }
 
 /** Import automatique à l'ouverture (au plus une fois par heure, silencieux en cas d'échec). */

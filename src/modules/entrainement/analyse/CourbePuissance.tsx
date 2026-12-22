@@ -9,8 +9,8 @@ import { DUREES_COURBE } from '../../../metrics/puissance'
 
 const NOMS = ['1 s', '2 s', '5 s', '10 s', '20 s', '30 s', '1 min', '2 min', '5 min', '10 min', '20 min', '30 min', '1 h', '2 h']
 /** Durées clés affichées en chiffres sous la courbe (3/12/2026 : celles des tests et des efforts repères, 10″, 30″, 1′, 3′, 12′) */
-// Audit du 16/12/2026 : 3 durées seulement (moins de chiffres) : le sprint et les deux efforts du test CP
-const CLES = [10, 180, 720]
+// 22/12/2026 (Titouan) : les 6 durées de ses repères et de son test : 1″, 10″, 30″, 1′, 3′, 12′
+const CLES = [1, 10, 30, 60, 180, 720]
 const nomDuree = (d: number) => (d < 60 ? `${d} s` : d < 3600 ? `${d / 60} min` : `${d / 3600} h`)
 const date = (j: string) => depuisJour(j).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: '2-digit' })
 
@@ -66,7 +66,7 @@ export function CourbePuissance({ pied }: { pied?: ReactNode } = {}) {
         { nom: 'Record', couleur: SERIES[1], valeurs: record.map((e) => e?.w), fond: true },
         { nom: '6 dernières semaines', couleur: SERIES[0], valeurs: recent.map((e) => e?.w), pointille: true },
       ]} />
-      <p className="mt-2 text-xs text-texte-3">Record : meilleure puissance moyenne tenue sur chaque durée, mise à jour à chaque séance importée avec des watts (séances de l'appli et records importés). 10″, 30″, 1′ : tes efforts repères ; 3′ et 12′ : ton test CP. Touche la courbe pour les autres durées.</p>
+      <p className="mt-2 text-xs text-texte-3">Record : meilleure puissance moyenne tenue sur chaque durée, mise à jour à chaque séance importée avec des watts (séances de l'appli et records importés). 1″ : ton pic ; 10″, 30″, 1′ : tes efforts repères ; 3′ et 12′ : ton test CP. Les watts sont lus dans le fichier de chaque sortie (Zwift dedans, le compteur dehors). Touche la courbe pour les autres durées.</p>
       {pied}
     </Carte>
   )

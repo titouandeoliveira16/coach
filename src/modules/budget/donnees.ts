@@ -6,7 +6,7 @@ import { db } from '../../core/db'
 import { useReglage } from '../../core/reglages'
 import { enregistrer, supprimer } from '../../core/stockage'
 import { decalerMois, depensesParCategorie, echeance, moisDe, partJoint, plafondDe, premierJour, racine, seuilFranchi, type Donnees } from './calculs'
-import { COULEUR_A_CLASSER, installerCategories, migrerCategoriesV4 } from './categoriesDepart'
+import { COULEUR_A_CLASSER, fusionnerDoublons, installerCategories, migrerCategoriesV4 } from './categoriesDepart'
 import type { Abonnement, Categorie, Compte, EtatAbonnement, Mouvement, Plafond, Releve, TypeCompte } from './types'
 
 const lireTout = async (): Promise<Donnees> => ({
@@ -182,7 +182,7 @@ async function noterVersion(version: number, autres: Partial<ReglagesBudget> = {
 }
 
 /** Numéro des mises à jour uniques déjà faites (réglage « budget ») */
-const VERSION = 5
+const VERSION = 6
 
 /**
  * Mises à jour uniques, une fois les comptes créés (numéro gardé dans le réglage « budget »).
@@ -199,6 +199,8 @@ export async function mettreAJour() {
     const divers = await db.categories.get('divers')
     if (divers && divers.couleur === '#fbbf24') await enregistrer(db.categories, { ...divers, couleur: COULEUR_A_CLASSER })
   }
+  // Catégories en double (deux « Salaire », trois « Job étudiant » : 22/12/2026) fusionnées en une
+  if ((r?.version ?? 0) < 6) await fusionnerDoublons()
   await noterVersion(VERSION)
 }
 

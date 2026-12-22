@@ -52,3 +52,24 @@ it('un relevé daté d’avant le départ d’un compte devient son point de dé
   expect(soldeAu(c, [], releves, '2026-11-06')).toBe(99000)
 })
 
+
+it('catégories en double fusionnées : une seule « Salaire », mouvements et abonnements déplacés', async () => {
+  const { fusionnerDoublons } = await import('./categoriesDepart')
+  await enregistrer(db.categories, { id: 'salaire', nom: 'Salaire', emoji: '💼', couleur: '#4ade80', genre: 'revenu', ordre: 0 })
+  await enregistrer(db.categories, { id: 'salaire-bis', nom: 'Salaire', emoji: '💼', couleur: '#4ade80', genre: 'revenu', ordre: 0 })
+  await enregistrer(db.categories, { id: 'job-1', nom: 'Job étudiant', emoji: '🧑‍🍳', couleur: '#4ade80', genre: 'revenu', ordre: 3 })
+  await enregistrer(db.categories, { id: 'job-etudiant', nom: 'Job etudiant', emoji: '🧑‍🍳', couleur: '#4ade80', genre: 'revenu', ordre: 3 })
+  await enregistrer(db.mouvements, { id: 'r1', type: 'revenu', montant: 50000, date: '2026-12-22', compteId: 'courant', categorieId: 'salaire-bis' })
+  await enregistrer(db.mouvements, { id: 'r2', type: 'revenu', montant: 20000, date: '2026-12-01', compteId: 'courant', categorieId: 'job-1' })
+  await enregistrer(db.reglages, { id: 'abonnements', valeur: { abonnements: [{ id: 'a1', nom: 'Paye', montant: 50000, categorieId: 'salaire-bis', compteId: 'courant', jour: 26, actif: true, depuis: '2026-12-01' }], etatsAbonnements: {} } })
+
+  await fusionnerDoublons()
+
+  expect((await db.categories.get('salaire-bis'))?.archive).toBe(true)
+  expect((await db.categories.get('salaire'))?.archive).toBeFalsy()
+  expect((await db.categories.get('job-1'))?.archive).toBe(true)
+  expect((await db.mouvements.get('r1'))?.categorieId).toBe('salaire')
+  expect((await db.mouvements.get('r2'))?.categorieId).toBe('job-etudiant')
+  const ab = (await db.reglages.get('abonnements'))?.valeur as { abonnements: { categorieId: string }[] }
+  expect(ab.abonnements[0].categorieId).toBe('salaire')
+})

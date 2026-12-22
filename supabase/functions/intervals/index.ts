@@ -97,18 +97,31 @@ async function compte(userId: string) {
   return { athlete: data.athlete_id as string, cle }
 }
 
-/** Tours (laps) du fichier d'origine de l'activité (.FIT, parfois compressé) : durée, watts et FC moyens. */
-async function toursDuFichier(id: string, cleApi: string) {
+/**
+ * Fichier d'origine de l'activité (.FIT, parfois compressé) : ses tours (laps : durée, watts et FC moyens) et sa
+ * puissance seconde par seconde (22/12/2026 : le flux « watts » d'Intervals lissait les sprints d'une séance Zwift,
+ * 771 W sur 10″ au lieu de 979 W dans le fichier : records et courbe de puissance faux).
+ */
+async function lireFichier(id: string, cleApi: string) {
   const r = await fetch(`${API}/activity/${id}/file`, { headers: entete(cleApi), signal: AbortSignal.timeout(15_000) })
-  if (!r.ok) return []
+  if (!r.ok) return { tours: [], watts: [] }
   let octets = new Uint8Array(await r.arrayBuffer())
   if (octets[0] === 0x1f && octets[1] === 0x8b) octets = new Uint8Array(await new Response(new Blob([octets]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
   const stream = Stream.fromByteArray(Array.from(octets))
-  if (!Decoder.isFIT(stream)) return []
+  if (!Decoder.isFIT(stream)) return { tours: [], watts: [] }
   const { messages } = new Decoder(stream).read()
-  return ((messages.lapMesgs ?? []) as { totalElapsedTime?: number; totalTimerTime?: number; avgPower?: number; avgHeartRate?: number }[])
+  const tours = ((messages.lapMesgs ?? []) as { totalElapsedTime?: number; totalTimerTime?: number; avgPower?: number; avgHeartRate?: number }[])
     .map((l) => ({ dureeSec: Math.round(Number(l.totalElapsedTime ?? l.totalTimerTime ?? 0)), w: Number(l.avgPower ?? 0), ...(l.avgHeartRate ? { fc: Math.round(Number(l.avgHeartRate)) } : {}) }))
     .filter((l) => l.dureeSec > 0)
+  // Puissance par seconde de pédalage : les pauses (trou de plus de 5 s) sont sautées, un trou court garde la valeur
+  const points = ((messages.recordMesgs ?? []) as { timestamp?: Date; power?: number }[]).filter((p) => p.timestamp)
+  const watts: number[] = []
+  for (let i = 0; i < points.length; i++) {
+    const ecart = i + 1 < points.length ? Math.round((+points[i + 1].timestamp! - +points[i].timestamp!) / 1000) : 1
+    const n = ecart > 5 ? 1 : Math.max(1, ecart)
+    for (let k = 0; k < n; k++) watts.push(Math.round(Number(points[i].power ?? 0)))
+  }
+  return { tours, watts: watts.some((w) => w > 0) ? watts : [] }
 }
 
 const SPORTS = new Set(['Ride', 'VirtualRide', 'GravelRide', 'MountainBikeRide', 'Run', 'TrailRun', 'VirtualRun',
@@ -186,7 +199,9 @@ Deno.serve(async (req) => {
         // Tours (laps) de l'activité, lus dans son fichier d'origine (21/12/2026) : Zwift en crée un par étape de la séance
         // (10″, 30″, 1′…), le compteur un par circuit ; durée, watts et FC moyens de chacun, comme sur Zwift ou le compteur.
         // Les « intervalles » d'Intervals sont détectés par lui (un 10″ y devenait 17″ à 751 W) : seulement sans fichier.
-        const laps = await toursDuFichier(id, c.cle).catch(() => [])
+        const fichier = await lireFichier(id, c.cle).catch(() => ({ tours: [], watts: [] as number[] }))
+        if (fichier.watts.length) flux[id].wattsFichier = fichier.watts
+        const laps = fichier.tours
         if (laps.length >= 2) flux[id].tours = laps
         else {
           const tours = (await intervals(`/activity/${id}/intervals`, c.cle).catch(() => ({}))) as { icu_intervals?: Record<string, unknown>[] }

@@ -84,3 +84,40 @@ export async function installerCategories() {
     for (const p of await db.plafonds.toArray()) if (p.categorieId === ancienne) await supprimer(db.plafonds, p.id)
   }
 }
+
+/**
+ * Catégories en double (même nom, même genre, même parent : deux « Salaire », trois « Job étudiant » dans la saisie,
+ * 22/12/2026) : on n'en garde qu'une, celle de la liste ci-dessus si elle en fait partie, sinon la plus utilisée.
+ * Les mouvements, plafonds et abonnements des autres passent sur elle ; les autres sont archivées.
+ */
+export async function fusionnerDoublons() {
+  const toutes = (await db.categories.toArray()).filter((c) => !c.archive)
+  const mouvements = await db.mouvements.toArray()
+  const connues = new Set([...DEPENSES, ...REVENUS].map((m) => m.id))
+  const usage = (id: string) => mouvements.filter((m) => m.categorieId === id).length
+  const nom = (c: Categorie) => c.nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
+  const groupes = new Map<string, Categorie[]>()
+  for (const c of toutes) {
+    const cle = `${c.genre}|${c.parentId ?? ''}|${nom(c)}`
+    groupes.set(cle, [...(groupes.get(cle) ?? []), c])
+  }
+  const remplacer = new Map<string, string>()
+  for (const g of groupes.values()) {
+    if (g.length < 2) continue
+    const gardee = [...g].sort((a, b) => Number(connues.has(b.id)) - Number(connues.has(a.id)) || usage(b.id) - usage(a.id))[0]
+    for (const c of g) if (c.id !== gardee.id) remplacer.set(c.id, gardee.id)
+  }
+  if (!remplacer.size) return
+  for (const [ancienne] of remplacer) await enregistrer(db.categories, { ...toutes.find((c) => c.id === ancienne)!, archive: true })
+  // Sous-catégories d'une catégorie archivée : rattachées à celle gardée
+  for (const c of toutes) if (c.parentId && remplacer.has(c.parentId)) await enregistrer(db.categories, { ...c, parentId: remplacer.get(c.parentId) })
+  for (const m of mouvements) {
+    const cat = m.categorieId && remplacer.get(m.categorieId)
+    const remb = m.rembourse && remplacer.get(m.rembourse)
+    if (cat || remb) await enregistrer(db.mouvements, { ...m, ...(cat ? { categorieId: cat } : {}), ...(remb ? { rembourse: remb } : {}) })
+  }
+  for (const p of await db.plafonds.toArray()) if (remplacer.has(p.categorieId)) await supprimer(db.plafonds, p.id)
+  const ab = (await db.reglages.get('abonnements'))?.valeur as { abonnements?: { categorieId: string }[] } | undefined
+  if (ab?.abonnements?.some((a) => remplacer.has(a.categorieId)))
+    await enregistrer(db.reglages, { id: 'abonnements', valeur: { ...ab, abonnements: ab.abonnements.map((a) => ({ ...a, categorieId: remplacer.get(a.categorieId) ?? a.categorieId })) } })
+}
