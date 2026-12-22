@@ -88,7 +88,7 @@ export function CarteSuiviMuscu() {
     <Carte>
       <div className="mb-2 flex items-baseline justify-between">
         <h2 className="etiquette">Ma muscu</h2>
-        <Link to="/entrainement/ma-muscu" className="text-sm font-semibold text-muscu">Tout voir ›</Link>
+        <Link to="/entrainement/ma-muscu" className="text-sm font-semibold text-accent">Tout voir ›</Link>
       </div>
       {ratio && (
         <div className="mb-2 border-b border-bordure pb-2">

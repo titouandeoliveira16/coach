@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { aujourdhui, decalerJour, depuisJour } from '../../../core/dates'
 import { db } from '../../../core/db'
 import { formatNombre } from '../../../core/format'
+import { Aide } from '../../../core/ui/Aide'
 import { Carte } from '../../../core/ui/Carte'
 import { GraphiqueLignes, SERIES } from '../../../core/ui/graphiques'
 import { DUREES_COURBE } from '../../../metrics/puissance'
@@ -71,7 +72,8 @@ export function CourbePuissance({ pied }: { pied?: ReactNode } = {}) {
         { nom: 'Record', couleur: SERIES[1], valeurs: record.map((e) => e?.w), fond: true },
         { nom: '6 dernières semaines', couleur: SERIES[0], valeurs: recent.map((e) => e?.w), pointille: true },
       ]} />
-      <p className="mt-2 text-xs text-texte-3">Record : meilleure puissance moyenne tenue sur chaque durée, mise à jour à chaque séance importée avec des watts (séances de l'appli et records importés). 1″ : ton pic ; 10″, 30″, 1′ : tes efforts repères ; 3′ et 12′ : ton test CP. Les watts sont lus dans le fichier de chaque sortie (Zwift dedans, le compteur dehors). Touche la courbe pour les autres durées.</p>
+      {/* Explication rangée dans le « ? » (audit visuel du 22/12/2026) */}
+      <p className="mt-2 text-xs text-texte-3">Touche la courbe pour les autres durées.<Aide titre="Mes records" texte="Record : meilleure puissance moyenne tenue sur chaque durée, mise à jour à chaque séance importée avec des watts (séances de l'appli et records importés). 1″ : ton pic ; 10″, 30″, 1′ : tes efforts repères ; 3′ et 12′ : ton test CP. Une puissance tenue longtemps l'a été aussi sur une durée plus courte : le record d'une durée tient compte des plus longues. Les watts sont lus dans le fichier de chaque sortie (Zwift dedans, le compteur dehors). « 6 sem. » : ton meilleur des 6 dernières semaines ; ▲ : record battu pendant ces 6 semaines." /></p>
       {pied}
     </Carte>
   )

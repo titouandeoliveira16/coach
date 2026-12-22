@@ -25,6 +25,8 @@ const BLOCS_FIXES: Record<string, string> = {
 const TYPES: Record<string, string> = { allegee: 'Allégée', affutage: 'Affûtage', course: 'Course', recuperation: 'Récup' }
 const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 const lundiDe = (d: string) => decalerJour(d, -((new Date(`${d}T12:00:00`).getDay() + 6) % 7))
+/** « 2 × 8 × 10″ » ne se coupe pas au milieu (audit visuel du 22/12/2026) */
+const insecable = (t: string) => t.replace(/(\d) × (?=\d)/g, '$1\u00a0×\u00a0')
 const court = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 
 /** Saison fixe du compte (undefined : lecture en cours ; null : pas de saison fixe). */
@@ -130,7 +132,7 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
         if (j.t === 'fait' && !ici.length) return (
           <div key={date} className="flex items-center gap-2.5 rounded-xl bg-surface px-3 py-2">
             <span className="w-12 shrink-0 text-xs text-texte-3">{nomJ}</span>
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{j.titre.replace(/ \(fait\)$/, '')}</span>
+            <span className="min-w-0 flex-1 line-clamp-2 text-sm leading-snug font-semibold">{insecable(j.titre.replace(/ \(fait\)$/, ''))}</span>
             <span className="shrink-0 text-xs font-semibold text-bon">faite ✓</span>
           </div>
         )
@@ -163,7 +165,7 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
                 className={`presse flex w-full items-center gap-2.5 rounded-xl border-l-[3px] px-3 py-2 text-left ${estAuj ? 'border-accent bg-accent/10' : 'border-transparent bg-surface'}`}>
                 <span className="w-12 shrink-0 text-xs text-texte-3">{nomJ}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{p.titre.replace(/ \(fait\)$/, '').replace(sousMuscu.length ? / \+ muscu\b.*$/i : /$^/, '')}</span>
+                  <span className="line-clamp-2 block text-sm leading-snug font-semibold">{insecable(p.titre.replace(/ \(fait\)$/, '').replace(sousMuscu.length ? / \+ muscu\b.*$/i : /$^/, ''))}</span>
                   {jf && jf.seg.length > 0 && jf.t !== 'muscu' && jf.t !== 'fait' && p.sport === 'velo' && <MiniProfil j={jf} cpRef={saison.cpRef} cpW={cpW} zones={r.zonesVelo} />}
                 </span>
                 <span className="shrink-0 text-xs">{faite ? <span className="font-semibold text-bon">faite ✓</span> : p.statut === 'non-faite' ? <span className="text-texte-3">non faite</span> : <span className="text-texte-2">{duree(p.dureeMin)}</span>}</span>

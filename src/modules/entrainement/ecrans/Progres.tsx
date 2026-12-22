@@ -42,6 +42,7 @@ export function Progres() {
   const listeTests = [...testsPrevus.map((d) => ({ d, quoi: '3′ + 12′', cp: true })), ...reperes.map((d) => ({ d, quoi: '10″ · 30″ · 1′ à fond', cp: false }))]
     .sort((a, b) => a.d.localeCompare(b.d))
   const pct = (a?: number, b?: number) => (a !== undefined && b ? ((a - b) / b) * 100 : undefined)
+  const progresse = !!t.cpEstimee && !!t.cpW && t.cpEstimee >= t.cpW * HAUSSE_CP
   const premierTest = t.tests[0]
   const dernierTest = t.tests[t.tests.length - 1]
   const avantDernier = t.tests[t.tests.length - 2]
@@ -87,11 +88,11 @@ export function Progres() {
         </p>
       ) : undefined} />
 
-      {(t.tests.length >= 2 || !!t.cpEstimee) && (
+      {/* Audit visuel du 22/12/2026 : plus d'estimation « ~193 W » à côté de la CP (déroutant) ; seulement tes tests, et
+          l'alerte quand tes efforts récents montrent une vraie progression */}
+      {(t.tests.length >= 2 || progresse) && (
       <Carte titre="Évolution de mes tests">
-        {t.tests.length === 0 ? (
-          <p className="text-sm text-texte-3">Ton premier test donnera ton point de départ.</p>
-        ) : (
+        {t.tests.length === 0 ? null : (
           <>
             {t.tests.length >= 2 && (
               <GraphiqueTests tests={t.tests} />
@@ -106,11 +107,9 @@ export function Progres() {
             <p className="mt-2 text-xs text-texte-3">Depuis le {depuisJour(t.tests[0].date).toLocaleDateString('fr-FR')} · {t.tests.length} test{t.tests.length > 1 ? 's' : ''}</p>
           </>
         )}
-        {t.cpEstimee && (
-          <p className="mt-2 text-sm text-texte-2">
-            D'après tes meilleurs efforts des 6 dernières semaines : <b className="text-texte">~{t.cpEstimee} W</b>
-            <Aide titre="Estimation entre deux tests" texte={AIDES.cpEstimee} />
-            {t.cpW && t.cpEstimee >= t.cpW * HAUSSE_CP && <span className="block font-semibold text-nutrition">Tu sembles avoir progressé : parles-en à ton entraîneur.</span>}
+        {progresse && (
+          <p className="mt-2 text-sm font-semibold text-nutrition">
+            Tes efforts récents montrent une progression : parles-en à ton entraîneur.<Aide titre="Estimation entre deux tests" texte={AIDES.cpEstimee} />
           </p>
         )}
       </Carte>

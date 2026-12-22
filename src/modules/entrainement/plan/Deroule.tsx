@@ -59,12 +59,6 @@ export function Deroule({ etapes, sansProfil = false }: { etapes: Etape[]; sansP
   return (
     <>
       {!sansProfil && <Profil etapes={etapes} cpW={cpW} />}
-      {etapes.some((e) => e.wMin) && (
-        <p className="mt-1.5 text-xs text-texte-3">
-          Vise la plage : c'est la moyenne de chaque répétition qui compte. La cadence est un repère, pas une consigne.
-          <Aide titre="Plages et cadence" texte={AIDES.plagesCadence} />
-        </p>
-      )}
       {(() => {
         // Jargon gardé dans les séances, expliqué une fois sous le déroulé (audit rédaction du 18/11/2026)
         const txt = etapes.map((e) => [e.libelle, ...(e.repetition?.etapes.map((x) => x.libelle) ?? [])].join(' ')).join(' ')
@@ -74,7 +68,14 @@ export function Deroule({ etapes, sansProfil = false }: { etapes: Etape[]; sansP
           /\bRPE\b/.test(txt) && 'RPE : ton effort ressenti sur 10',
           /W′|W'/.test(txt) && 'W′ : ta réserve d’énergie au-dessus de ta CP',
         ].filter(Boolean)
-        return mots.length > 0 && <p className="mt-1.5 text-xs text-texte-3">{mots.join(' · ')}</p>
+        // « Vise la plage… » rangé dans le « ? » (audit visuel du 22/12/2026) : la phrase revenait dans chaque séance
+        const plages = etapes.some((e) => e.wMin)
+        return (mots.length > 0 || plages) && (
+          <p className="mt-1.5 text-xs text-texte-3">
+            {mots.length > 0 ? mots.join(' · ') : 'Vise la plage de watts'}
+            {plages && <Aide titre="Plages et cadence" texte={`Vise la plage : c'est la moyenne de chaque répétition qui compte. ${AIDES.plagesCadence}`} />}
+          </p>
+        )
       })()}
       <ol className="mt-2 divide-y divide-bordure overflow-hidden rounded-xl bg-surface-2 text-sm">
         {etapes.map((e, i) => {

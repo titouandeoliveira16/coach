@@ -21,6 +21,7 @@ import { nouvelId } from '../seances/donnees'
 import { RAISONS, type Raison, type Seance, type SeancePrevue } from '../types'
 import { useMessagerie } from '../messages/messagerie'
 import { CHEMIN_MESSAGES } from '../messages/EcranMessages'
+import { ControleSeance } from '../forme/ControleSeance'
 
 /** Fiche d'une séance prévue (déroulé, envoi, nutrition, faite, changer de jour, annuler) : monte du bas depuis la Semaine. */
 export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
@@ -39,6 +40,10 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
   const nomJour = (d: string) => depuisJour(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })
   // Séance manquée ces 3 derniers jours : la faire aujourd'hui (23/11/2026), même depuis la semaine d'avant
   const rattrapable = p.date < aujourdhui() && p.date >= decalerJour(aujourdhui(), -3) && (p.statut === 'prevue' || p.statut === 'non-faite') && p.sport === 'velo'
+  // Séance faite (audit visuel du 22/12/2026) : ce que tu as fait d'abord, le prévu replié dessous
+  const faite = useLiveQuery(async () => (p.statut === 'faite' ? (await db.seances.where('date').equals(p.date).toArray()).find((x) => x.prevueId === p.id) ?? null : null), [p.id, p.statut, p.date])
+  const [voirPrevu, setVoirPrevu] = useState(false)
+  const prevuReplie = !!faite && !p.realiseDifferent && !voirPrevu
   const duJour = useLiveQuery(async () => (rattrapable ? (await db.prevues.where('date').equals(aujourdhui()).toArray()).filter((x) => x.statut === 'prevue' && x.sport === 'velo') : []), [rattrapable])
 
   if (mode === 'modifier')
@@ -59,12 +64,22 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
           <p className="mt-2 text-[13px] font-semibold text-texte-2">Prévu</p>
         </div>
       )}
-      {p.statut === 'faite' && !p.realiseDifferent && p.sport === 'velo' && (
-        <button type="button" className="presse mb-3 min-h-12 w-full rounded-xl border border-bordure bg-surface-2 px-4 py-3 text-left text-sm" onClick={async () => { await enregistrer(db.prevues, { ...p, realiseDifferent: true, titreRealise: p.titreRealise ?? 'Autre séance' }); onFermer() }}>
-          <b className="block">J’ai fait autre chose que prévu</b>
-          <span className="text-xs text-texte-3">Seuls tes kJ compteront : sa FC, sa dérive, ta progression et tes victoires l’ignoreront.</span>
+      {faite && !p.realiseDifferent && (
+        <div className="mb-3 rounded-xl bg-surface-2 p-3">
+          <p className="flex items-baseline justify-between text-[13px] font-semibold text-texte-2">
+            <span>Ce que tu as fait</span>
+            <span className="font-normal text-texte-3">{duree(Math.round(faite.dureeSec / 60))}{faite.kj ? ` · ${faite.kj} kJ` : ''}</span>
+          </p>
+          {faite.controle ? <div className="mt-2"><ControleSeance s={{ ...faite, controle: faite.controle }} /></div>
+            : <p className="mt-1 text-sm text-texte-3">Watts par bloc : pas encore reçus.</p>}
+        </div>
+      )}
+      {faite && !p.realiseDifferent && (
+        <button type="button" className="mb-1 flex min-h-10 w-full items-center justify-between text-sm font-semibold text-texte-2" onClick={() => setVoirPrevu(!voirPrevu)}>
+          <span>Le prévu</span><span className="text-accent">{voirPrevu ? 'Réduire ▴' : 'Voir ▾'}</span>
         </button>
       )}
+      {!prevuReplie && (<>
       <p className={`text-sm text-texte-2 ${p.realiseDifferent ? 'line-through' : ''}`}>{duree(p.dureeMin)}{p.kjPrevu ? ` · ${p.kjPrevu} kJ` : ''}</p>
       {/* Une seule phrase courte : avec le déroulé, on retire ce qui répète les watts des blocs (rapport du 3/12/2026) */}
       {p.detail && (() => {
@@ -83,6 +98,7 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
       {p.velo?.famille === 'z2-long' && <p className="mt-1 text-xs text-texte-3">Sortie longue : la plus longue de ta semaine.<Aide titre="Sortie longue" texte={AIDES.sortieLongue} /></p>}
       {!!p.velo?.blocsSv1 && <p className="mt-1 text-xs text-texte-3">Blocs au 1er seuil : haut de ta Z2{p.velo.fcSv1 ? `, FC ${p.velo.fcSv1[0]}-${p.velo.fcSv1[1]}` : ''}, le cœur ne dérive pas.<Aide titre="1er seuil" texte={AIDES.blocsSv1} /></p>}
       {p.velo?.etapes?.some((e) => e.repetition?.etapes.some((x) => x.libelle === 'Sprint à fond')) && <p className="mt-1 text-xs text-texte-3">Sprints à fond, longue récupération.<Aide titre="Sprints" texte={AIDES.sprintsSemaine} /></p>}
+      </>)}
       {mode === 'actions' ? (
         <div className="mt-4 space-y-2">
           {/* Muscu (13/11/2026) : la séance détaillée, même si ce n'est pas le jour */}
@@ -114,6 +130,12 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
           {!plus ? (
             <button type="button" className="min-h-11 w-full py-2 text-sm text-texte-3" onClick={() => setPlus(true)}>⋯ Autres actions</button>
           ) : (<>
+          {p.statut === 'faite' && !p.realiseDifferent && p.sport === 'velo' && (
+            <button type="button" className="presse min-h-12 w-full rounded-xl border border-bordure bg-surface-2 px-4 py-3 text-left text-sm" onClick={async () => { await enregistrer(db.prevues, { ...p, realiseDifferent: true, titreRealise: p.titreRealise ?? 'Autre séance' }); onFermer() }}>
+              <b className="block">J’ai fait autre chose que prévu</b>
+              <span className="text-xs text-texte-3">Seuls tes kJ compteront : sa FC, sa dérive, ta progression et tes victoires l’ignoreront.</span>
+            </button>
+          )}
           <Bouton variante="secondaire" onClick={() => setMode('modifier')}>Modifier</Bouton>
           {supprimerOk ? (
             <div className="rounded-xl border border-mauvais/50 p-3 text-sm">

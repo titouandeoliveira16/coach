@@ -7,6 +7,7 @@ import { seancesNotees } from '../plan/NutritionSeance'
 import { useNutritionEffort } from '../reglages/ProfilSportif'
 
 const COULEURS = { ok: 'var(--color-bon)', moy: 'var(--color-attention)', mal: 'var(--color-mauvais)' }
+const NOMS = { ok: 'aucun souci', moy: 'un peu gêné', mal: 'mal au ventre' }
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 const moisDe = (d: string) => MOIS[Number(d.slice(5, 7)) - 1]
 
@@ -38,6 +39,13 @@ export function CarteVentre() {
         <p className="text-sm text-texte-2">Palier pour tes sorties longues<Aide titre="Ton ventre" texte={AIDES.ventre} /></p>
         <p className="whitespace-nowrap text-lg font-bold" style={{ color: 'var(--color-z4)' }}>{palier} g/h</p>
       </div>
+      {/* Audit visuel du 22/12/2026 : le graphique seulement à partir de 3 sorties (avant : un point seul dans un grand cadre) */}
+      {res.length < 3 ? (
+        <p className="mt-1 text-sm text-texte-2">
+          Dernière sortie : <b className="text-texte">{res[res.length - 1].gph} g/h</b>
+          {res[res.length - 1].ventre && <> · <span style={{ color: COULEURS[res[res.length - 1].ventre!] }}>{NOMS[res[res.length - 1].ventre!]}</span></>}
+        </p>
+      ) : (<>
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full" role="img" aria-label="Glucides par heure pris à chaque sortie">
         {[0, 30, 60, 90].map((v) => (
           <g key={v}>
@@ -48,7 +56,7 @@ export function CarteVentre() {
         <path d={marche} fill="none" stroke="var(--color-z4)" strokeWidth="2" strokeDasharray="4 3" />
         {res.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.gph)} r="5" fill={p.ventre ? COULEURS[p.ventre] : 'var(--color-texte-3)'} />)}
         <text x={g} y={H - 2} fontSize="11" fill="var(--color-texte-3)">{moisDe(res[0].date)}</text>
-        <text x={W} y={H - 2} textAnchor="end" fontSize="11" fill="var(--color-texte-3)">{moisDe(res[res.length - 1].date)}</text>
+        {moisDe(res[res.length - 1].date) !== moisDe(res[0].date) && <text x={W} y={H - 2} textAnchor="end" fontSize="11" fill="var(--color-texte-3)">{moisDe(res[res.length - 1].date)}</text>}
       </svg>
       <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-texte-3">
         {([['ok', 'Aucun souci'], ['moy', 'Un peu gêné'], ['mal', 'Mal']] as const).map(([k, n]) => (
@@ -56,6 +64,7 @@ export function CarteVentre() {
         ))}
         <span className="whitespace-nowrap">- - palier</span>
       </p>
+      </>)}
     </Carte>
   )
 }

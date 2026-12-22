@@ -49,7 +49,9 @@ export function TuilesForme({ a, onPoids }: { a: Analyse; onPoids?: () => void }
   const tuiles: { cle: Cle; titre: string; valeur: string; unite: string; mot: string; couleur: string }[] = [
     { cle: 'recuperation', titre: 'Récupération', valeur: vRecup ? `${Math.round(vRecup)}` : '–', unite: vRecup ? 'ms · 7 j' : '', ...eRecup },
     { cle: 'pouls', titre: 'Pouls au repos', valeur: vPouls ? `${Math.round(vPouls)}` : '–', unite: 'bpm', ...ePouls },
-    { cle: 'nuit', titre: 'Nuit', valeur: vNuit ? court(vNuit) : '–', unite: '', mot: matin?.sommeil ? `${matin.sommeil}/5` : '', couleur: VIOLET },
+    { cle: 'nuit', titre: 'Nuit', valeur: vNuit ? court(vNuit) : '–', unite: '', mot: matin?.sommeil ? `${matin.sommeil}/5` : '',
+      // Note de nuit colorée comme les autres mots (audit visuel du 22/12/2026) : vert à 4-5, orange à 1-2
+      couleur: !matin?.sommeil ? GRIS : matin.sommeil >= 4 ? VERT : matin.sommeil <= 2 ? ORANGE : GRIS },
     { cle: 'poids', titre: 'Poids', valeur: dernierPoids ? formatNombre(dernierPoids.poidsKg, 1) : '–', unite: dernierPoids ? 'kg' : '', mot: ecart !== undefined ? `${ecart > 0 ? '+' : ecart < 0 ? '−' : ''}${formatNombre(Math.abs(ecart), 1)}` : dernierPoids ? '' : 'à peser', couleur: GRIS },
   ]
   return (
