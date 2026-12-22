@@ -357,7 +357,7 @@ function KjParSemaine({ saison, k }: { saison: SaisonFixe; k: number }) {
   return (
     <Carte titre="kJ par semaine">
       <GraphiqueBarres etiquettes={garde.map((l) => (l === lundiDe(auj) ? 'Cette sem.' : court(l)))} toutesEtiquettes valeurBarre={kjCourt}
-        format={(n) => `${formatNombre(Math.round(n))} kJ`} formatAxe={kjCourt}
+        format={(n) => `${formatNombre(Math.round(n))} kJ`} formatAxe={(n) => (n === 0 ? "0" : n % 1000 === 0 ? `${n / 1000}k` : kjCourt(n))}
         series={[{ nom: 'Fait', couleur: 'var(--color-accent)', valeurs: faits.slice(debut) }]}
         repere={{ nom: 'Prévu', valeurs: garde.map(prevu) }} />
     </Carte>

@@ -29,9 +29,10 @@ export function SectionVelo() {
   // Saison écrite à la main : une nouvelle CP recale tous les watts de la saison
 
   return (
-    <section className={`rounded-2xl border bg-surface p-3.5 ${cpOuvert ? 'border-accent' : 'border-bordure'}`}>
+    // Même carte que les autres lignes des Réglages (audit visuel du 22/12/2026 : celle-ci était encadrée)
+    <section className={`rounded-[14px] border-[1.5px] bg-surface p-4 ${cpOuvert ? 'border-accent' : 'border-transparent'}`}>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[13px] font-semibold text-texte-2">Vélo</span>
+        <span className="text-sm font-semibold">Vélo</span>
         <button type="button" onClick={() => setCpOuvert(!cpOuvert)} className="text-sm">
           <span className="text-texte-2">CP</span> <b>{reglages.cpW ? `${reglages.cpW} W` : 'à renseigner'}</b>{wkg && <span className="text-texte-3"> · {formatNombre(wkg, 2)} W/kg</span>}
           <span className="font-semibold text-accent"> · {cpOuvert ? 'réduire ▴' : 'modifier'}</span>

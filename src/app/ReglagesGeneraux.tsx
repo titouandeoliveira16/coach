@@ -1,5 +1,6 @@
 import { APPLI_BUDGET } from './appli'
 import { ReglageVerrou } from './Verrou'
+import { Repliable } from '../core/ui/Repliable'
 import { Carte } from '../core/ui/Carte'
 import { SectionCompte } from './SectionCompte'
 import { SectionImport } from './SectionImport'
@@ -35,27 +36,32 @@ export function SectionsAppli() {
     <>
       <div className="space-y-3">
         <SectionCompte />
-        {!compte.invite && !APPLI_BUDGET && <SectionErreurs />}
         <SectionRappels />
         {APPLI_BUDGET && <ReglageVerrou />}
-        {/* Import de fichiers préparés : propre au compte de Titouan */}
-        {!compte.invite && !APPLI_BUDGET && <SectionImport />}
-        <Carte titre="État de l'appli">
-          <Ligne libelle="Installée sur l'écran d'accueil" valeur={installee ? 'Oui ✓' : 'Non'} ok={installee} />
-          <Ligne libelle="Version" valeur={__VERSION__.replace(/\.0$/, '')} />
-          {vitesse && <Ligne libelle={`Ouverture (${vitesse.n} dernières)`} valeur={`${(vitesse.mediane / 1000).toFixed(1).replace('.', ',')} s · la plus lente ${(vitesse.pire / 1000).toFixed(1).replace('.', ',')} s`} />}
-          {!installee && (
-            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-texte-2">
-              <li>Ouvre cette page dans Safari</li>
-              <li>Touche le bouton Partager (carré avec une flèche)</li>
-              <li>Choisis « Sur l'écran d'accueil »</li>
-            </ol>
-          )}
-        </Carte>
-        {!APPLI_BUDGET && <button type="button" className="presse w-full rounded-[14px] bg-surface p-4 text-left font-semibold"
-          onClick={async () => { await modifierVisite({ faite: false }); naviguer('/entrainement/aujourdhui') }}>
-          Revoir la visite guidée
-        </button>}
+        {/* Le reste replié (audit visuel du 22/12/2026 : l'écran était long) */}
+        <Repliable titre="Plus" libelle="Voir" resume={`Version ${__VERSION__.replace(/\.0$/, '')}${!compte.invite && !APPLI_BUDGET ? ' · importer un fichier · visite guidée' : ''}`}>
+          <div className="space-y-3">
+            {!compte.invite && !APPLI_BUDGET && <SectionErreurs />}
+            {/* Import de fichiers préparés : propre au compte de Titouan */}
+            {!compte.invite && !APPLI_BUDGET && <SectionImport />}
+            <Carte titre="État de l'appli">
+              <Ligne libelle="Installée sur l'écran d'accueil" valeur={installee ? 'Oui ✓' : 'Non'} ok={installee} />
+              <Ligne libelle="Version" valeur={__VERSION__.replace(/\.0$/, '')} />
+              {vitesse && <Ligne libelle={`Ouverture (${vitesse.n} dernières)`} valeur={`${(vitesse.mediane / 1000).toFixed(1).replace('.', ',')} s · la plus lente ${(vitesse.pire / 1000).toFixed(1).replace('.', ',')} s`} />}
+              {!installee && (
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-texte-2">
+                  <li>Ouvre cette page dans Safari</li>
+                  <li>Touche le bouton Partager (carré avec une flèche)</li>
+                  <li>Choisis « Sur l'écran d'accueil »</li>
+                </ol>
+              )}
+            </Carte>
+            {!APPLI_BUDGET && <button type="button" className="presse w-full rounded-[14px] bg-surface-2 p-4 text-left font-semibold"
+              onClick={async () => { await modifierVisite({ faite: false }); naviguer('/entrainement/aujourdhui') }}>
+              Revoir la visite guidée
+            </button>}
+          </div>
+        </Repliable>
       </div>
     </>
   )

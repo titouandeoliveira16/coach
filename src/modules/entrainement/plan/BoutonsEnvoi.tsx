@@ -50,9 +50,10 @@ export function BoutonsEnvoi({ p, etapes }: { p: SeancePrevue; etapes: Etape[] }
         <>
           {/* Déjà envoyée : une ligne discrète, Renvoyer / Retirer derrière « ⋯ » (7/12/2026, carte épurée) */}
           <button type="button" onClick={() => setMenu(!menu)} aria-expanded={menu}
-            className="flex min-h-9 w-full items-center justify-between text-[13px] text-texte-2">
+            className="flex min-h-11 w-full items-center justify-between text-[13px] text-texte-2">
             <span>Envoyée à {NOMS[envoi.cible]} le {new Date(envoi.le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })}</span>
-            <span aria-label="Options d'envoi" className="px-2 text-base font-bold text-accent">⋯</span>
+            {/* Un vrai bouton à toucher (audit visuel du 22/12/2026 : le « ⋯ » était trop petit) */}
+            <span className="rounded-lg border border-bordure px-3 py-1.5 font-semibold text-accent">{menu ? 'Fermer' : 'Renvoyer ou retirer'}</span>
           </button>
           {menu && (
             <div className="mt-1 flex gap-2">
