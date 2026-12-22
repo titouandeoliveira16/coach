@@ -385,15 +385,14 @@ export interface ResumeMois {
   solde: number
 }
 
-/** Comptes où l'on met de côté : livrets, compte joint, placements */
-const DE_COTE: TypeCompte[] = ['epargne', 'joint', 'investissement']
+/** Comptes où l'on met de côté : livrets et compte joint (les placements sont comptés dans « Investi », 22/12/2026) */
+const DE_COTE: TypeCompte[] = ['epargne', 'joint']
 
 /**
  * Mis de côté pendant un mois (22/12/2026, Titouan : « un vrai compteur d'épargne mensuel ») : tout ce qui arrive sur un
- * livret, le compte joint ou un placement depuis un autre compte (virement, « Investir »), plus un revenu versé
- * directement dessus ; moins ce qui en est repris (vers le courant, les espèces) ou payé avec. Un passage entre deux de
- * ces comptes (livret A → livret Jeune, livret → PEA) ne compte pas : chaque euro une seule fois. Les gains de la
- * bourse n'y sont pas.
+ * livret ou le compte joint depuis un autre compte, plus un revenu versé directement dessus ; moins ce qui en est repris
+ * (vers le courant, les espèces, un placement) ou payé avec. Un passage d'un livret à l'autre ne compte pas : chaque
+ * euro une seule fois. Les placements sont dans « Investi ».
  */
 export function misDeCoteDuMois(d: Pick<Donnees, 'comptes' | 'mouvements'>, mois: string) {
   const deCote = (id?: string) => DE_COTE.includes(d.comptes.find((c) => c.id === id)?.type as TypeCompte)
@@ -417,6 +416,8 @@ export function resumeMois(d: Donnees, mois: string): ResumeMois {
     const vers = typeDe(m.versCompteId) === 'investissement', de = typeDe(m.compteId) === 'investissement'
     if (m.type === 'investissement' || (m.type === 'virement' && vers && !de)) return s + m.montant
     if (m.type === 'virement' && de && !vers) return s - m.montant
+    // Argent reçu directement sur un placement (cadeau versé sur Bricks, 22/12/2026)
+    if (m.type === 'revenu' && de) return s + m.montant
     return s
   }, 0)
   const fixesRestantes = fixesRestantesDuMois(d, mois)

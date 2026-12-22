@@ -201,12 +201,12 @@ describe('audit Budget 11/2026', () => {
     expect(depensesParCategorie(seul.mouvements, seul.categories, '2026-11').has('sorties')).toBe(false)
   })
 
-  it('livret → PEA : pas d’épargne en plus ; un virement vers un placement compte comme investi', () => {
+  it('livret → PEA : repris du livret, compté dans « Investi » (chaque euro une fois)', () => {
     const d: Donnees = { ...base, mouvements: [
       mvt({ type: 'revenu', montant: 80000, date: '2026-11-02', compteId: 'courant', categorieId: 'salaire' }),
       mvt({ type: 'virement', montant: 40000, date: '2026-11-05', compteId: 'livret', versCompteId: 'pea' }),
     ] }
-    expect(resumeMois(d, '2026-11')).toMatchObject({ epargne: 0, investi: 40000 })
+    expect(resumeMois(d, '2026-11')).toMatchObject({ epargne: -40000, investi: 40000 })
     expect(repartition503020(d, '2026-11').epargne).toBe(0)
   })
 
@@ -218,7 +218,8 @@ describe('audit Budget 11/2026', () => {
       mvt({ type: 'revenu', montant: 30000, date: '2026-11-09', compteId: 'pea', categorieId: 'salaire' }),
       mvt({ type: 'virement', montant: 5000, date: '2026-12-01', compteId: 'courant', versCompteId: 'livret' }),
     ] }
-    expect(resumeMois(d, '2026-11').epargne).toBe(80000)
+    // Le revenu versé sur le PEA compte dans « Investi », pas dans le mis de côté
+    expect(resumeMois(d, '2026-11')).toMatchObject({ epargne: 50000, investi: 30000 })
   })
 
   it('salaire reçu à partir du 15 : il sert au mois suivant (un seul par mois)', () => {

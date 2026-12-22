@@ -116,7 +116,7 @@ export function Mois() {
         <Carte>
           <p className="text-sm text-texte-2">Mis de côté en {nomMois(mois).split(' ')[0]}</p>
           <p className="chiffre text-[min(3rem,12vw)] leading-tight whitespace-nowrap" style={{ color: r.epargne < 0 ? ETAT.rouge : undefined }}>{formatEuros(r.epargne, { signe: true })}</p>
-          <p className="mt-1 text-sm text-texte-3">Versé sur tes livrets et placements, moins ce que tu en as repris</p>
+          <p className="mt-1 text-sm text-texte-3">Versé sur tes livrets et le compte joint, moins ce que tu en as repris</p>
           <button type="button" onClick={() => setVoirBilan(true)} className="mt-1 min-h-9 text-sm font-semibold text-accent">Bilan du mois ›</button>
         </Carte>
       )}
@@ -131,7 +131,7 @@ export function Mois() {
         </Link>
       ) : (
         <div className="flex justify-between gap-2 rounded-[14px] bg-surface px-4 py-2.5 text-sm text-texte-2">
-          <span>Mis de côté <b className="chiffre" style={{ color: r.epargne < 0 ? ETAT.rouge : 'var(--color-texte)' }}>{formatEuros(r.epargne, { signe: true })}</b><Aide titre="Mis de côté ce mois-ci" texte="Tout ce que tu as mis ce mois-ci sur tes livrets, le compte joint ou tes placements (virements, « Investir », argent reçu directement dessus), moins ce que tu en as repris. Un passage d'un livret à l'autre ou vers un placement compte une seule fois ; les gains de la bourse ne comptent pas." /></span>
+          <span>Mis de côté <b className="chiffre" style={{ color: r.epargne < 0 ? ETAT.rouge : 'var(--color-texte)' }}>{formatEuros(r.epargne, { signe: true })}</b><Aide titre="Mis de côté ce mois-ci" texte="Tout ce que tu as mis ce mois-ci sur tes livrets et le compte joint (virements, argent reçu directement dessus), moins ce que tu en as repris. Un passage d'un livret à l'autre ne compte pas. Ce qui va sur tes placements (PEA, CTO, Bricks…) est dans « Investi » : un passage du livret au PEA sort du mis de côté et entre dans « Investi », compté une seule fois." /></span>
           <span>Investi <b className="chiffre text-texte">{formatEuros(r.investi)}</b></span>
         </div>
       ))}
