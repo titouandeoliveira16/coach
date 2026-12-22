@@ -232,7 +232,8 @@ export function GraphiqueBarres({
                 <text x={cx} y={(repere?.valeurs[i] !== undefined && y(totaux[i]) - y(repere.valeurs[i]!) >= 0 && y(totaux[i]) - y(repere.valeurs[i]!) < 16 ? y(repere.valeurs[i]!) : y(totaux[i])) - 5} textAnchor="middle" fontSize="9.5" fontWeight="600" fill="var(--color-texte-2)">{valeurBarre(totaux[i])}</text>
               )}
               {(toutesEtiquettes ? (n - 1 - i) % 2 === 0 : i === 0 || i === n - 1 || i === Math.floor(n / 2)) && (
-                <text x={cx} y={H - 6} textAnchor="middle" fontSize="10" fill="var(--color-texte-3)">{et}</text>
+                // La dernière calée sur le bord droit : sinon un mot long (« Cette sem. ») sort du graphique
+                <text x={i === n - 1 && n > 1 ? Math.min(cx + pas / 2, largeur - 2) : cx} y={H - 6} textAnchor={i === n - 1 && n > 1 ? 'end' : 'middle'} fontSize="10" fill="var(--color-texte-3)">{et}</text>
               )}
             </g>
           )

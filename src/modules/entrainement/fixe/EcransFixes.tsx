@@ -287,7 +287,6 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
         )}
         {suivante && <p className="mt-2.5 border-t border-bordure pt-2 text-[13px] text-texte-3">Puis : 🏁 {suivante.nom} le {longue(suivante.jour)}</p>}
       </Carte>
-      <KjParSemaine saison={saison} k={k} />
       <Carte>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[13px] text-texte-2">
           {CATS.map(([, l, c]) => <span key={l} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: c }} />{l}</span>)}
@@ -328,6 +327,7 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
           </button>
         )}
       </Carte>
+      <KjParSemaine saison={saison} k={k} />
     </div>
   )
 }
