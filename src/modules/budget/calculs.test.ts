@@ -92,8 +92,8 @@ describe('budget', () => {
   }
   it('résumé du mois ; reste à vivre = argent disponible (courant + espèces) − charges fixes encore prévues', () => {
     const r = resumeMois(d, '2026-10')
-    // Mis de côté = revenus − dépenses (le virement vers le livret n'en est qu'une partie)
-    expect(r).toMatchObject({ revenus: 120000, depenses: 30000, fixesRestantes: 40000, epargne: 90000, investi: 0 })
+    // Mis de côté = ce qui est versé sur le livret (22/12/2026) ; revenus − dépenses à part
+    expect(r).toMatchObject({ revenus: 120000, depenses: 30000, fixesRestantes: 40000, epargne: 30000, solde: 90000, investi: 0 })
     // 100 000 au départ + 120 000 − 30 000 − 30 000 (mis sur le livret) = 160 000 ; − 40 000 de charges fixes
     expect(resteAVivre(d, '2026-10-10')).toMatchObject({ courant: 160000, especes: 0, reste: 120000 })
   })
@@ -194,7 +194,7 @@ describe('audit Budget 11/2026', () => {
     ] }
     expect(depensesParCategorie(d.mouvements, d.categories, '2026-11').get('sorties')).toBe(3000)
     // Même reçu le 26 : il reste en novembre (ce n'est pas un salaire de fin de mois)
-    expect(resumeMois(d, '2026-11')).toMatchObject({ revenus: 80000, depenses: 3000, epargne: 77000 })
+    expect(resumeMois(d, '2026-11')).toMatchObject({ revenus: 80000, depenses: 3000, solde: 77000 })
     expect(resumeMois(d, '2026-12').revenus).toBe(0)
     // Jamais en dessous de 0 pour une catégorie
     const seul = { ...d, mouvements: d.mouvements.slice(1) }
@@ -206,8 +206,28 @@ describe('audit Budget 11/2026', () => {
       mvt({ type: 'revenu', montant: 80000, date: '2026-11-02', compteId: 'courant', categorieId: 'salaire' }),
       mvt({ type: 'virement', montant: 40000, date: '2026-11-05', compteId: 'livret', versCompteId: 'pea' }),
     ] }
-    expect(resumeMois(d, '2026-11')).toMatchObject({ epargne: 80000, investi: 40000 })
-    expect(repartition503020(d, '2026-11').epargne).toBe(80000)
+    expect(resumeMois(d, '2026-11')).toMatchObject({ epargne: 0, investi: 40000 })
+    expect(repartition503020(d, '2026-11').epargne).toBe(0)
+  })
+
+  it('mis de côté (22/12/2026) : versé sur l’épargne, compté une fois, moins ce qui est repris', () => {
+    const d: Donnees = { ...base, comptes: [...base.comptes, compte('livret2', 'epargne', 0, '2026-11-01')], mouvements: [
+      mvt({ type: 'virement', montant: 60000, date: '2026-11-02', compteId: 'courant', versCompteId: 'livret' }),
+      mvt({ type: 'virement', montant: 20000, date: '2026-11-05', compteId: 'livret', versCompteId: 'livret2' }),
+      mvt({ type: 'virement', montant: 10000, date: '2026-11-15', compteId: 'livret', versCompteId: 'courant' }),
+      mvt({ type: 'revenu', montant: 30000, date: '2026-11-09', compteId: 'pea', categorieId: 'salaire' }),
+      mvt({ type: 'virement', montant: 5000, date: '2026-12-01', compteId: 'courant', versCompteId: 'livret' }),
+    ] }
+    expect(resumeMois(d, '2026-11').epargne).toBe(80000)
+  })
+
+  it('salaire reçu à partir du 15 : il sert au mois suivant (un seul par mois)', () => {
+    const d: Donnees = { ...base, mouvements: [
+      mvt({ type: 'revenu', montant: 70000, date: '2026-11-26', compteId: 'courant', categorieId: 'salaire' }),
+      mvt({ type: 'revenu', montant: 76000, date: '2026-12-22', compteId: 'courant', categorieId: 'salaire' }),
+    ] }
+    expect(resumeMois(d, '2026-12').revenus).toBe(70000)
+    expect(resumeMois(d, '2027-01').revenus).toBe(76000)
   })
 
   it('50/30/20 : la nature de la sous-catégorie l’emporte (Spotify = loisir)', () => {

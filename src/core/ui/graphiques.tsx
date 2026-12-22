@@ -167,7 +167,7 @@ export function GraphiqueLignes({
 
 /** Barres empilées (ex. charge hebdo vélo + course), avec repère optionnel (ex. charge prévue). */
 export function GraphiqueBarres({
-  etiquettes, series, repere, format = (n) => String(Math.round(n)), formatAxe: formatAxeDonne,
+  etiquettes, series, repere, format = (n) => String(Math.round(n)), formatAxe: formatAxeDonne, valeurBarre, toutesEtiquettes,
 }: {
   etiquettes: string[]
   series: { nom: string; couleur: string; valeurs: number[] }[]
@@ -175,6 +175,10 @@ export function GraphiqueBarres({
   format?: (n: number) => string
   /** Graduations de l'axe (plus courtes) ; par défaut `format` */
   formatAxe?: (n: number) => string
+  /** Total écrit au-dessus de chaque barre (ex. « 2,3k ») */
+  valeurBarre?: (n: number) => string
+  /** Une étiquette sous chaque barre sur deux (au lieu de la 1re, celle du milieu et la dernière) */
+  toutesEtiquettes?: boolean
 }) {
   const formatAxe = formatAxeDonne ?? format
   const { ref, largeur } = useLargeur()
@@ -188,7 +192,10 @@ export function GraphiqueBarres({
   const hp = H - MARGE.haut - MARGE.bas
   const pas = lp / n
   const lb = Math.min(28, pas * 0.6)
-  const y = (v: number) => MARGE.haut + hp - (v / e.max) * hp
+  // Place pour le chiffre au-dessus de la plus haute barre
+  const haut = MARGE.haut + (valeurBarre ? 12 : 0)
+  const hpb = H - haut - MARGE.bas
+  const y = (v: number) => haut + hpb - (v / e.max) * hpb
   const graduations = Array.from({ length: Math.round(e.max / e.pas) + 1 }, (_, i) => i * e.pas)
 
   return (
@@ -221,7 +228,10 @@ export function GraphiqueBarres({
               {repere?.valeurs[i] !== undefined && (
                 <line x1={cx - lb / 2 - 3} x2={cx + lb / 2 + 3} y1={y(repere.valeurs[i]!)} y2={y(repere.valeurs[i]!)} stroke="var(--color-texte)" strokeWidth={2} strokeDasharray="3 2" />
               )}
-              {(i === 0 || i === n - 1 || i === Math.floor(n / 2)) && (
+              {valeurBarre && totaux[i] > 0 && (
+                <text x={cx} y={(repere?.valeurs[i] !== undefined && y(totaux[i]) - y(repere.valeurs[i]!) >= 0 && y(totaux[i]) - y(repere.valeurs[i]!) < 16 ? y(repere.valeurs[i]!) : y(totaux[i])) - 5} textAnchor="middle" fontSize="9.5" fontWeight="600" fill="var(--color-texte-2)">{valeurBarre(totaux[i])}</text>
+              )}
+              {(toutesEtiquettes ? (n - 1 - i) % 2 === 0 : i === 0 || i === n - 1 || i === Math.floor(n / 2)) && (
                 <text x={cx} y={H - 6} textAnchor="middle" fontSize="10" fill="var(--color-texte-3)">{et}</text>
               )}
             </g>

@@ -8,6 +8,7 @@ import { aujourdhui, decalerJour } from '../../../core/dates'
 import { duree, formatNombre } from '../../../core/format'
 import { Aide } from '../../../core/ui/Aide'
 import { Carte } from '../../../core/ui/Carte'
+import { GraphiqueBarres } from '../../../core/ui/graphiques'
 import { AIDES } from '../aides'
 import { useReglagesEntrainement } from '../reglagesEntrainement'
 import { CLE_SAISON_FIXE, etapesDe, normaliserSaison, type JourFixe, type SaisonFixe, type SemaineFixe } from './saisonFixe'
@@ -286,6 +287,7 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
         )}
         {suivante && <p className="mt-2.5 border-t border-bordure pt-2 text-[13px] text-texte-3">Puis : 🏁 {suivante.nom} le {longue(suivante.jour)}</p>}
       </Carte>
+      <KjParSemaine saison={saison} k={k} />
       <Carte>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[13px] text-texte-2">
           {CATS.map(([, l, c]) => <span key={l} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: c }} />{l}</span>)}
@@ -327,5 +329,35 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
         )}
       </Carte>
     </div>
+  )
+}
+
+/** Format court des kJ au-dessus des barres : 2 345 → « 2,3k » */
+const kjCourt = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace('.', ',')}k` : String(Math.round(n)))
+
+/**
+ * kJ vélo faits chaque semaine (maquette A validée le 22/12/2026) : les 12 dernières semaines jusqu'à celle en cours,
+ * avec en pointillés les kJ prévus par la saison (watts recalés sur la CP actuelle). Le passé seulement.
+ */
+function KjParSemaine({ saison, k }: { saison: SaisonFixe; k: number }) {
+  const auj = aujourdhui()
+  const lundis = Array.from({ length: 12 }, (_, i) => decalerJour(lundiDe(auj), -7 * (11 - i)))
+  const faits = useLiveQuery(async () => {
+    const c = await chargerContexte()
+    const seances = (await db.seances.where('date').between(lundis[0], auj, true, true).toArray()).filter((x) => x.sport === 'velo')
+    return lundis.map((l) => Math.round(seances.filter((x) => x.date >= l && x.date <= decalerJour(l, 6)).reduce((t, x) => t + (kjDe(x, c) ?? 0), 0)))
+  }, [lundis[0], auj])
+  if (!faits) return null
+  // Pas de semaines vides avant la première sortie
+  const debut = Math.max(0, faits.findIndex((v) => v > 0))
+  const prevu = (l: string) => { const w = saison.semaines.find((s) => s.lundi === l); return w?.kj ? Math.round(w.kj * k) : undefined }
+  const garde = lundis.slice(debut)
+  return (
+    <Carte titre="kJ par semaine">
+      <GraphiqueBarres etiquettes={garde.map((l) => (l === lundiDe(auj) ? 'Cette sem.' : court(l)))} toutesEtiquettes valeurBarre={kjCourt}
+        format={(n) => `${formatNombre(Math.round(n))} kJ`} formatAxe={kjCourt}
+        series={[{ nom: 'Fait', couleur: 'var(--color-accent)', valeurs: faits.slice(debut) }]}
+        repere={{ nom: 'Prévu', valeurs: garde.map(prevu) }} />
+    </Carte>
   )
 }

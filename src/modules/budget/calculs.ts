@@ -1,6 +1,6 @@
 import { decalerJour, depuisJour, ecartJours } from '../../core/dates'
 import { teinte } from './teinte'
-import type { Abonnement, Categorie, Compte, EtatAbonnement, Mouvement, Plafond, Releve } from './types'
+import type { Abonnement, Categorie, Compte, EtatAbonnement, Mouvement, Plafond, Releve, TypeCompte } from './types'
 
 /**
  * Calculs du module Budget (fonctions pures, testées). Montants en centimes.
@@ -326,8 +326,14 @@ export function moisServi(m: Mouvement, d: Pick<Donnees, 'abonnements' | 'catego
   for (const a of attendus)
     for (const mois of [-1, 0, 1].map((n) => decalerMois(moisDe(m.date), n)))
       if (proche(a, mois)) return decalerMois(mois, 1)
+  // Salaire (22/12/2026) : celui reçu à partir du 15 sert au mois suivant, même s'il arrive avant le 25 (paye avancée
+  // avant Noël) : sinon le mois en compte deux
+  if (m.type === 'revenu' && racine(m.categorieId, d.categories) === 'salaire' && Number(m.date.slice(8)) >= JOUR_SALAIRE_MOIS_SUIVANT) return decalerMois(moisDe(m.date), 1)
   return moisDuRevenu(m.date)
 }
+
+/** Jour à partir duquel un salaire sert au mois suivant */
+export const JOUR_SALAIRE_MOIS_SUIVANT = 15
 
 /** Abonnement de revenu (catégorie de revenu) : un revenu régulier attendu (salaire, bourse…). */
 export const estRevenuAttendu = (a: Abonnement, d: Pick<Donnees, 'categories'>) => d.categories.find((c) => c.id === a.categorieId)?.genre === 'revenu'
@@ -373,8 +379,32 @@ export interface ResumeMois {
   fixesRestantes: number
   /** Versé sur les comptes d'investissement (investissements et virements vers un placement) */
   investi: number
-  /** Mis de côté : revenus − dépenses (un passage du livret au PEA n'est pas de l'épargne nouvelle) */
+  /** Mis de côté pour de vrai (22/12/2026) : voir misDeCoteDuMois */
   epargne: number
+  /** Revenus − dépenses */
+  solde: number
+}
+
+/** Comptes où l'on met de côté : livrets, compte joint, placements */
+const DE_COTE: TypeCompte[] = ['epargne', 'joint', 'investissement']
+
+/**
+ * Mis de côté pendant un mois (22/12/2026, Titouan : « un vrai compteur d'épargne mensuel ») : tout ce qui arrive sur un
+ * livret, le compte joint ou un placement depuis un autre compte (virement, « Investir »), plus un revenu versé
+ * directement dessus ; moins ce qui en est repris (vers le courant, les espèces) ou payé avec. Un passage entre deux de
+ * ces comptes (livret A → livret Jeune, livret → PEA) ne compte pas : chaque euro une seule fois. Les gains de la
+ * bourse n'y sont pas.
+ */
+export function misDeCoteDuMois(d: Pick<Donnees, 'comptes' | 'mouvements'>, mois: string) {
+  const deCote = (id?: string) => DE_COTE.includes(d.comptes.find((c) => c.id === id)?.type as TypeCompte)
+  return d.mouvements.filter((m) => moisDe(m.date) === mois).reduce((s, m) => {
+    if (m.type === 'virement' || m.type === 'investissement') {
+      const vers = deCote(m.versCompteId), de = deCote(m.compteId)
+      return s + (vers && !de ? m.montant : de && !vers ? -m.montant : 0)
+    }
+    if (!deCote(m.compteId)) return s
+    return s + (m.type === 'revenu' ? m.montant : m.type === 'depense' ? -m.montant : 0)
+  }, 0)
 }
 
 export function resumeMois(d: Donnees, mois: string): ResumeMois {
@@ -390,7 +420,7 @@ export function resumeMois(d: Donnees, mois: string): ResumeMois {
     return s
   }, 0)
   const fixesRestantes = fixesRestantesDuMois(d, mois)
-  return { revenus, depenses, fixesRestantes, investi, epargne: revenus - depenses }
+  return { revenus, depenses, fixesRestantes, investi, epargne: misDeCoteDuMois(d, mois), solde: revenus - depenses }
 }
 
 /**
@@ -426,7 +456,7 @@ function fixesRestantesDuMois(d: Donnees, mois: string) {
 /**
  * Règle 50/30/20 (E. Warren) : besoins, loisirs et épargne d'un mois, en part des revenus du mois.
  * Besoin ou loisir : celui de la sous-catégorie s'il est précisé (ex. Spotify = loisir), sinon celui de la catégorie.
- * Épargne = revenus − dépenses. Dépenses sans nature (ex. « À catégoriser ») : à part.
+ * Épargne = mis de côté pour de vrai (misDeCoteDuMois). Dépenses sans nature (ex. « À catégoriser ») : à part.
  */
 export function repartition503020(d: Donnees, mois: string) {
   const parCat = depensesParCategorie(d.mouvements, d.categories, mois, true)

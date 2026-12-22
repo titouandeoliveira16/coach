@@ -27,7 +27,7 @@ export function Bilan({ d, mois, rituel = false }: { d: Donnees; mois: string; r
       <div className="text-base">
         {ligne('Revenus', b.resume.revenus)}
         {ligne('Dépenses', b.resume.depenses)}
-        {ligne(`Mis de côté${b.resume.revenus > 0 && b.solde > 0 ? ` (${pct(b.solde)})` : ''}`, b.solde, { signe: true })}
+        {ligne(`Mis de côté${b.resume.revenus > 0 && b.resume.epargne > 0 ? ` (${pct(b.resume.epargne)})` : ''}`, b.resume.epargne, { signe: true })}
       </div>
 
       {!detail && <button type="button" onClick={() => setDetail(true)} className="min-h-9 font-semibold text-accent">Voir le détail ›</button>}

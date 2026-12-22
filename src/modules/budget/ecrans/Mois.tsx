@@ -116,22 +116,22 @@ export function Mois() {
         <Carte>
           <p className="text-sm text-texte-2">Mis de côté en {nomMois(mois).split(' ')[0]}</p>
           <p className="chiffre text-[min(3rem,12vw)] leading-tight whitespace-nowrap" style={{ color: r.epargne < 0 ? ETAT.rouge : undefined }}>{formatEuros(r.epargne, { signe: true })}</p>
-          <p className="mt-1 text-sm text-texte-3">{formatEuros(r.revenus)} de revenus − {formatEuros(r.depenses)} dépensés</p>
+          <p className="mt-1 text-sm text-texte-3">Versé sur tes livrets et placements, moins ce que tu en as repris</p>
           <button type="button" onClick={() => setVoirBilan(true)} className="mt-1 min-h-9 text-sm font-semibold text-accent">Bilan du mois ›</button>
         </Carte>
       )}
 
-      {/* Une ligne au lieu de deux cartes (audit du 3/12/2026). « Épargné » seulement à partir du 20 : avant, le salaire
-          vient d'arriver et peu de dépenses sont passées, le chiffre est trompeur */}
+      {/* Une ligne au lieu de deux cartes (audit du 3/12/2026). « Mis de côté » tout le mois depuis le 22/12/2026 : c'est
+          l'argent vraiment versé sur l'épargne, juste dès le 1er */}
       {enCours && (objectifs ? (
         // Objectifs du mois (3/12/2026) : livrets et placements, réglés dans Patrimoine
         <Link to="/budget/patrimoine" className="flex justify-between gap-2 whitespace-nowrap rounded-[14px] bg-surface px-4 py-2.5 text-sm text-texte-2">
           {!!reglages.objectifEpargne && <span>{d.comptes.some((c) => c.type === 'joint' && !c.archive) ? 'Livrets et joint' : 'Livrets'} <b className="chiffre text-texte">{formatEuros(verseEpargneDuMois(d, mois))}</b> / {formatEuros(reglages.objectifEpargne)}</span>}
           {!!reglages.objectifInvest && <span>Investi <b className="chiffre text-texte">{formatEuros(r.investi)}</b> / {formatEuros(reglages.objectifInvest)}</span>}
         </Link>
-      ) : (r.investi > 0 || Number(jour.slice(8)) >= 20) && (
+      ) : (
         <div className="flex justify-between gap-2 rounded-[14px] bg-surface px-4 py-2.5 text-sm text-texte-2">
-          {Number(jour.slice(8)) >= 20 && <span>Mis de côté <b className="chiffre" style={{ color: r.epargne < 0 ? ETAT.rouge : 'var(--color-texte)' }}>{formatEuros(r.epargne, { signe: true })}</b><Aide titre="Mis de côté ce mois-ci" texte="Revenus du mois − dépenses du mois, jusqu'à aujourd'hui. Il bouge jusqu'à la fin du mois. Un virement d'un livret vers un placement n'est pas de l'épargne en plus." /></span>}
+          <span>Mis de côté <b className="chiffre" style={{ color: r.epargne < 0 ? ETAT.rouge : 'var(--color-texte)' }}>{formatEuros(r.epargne, { signe: true })}</b><Aide titre="Mis de côté ce mois-ci" texte="Tout ce que tu as mis ce mois-ci sur tes livrets, le compte joint ou tes placements (virements, « Investir », argent reçu directement dessus), moins ce que tu en as repris. Un passage d'un livret à l'autre ou vers un placement compte une seule fois ; les gains de la bourse ne comptent pas." /></span>
           <span>Investi <b className="chiffre text-texte">{formatEuros(r.investi)}</b></span>
         </div>
       ))}

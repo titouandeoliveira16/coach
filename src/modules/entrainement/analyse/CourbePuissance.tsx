@@ -31,7 +31,7 @@ export function CourbePuissance({ pied }: { pied?: ReactNode } = {}) {
   const importes = useLiveQuery(async () => ((await db.reglages.get('recordsPuissance'))?.valeur as RecordsImportes | undefined) ?? {})
   if (!seances || !importes) return null
   const depuis = decalerJour(aujourdhui(), -42)
-  const meilleur = (d: number, recent: boolean): Effort | undefined => {
+  const meilleurSur = (d: number, recent: boolean): Effort | undefined => {
     const efforts: Effort[] = seances
       .filter((s) => !recent || s.date > depuis)
       .flatMap((s) => (s.meilleurs?.[d] ? [{ w: s.meilleurs[d], date: s.date }] : []))
@@ -39,6 +39,11 @@ export function CourbePuissance({ pied }: { pied?: ReactNode } = {}) {
     if (garmin && (!recent || garmin.date > depuis)) efforts.push(garmin)
     return efforts.reduce<Effort | undefined>((m, e) => (!m || e.w > m.w ? e : m), undefined)
   }
+  // Une puissance tenue sur une durée l'a été aussi sur toute durée plus courte (22/12/2026 : 353 W sur 5′ en août,
+  // mais 323 W affichés sur 3′) : le record d'une durée est le meilleur des records de cette durée ou plus longs
+  const durees = [...new Set([...seances.flatMap((s) => Object.keys(s.meilleurs ?? {})), ...Object.keys(importes)].map(Number))]
+  const meilleur = (d: number, recent: boolean): Effort | undefined =>
+    durees.filter((x) => x >= d).map((x) => meilleurSur(x, recent)).reduce<Effort | undefined>((m, e) => (e && (!m || e.w > m.w) ? e : m), undefined)
   const record = DUREES_COURBE.map((d) => meilleur(d, false))
   const recent = DUREES_COURBE.map((d) => meilleur(d, true))
   if (!record.some(Boolean)) return null
