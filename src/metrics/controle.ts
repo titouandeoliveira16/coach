@@ -290,23 +290,38 @@ export function controlerSeance(o: {
    */
   /** Fenêtres du fichier déjà prises par un effort à fond : un autre effort ne peut pas les reprendre */
   const prisAFond: [number, number][] = []
+  /** Tours déjà pris par un effort à fond */
+  const toursPris = new Set<number>()
   const meilleursPics = (idx: number[]) => {
     const d = Math.max(...idx.map((i) => plat[i].dureeSec))
     if (!W.length || !idx.length || d <= 0) return undefined
     // Efforts courts (1′ au plus, 21/12/2026 : 10″ fait à 979 W lu à 590 W, l'effort était parti plus loin que les
     // 3 min tolérées) : cherchés dans toute la séance. Efforts longs (test CP) : autour de l'heure prévue.
     const court = d <= 60
+    const pos = (i: number) => (k !== undefined ? debutsTours[k + i] : plat[i].debutSec + off)
     // Tours de l'enregistrement gardé (Zwift en crée un par étape : 10″, 30″, 1′ ; dehors, les circuits du compteur) :
     // leur moyenne telle quelle, c'est la référence (21/12/2026, demande de Titouan). Le fichier seulement sans tour.
     if (court) {
-      const tours = (o.tours ?? []).filter((t) => t.w >= cpW && Math.abs(t.dureeSec - d) <= Math.max(2, d * 0.25))
-      if (tours.length >= idx.length) {
-        const gardes = tours.map((t, i) => ({ t, i })).sort((x, y) => y.t.w - x.t.w).slice(0, idx.length).sort((x, y) => x.i - y.i)
-        return gardes.map(({ t }) => ({ w: t.w, fc: t.fc }))
+      // Chaque série prend SES tours (24/12/2026 : 2 séries de 8 sprints lues avec les 8 meilleurs tours de toute la
+      // séance, les mêmes pour les deux) : les tours qui collent, pas encore pris, en suivant, au plus près de l'heure prévue
+      const tours = o.tours ?? []
+      const colle = (j: number) => !toursPris.has(j) && tours[j].w >= cpW && Math.abs(tours[j].dureeSec - d) <= Math.max(2, d * 0.25)
+      const cand = tours.map((_, j) => j).filter(colle)
+      if (cand.length >= idx.length) {
+        // Tours calés sur le plan (Zwift : un tour par étape) : ceux des étapes elles-mêmes
+        const cales = k !== undefined && idx.every((i) => k + i < tours.length && colle(k + i)) ? idx.map((i) => k + i) : undefined
+        let gardes = cales
+        if (!gardes) {
+          const cible = pos(idx[0])
+          let mieux = 0
+          for (let r = 1; r + idx.length <= cand.length; r++) if (Math.abs(debutsTours[cand[r]] - cible) < Math.abs(debutsTours[cand[mieux]] - cible)) mieux = r
+          gardes = cand.slice(mieux, mieux + idx.length)
+        }
+        for (const j of gardes) toursPris.add(j)
+        return gardes.map((j) => ({ w: tours[j].w, fc: tours[j].fc }))
       }
     }
     const marge = 180
-    const pos = (i: number) => (k !== undefined ? debutsTours[k + i] : plat[i].debutSec + off)
     const a = court ? 0 : Math.max(0, Math.min(...idx.map(pos)) - marge)
     const b = court ? W.length : Math.min(W.length, Math.max(...idx.map((i) => pos(i) + plat[i].dureeSec)) + marge)
     if (b - a < d) return undefined
