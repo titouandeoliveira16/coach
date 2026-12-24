@@ -6,7 +6,7 @@ d'entraîneur de l'appli). Référence à consulter avant toute modification du 
 
 Sources entre crochets : [Étude …] recherche publiée · [Relecteur] relecteur scientifique · [CPA] · [Baptiste] · [Kevin] ·
 [Invité] bike fitter ou capteurs · [Methodic] · [Antonin] · [Choix] choix d'entraîneur de l'appli sans étude qui le fixe.
-Version du 1er décembre 2026, complétée le 13 décembre 2026 (courses FFC Access, partie 23 ; prépa élite de Mathias, Methodic) et le 24 décembre 2026 (prépa Étape du Tour 2026 de Mathias, partie 24).
+Version du 1er décembre 2026, complétée le 13 décembre 2026 (courses FFC Access, partie 23 ; prépa élite de Mathias, Methodic) et le 24 décembre 2026 (prépa Étape du Tour 2026 de Mathias, partie 24 ; vidéo musculation CPA relue, partie 15).
 
 
 ## 1. Les principes de base
@@ -477,20 +477,24 @@ Version du 1er décembre 2026, complétée le 13 décembre 2026 (courses FFC Acc
 ### 15.1 Pourquoi
 
 - Pas pour la force maximale (on n'en a jamais besoin sur le vélo), mais pour le coup de pédale, le recrutement, la résistance à la fatigue et la qualité musculaire, sans prise de poids [CPA]
-- RFD (taux de développement de la force) : la force maximale arrive plus tôt dans le cycle de pédalage ; ≈ +16 % chez Rønnestad ; on dépense moins pour les mêmes watts [CPA] [Étude Rønnestad ; Sunde]
+- RFD (taux de développement de la force) : la force maximale arrive plus tôt dans le cycle de pédalage ; on dépense moins pour les mêmes watts [CPA] ; « +16 % chez Rønnestad » non retrouvé, Sunde 2010 rapporte +26 % au demi-squat avec une meilleure économie de pédalage [Étude Sunde 2010] [Relecteur]
 - Système nerveux : la musculation lourde donne accès à des unités motrices inaccessibles à vélo ; les premiers gains sont nerveux ; disposer de nouvelles unités « redébloque » de la puissance en fin d'effort [CPA]
 - Fibres : recruter les IIx en musculation puis les utiliser à vélo les rend plus oxydatives [CPA]
 - Section du muscle augmentée sans prise de poids, fibres mieux organisées, W/kg en hausse [CPA]
 - Ajoutée à l'endurance, la musculation lourde améliore l'économie de pédalage et la performance des cyclistes entraînés [Étude Rønnestad 2010, 2011, 2014 ; Aagaard 2011 ; Vikmoen 2016 ; Llanos-Lagos 2025]
 - Santé : genoux, chevilles, hanches plus solides ; densité osseuse (le vélo et un déficit énergétique la dégradent ; les charges lourdes et les impacts l'améliorent) ; mobilité active [CPA]
 - La musculation réduit nettement les blessures [Étude Lauersen 2014, 2018]
-- Les gains sont marginaux et difficiles à percevoir soi-même ; c'est pour ça qu'il faut se fier aux méta-analyses [CPA]
+- Les gains sont marginaux et difficiles à percevoir soi-même (on change plusieurs choses à la fois, la progression est lente) ; c'est pour ça qu'il faut se fier aux méta-analyses plutôt qu'à une étude isolée [CPA]
+- Élites : 10 semaines de musculation ajoutée améliorent la puissance sur 40 min [Étude Rønnestad 2010-2011, cité par CPA] ; chez des femmes cyclistes aussi (40 min à fond) [Étude Vikmoen 2016], mais une autre étude chez des femmes ne trouve rien : preuve mince [Relecteur]
+- Pour le sprint, sprinter sur le vélo fait mieux que la musculation (spécificité, coordination) ; la muscu n'est pas réservée aux sprinteurs : tous les profils pros en font [CPA]
+- Pas de conversion magique : les fibres IIx recrutées en muscu puis utilisées à vélo deviennent plus oxydatives (hybrides) [CPA], nuancé par Methodic (15.2)
 
 ### 15.2 Comment
 
 - Methodic : force maximale en salle, lourd, proche de l'échec ; squats et fentes, presse, leg extension et leg curl ; gainage pour mieux transmettre la puissance ; c'est le « game changer » de l'hiver [Methodic]
 - Nuance : la « conversion » de fibres rapides en lentes est très limitée chez l'humain ; les gains passent surtout par l'efficacité neuromusculaire et l'économie de pédalage [Methodic]
-- Lourde, en amplitude complète : le squat complet est au moins aussi efficace que le demi avec moins de charge, plus sûr avec les sécurités du rack [CPA]
+- Lourde, en amplitude complète : le squat complet est au moins aussi efficace que le demi avec moins de charge, plus sûr avec les sécurités du rack, et c'est aussi le travail de mobilité (amplitude complète sous charge, mieux que les étirements passifs) [CPA]
+- Amplitude (relecture du 24/12/2026) : chez des non-cyclistes, l'amplitude complète donne plus de force et de muscle aux jambes [Étude Pallarés 2021, méta-analyse ; Bloomquist 2013 ; Kubo 2019 ; Hartmann 2012] ; squat complet seul à progresser à toutes les profondeurs et meilleur Wingate, le demi-squat seul groupe avec plus de douleurs [Étude Pallarés 2020] ; avis contraire : quart de squat meilleur pour saut et sprint [Étude Rhea 2016] ; chez les cyclistes, aucune comparaison : tous les protocoles qui marchent utilisent le demi-squat (Rønnestad 2010, Sunde 2010, Vikmoen 2016) ; preuve modérée, venue de non-cyclistes [Relecteur]
 - 4 exercices, 3 séries de 4 à 10 répétitions, 2 fois par semaine [Étude Vikmoen 2016] : demi-squat ou squat, presse à une jambe, soulevé roumain ou leg curl lourd, mollets [Choix]
 - Charge lourde = 1 ou 2 répétitions en réserve : aller à l'échec n'apporte pas plus [Étude Grgic 2022 ; Refalo 2023 ; Robinson 2024]
 - Endurance de force (15-30 répétitions) : aucun gain sur le vélo dans le seul essai chez des cyclistes ; la force lourde est la seule soutenue [Étude Jackson 2007 ; Rønnestad & Mujika 2014]
@@ -505,7 +509,8 @@ Version du 1er décembre 2026, complétée le 13 décembre 2026 (courses FFC Acc
 - Elle doit s'ajouter au vélo : avec 6 h par semaine, 6 h de vélo battent 4 h de vélo + musculation ; créneau tôt le matin ou tard le soir, séances courtes [CPA]
 - Placement : un jour sans vélo, sinon le soir d'une séance dure, à 3 h au moins (sinon la muscu freine la puissance explosive) [Étude Schumann 2022] ; l'endurance baisse surtout 24 à 72 h après une muscu à fort excentrique [Étude Doma 2017, 2019]
 - Arrêt : jusqu'à 3 semaines, la force ne bouge presque pas [Étude McMaster 2013] ; au-delà, elle revient vite [Étude Blocquiaux 2020] ; une semaine sans muscu fait perdre un peu de force [Étude Coleman 2024]
-- Pas de programme au hasard (bodybuilding, vidéos pour grossir les cuisses) [CPA]
+- Pas de programme au hasard (bodybuilding, vidéos pour grossir les cuisses) : de la force lourde, spécifique [CPA]
+- Le gainage vient de lui-même avec des charges lourdes sur le dos (gainage actif) [CPA]
 - Gainage statique type planche : aucun intérêt prouvé pour le vélo ; le gainage actif sous charge lourde est pertinent [CPA]
 - Mineurs : pas de muscu lourde sans encadrement ni accord d'un parent [Étude Faigenbaum 2009]
 - Prévention : renforcement (risque de blessure ÷ 3 dans les essais, surtout encadré) [Étude Lauersen 2014 ; Wu 2024] ; isométrie pour tendon rotulien (mitigé) [Étude Rio 2015 ; Clifford 2020] ; excentrique des mollets pour le tendon d'Achille [Étude Alfredson 1998]
@@ -677,7 +682,7 @@ Relecture du 6/12/2026 : une cible par séance, en grammes de glucides, jamais p
 - Ordre de la saison pour une cyclo de montagne : finir par les seuils [CPA] ; base au 1er seuil, seuils, VO2 en fin de prépa, puis spécifique [Methodic] ; à charge égale l'ordre change peu [Étude Sylta 2016]
 - Séances dures : 1 pour ~6 h/semaine, 2 en général [CPA] ; 2 dès 4 jours de vélo [Methodic]
 - Travail au 1er seuil : une séance intermédiaire, blocs de 10-20 min [CPA] ; séance dédiée jusqu'à 1 × 60′ + blocs dans la longue + rappel [Methodic]
-- Durabilité : intervalles à la CP en fin de sortie longue [Antonin] ; être frais pour une séance intense, la musculation est ce qui est prouvé [CPA]
+- Durabilité : intervalles à la CP en fin de sortie longue [Antonin] ; être frais pour une séance intense, la musculation est ce qui est prouvé, les exos en fin de sortie ne sont « pas encore convaincants » [CPA] ; appli : une longue sur deux avant les objectifs, la muscu restant la base (partie 21)
 - Sprints : 7 s, 4 à 8, dans une Z2 [Choix] [Methodic] ; 6 à 10 × 10-15 s en séance dédiée [Antonin] ; répétitions de sprint (10/50, 30 s/4 min) [CPA]
 - Tests CP : 2 à 3 par an [CPA] ; toutes les 5 à 8 semaines [Choix] [Methodic]
 - Hausse de charge : charge régulière, stable suffit [CPA] ; +10 % par semaine validée [Choix] ; aucune étude ne fixe le bon rythme [Relecteur]
