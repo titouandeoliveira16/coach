@@ -144,7 +144,7 @@ for i, s in enumerate(S):
     for k, j in enumerate(s['jours']):
         seg = j['seg']
         if j['t'] in ('dur', 'sv1'):
-            efforts = [x for x in (seg[7:] if len(seg) > 2 and seg[0][0] == 5 and seg[1][0] == 2 else seg[2:]) if x[1] > 0.68 * CP and x[0] >= 0.25]  # sans la minute d'éveil de l'échauffement
+            efforts = [x for x in (seg[7:] if len(seg) > 2 and seg[0][0] == 5 and seg[1][0] == 2 else seg[8:] if len(seg) > 3 and seg[0][0] == 5 and seg[1][0] == 5 and seg[2][0] == 2 else seg[2:]) if x[1] > 0.68 * CP and x[0] >= 0.25]  # sans la minute d'éveil de l'échauffement
             durees = Counter(round(x[0], 2) for x in efforts)
             if len(durees) > 1 and not any(w in j['titre'] for w in ('30/15', '40/20', 'Test', 'shuttling', 'relances', 'départ')): pb.append(f"S{i+1} {j['titre']} : blocs de longueurs différentes {dict(durees)}")
             if not 40 <= j['min'] <= 75: pb.append(f"S{i+1} {j['titre']} : {j['min']} min")
