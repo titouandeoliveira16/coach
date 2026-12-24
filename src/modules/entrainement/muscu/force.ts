@@ -44,11 +44,12 @@ export interface ExoForce {
 export const EXOS: Record<Lieu, ExoForce[]> = {
   salle: [
     {
-      id: 'squat', nom: 'Demi-squat', materiel: 'barre guidée ou barre libre', picto: 'squat', pas: 5,
-      etapes: ['Barre sur le haut du dos, pieds largeur de hanches.', 'Descends lentement (2-3 s) jusqu’à un angle droit au genou, genoux dans l’axe des pieds.', 'Remonte vite et fort, dos droit, talons au sol.'],
-      securite: 'Inspire et bloque l’air en gainant le ventre avant de descendre, souffle en remontant. Dos neutre, jamais arrondi.',
+      // Squat complet depuis le 24/12/2026 (demande de Titouan, relu) : avant, demi-squat à l'angle droit
+      id: 'squat', nom: 'Squat', materiel: 'barre guidée ou barre libre, dans un rack', picto: 'squat', pas: 5,
+      etapes: ['Barre sur le haut du dos, pieds largeur de hanches ou un peu plus, pointes légèrement ouvertes.', 'Descends lentement (2-3 s) jusqu’aux cuisses parallèles au sol ou plus bas, si tu y arrives sans douleur, dos droit et talons au sol ; sinon, arrête-toi à l’angle droit au genou.', 'Remonte vite et fort, genoux dans l’axe des pieds.'],
+      securite: 'Règle les sécurités du rack juste sous ton point le plus bas : si tu ne remontes pas, tu poses la barre dessus. Inspire et bloque l’air en gainant le ventre avant de descendre, souffle en remontant. Dos neutre, jamais arrondi. Plus bas, la charge est plus légère : c’est normal.',
       genoux: [1, 'Descends lentement (2-3 s) un peu moins bas qu’un angle droit au genou, et arrête-toi avant toute douleur.'],
-      pourquoi: 'L’exercice de base de tous les protocoles testés chez des cyclistes (Rønnestad 2010 ; Sunde 2010).',
+      pourquoi: 'L’exercice de base de tous les protocoles testés chez des cyclistes, en demi-squat (Rønnestad 2010 ; Sunde 2010 ; Vikmoen 2016). Chez d’autres sportifs, descendre plus bas donne au moins autant de force et de muscle avec moins de charge (Pallarés 2021, 16 études) ; c’est aussi ton travail de mobilité.',
     },
     {
       id: 'presse', nom: 'Presse à une jambe', materiel: 'presse à cuisses', picto: 'fente', unilateral: true, pas: 5,
