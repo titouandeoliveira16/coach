@@ -1,7 +1,8 @@
 import { db } from '../../../core/db'
 import { enregistrer } from '../../../core/stockage'
 import type { Etape } from '../../../metrics/programme'
-import type { SeancePrevue } from '../types'
+import { facteurDehors, recalerEtapes } from '../../../metrics/lieu'
+import type { ReglagesEntrainement, SeancePrevue } from '../types'
 import { adapterDuJour } from './adaptation'
 
 /**
@@ -33,11 +34,19 @@ export async function noterVersionDuJour(v: VersionDuJour) {
  * la version raccourcie (sinon « Séance pas tenue » alors que tu as fait ce qui était demandé) ; un jour rouge, pas de
  * contrôle (l'endurance basse n'a pas de plage à tenir).
  */
-export async function etapesAControler(p: SeancePrevue): Promise<Etape[] | undefined> {
-  const etapes = p.velo?.etapes
+/** Facteur des sorties dehors d'après tes réglages (1 sans CP de dehors ou si l'écart est faible). */
+export async function facteurDehorsActuel() {
+  const r = (await db.reglages.get('entrainement'))?.valeur as Partial<ReglagesEntrainement> | undefined
+  return facteurDehors(r?.cpW, r?.cpDehorsW)
+}
+
+export async function etapesAControler(p: SeancePrevue, dehors = false): Promise<Etape[] | undefined> {
+  // Sortie dehors avec une CP de dehors (24/12/2026) : plages recalées sur elle
+  const k = dehors ? await facteurDehorsActuel() : 1
+  const etapes = p.velo?.etapes && recalerEtapes(p.velo.etapes, k)
   const d = await db.decisions.get(p.date)
   if (!etapes || !d || d.force || d.couleur === 'vert') return etapes
   if (d.couleur === 'rouge') return undefined
   const a = adapterDuJour(p, 'orange')
-  return a.modifiee && a.etapes?.length ? a.etapes : etapes
+  return a.modifiee && a.etapes?.length ? recalerEtapes(a.etapes, k) : etapes
 }

@@ -6,6 +6,8 @@ import { useReglage } from '../../../core/reglages'
 import { envoyerSeanceIgpsport, type EnvoiIgpsport } from '../import/igpsport'
 import { appliInterieur, libelleEnvoiMontre } from '../appareils'
 import type { ProfilSportif } from '../reglages/ProfilSportif'
+import { useReglagesEntrainement } from '../reglagesEntrainement'
+import { facteurDehors } from '../../../metrics/lieu'
 
 
 /** « Envoyer à Garmin » / « Envoyer à Zwift » : la séance part dans ton calendrier Intervals.icu, qui la transmet. */
@@ -28,6 +30,9 @@ export function BoutonsEnvoi({ p, etapes }: { p: SeancePrevue; etapes: Etape[] }
   const [occupe, setOccupe] = useState(false)
   const [message, setMessage] = useState<string>()
   const [menu, setMenu] = useState(false)
+  // CP de dehors (24/12/2026) : la montre et le compteur reçoivent les watts de dehors
+  const [r] = useReglagesEntrainement()
+  const kDehors = facteurDehors(r.cpW, r.cpDehorsW)
   if (envoi === undefined) return null
 
   const agir = async (f: () => Promise<void>, ok: string) => {
@@ -74,6 +79,9 @@ export function BoutonsEnvoi({ p, etapes }: { p: SeancePrevue; etapes: Etape[] }
           onClick={() => agir(() => envoyerSeanceIgpsport(p, etapes), 'Envoyée ✓ Ouvre l’appli iGPSPORT (compteur appairé) : elle est dans tes entraînements, au nom de son jour.')}>
           {envoyeCompteur ? `↻ Renvoyer à mon compteur (envoyée le ${new Date(envoyeCompteur).toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' })})` : 'Envoyer à mon compteur (iGPSPORT)'}
         </button>
+      )}
+      {kDehors !== 1 && (montre || compteurIgp) && (
+        <p className="mt-1 text-xs text-texte-3">Montre et compteur : watts de dehors ({kDehors > 1 ? '+' : '−'}{Math.round(Math.abs(kDehors - 1) * 100)} %, ta CP dehors {r.cpDehorsW} W){zwift ? ` ; ${interieur} : ceux de dedans` : ''}.</p>
       )}
       {occupe && <p className="mt-1 text-xs text-texte-3">Envoi…</p>}
       <p role="status" aria-live="polite" className={`text-xs text-texte-3 ${message ? 'mt-1' : ''}`}>{message}</p>

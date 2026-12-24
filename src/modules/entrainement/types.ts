@@ -48,8 +48,10 @@ export interface MesureMatin {
 export interface ReglagesEntrainement {
   /** Vitesse maximale aérobie (km/h) */
   vmaKmh?: number
-  /** Puissance critique (W) */
+  /** Puissance critique (W) : celle de dedans (home trainer), qui sert à toutes les séances */
   cpW?: number
+  /** CP testée dehors (24/12/2026) : sert seulement aux sorties dehors, si l'écart avec `cpW` dépasse 3 % (metrics/lieu) */
+  cpDehorsW?: number
   /** Capacité de travail au-dessus de la CP (kJ) */
   wPrimeKj?: number
   /** W' issu d'un test complet (3 efforts) : seul celui-là sert au garde-fou des intervalles */
@@ -314,4 +316,6 @@ interface TestPhysio {
   valeur: number
   /** Poids le jour du test (rapport poids / puissance) */
   poidsKg?: number
+  /** Test fait dehors (absent : dedans) */
+  dehors?: boolean
 }

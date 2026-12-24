@@ -15,9 +15,11 @@ const DUREES_MIN = [3, 12]
  * Calculateur du test CP 3′ + 12′ : on saisit la puissance moyenne
  * de chaque effort, on obtient CP et W′, puis on les enregistre.
  */
-export function CalculateurCP({ onUtiliser, cpActuelle, onRefaire }: { onUtiliser: (cpW: number, wPrimeKj: number, complet: boolean) => void; cpActuelle?: number; onRefaire?: () => void }) {
+export function CalculateurCP({ onUtiliser, cpActuelle, onRefaire }: { onUtiliser: (cpW: number, wPrimeKj: number, complet: boolean, dehors: boolean) => void; cpActuelle?: number; onRefaire?: () => void }) {
   const [puissances, setPuissances] = useState<(number | undefined)[]>([undefined, undefined])
   const [confirme, setConfirme] = useState(false)
+  // Test fait dehors (24/12/2026) : il donne ta CP de dehors, celle de dedans ne bouge pas
+  const [dehors, setDehors] = useState(false)
   const [ecartConfirme, setEcartConfirme] = useState(false)
   // Ton dernier test (14 jours) lu bloc par bloc : une CP saisie différente est confirmée avant d'être enregistrée (20/12/2026)
   const test = useLiveQuery(async () => {
@@ -47,6 +49,12 @@ export function CalculateurCP({ onUtiliser, cpActuelle, onRefaire }: { onUtilise
     <div className="mt-3 rounded-xl bg-surface-2 p-3">
       <p className="mb-1 text-sm font-semibold">Test CP</p>
       <p className="mb-2 text-xs text-texte-3">Puissance moyenne de chaque effort à fond : 3 min, puis 12 min après 30 min très facile.</p>
+      <div className="mb-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Où as-tu fait ce test ?">
+        {([[false, 'Dedans (home trainer)'], [true, 'Dehors']] as const).map(([v, n]) => (
+          <button key={n} type="button" role="radio" aria-checked={dehors === v} onClick={() => setDehors(v)}
+            className={`rounded-xl border-[1.5px] py-2 text-sm font-semibold ${dehors === v ? 'border-accent text-accent' : 'border-bordure text-texte-2'}`}>{n}</button>
+        ))}
+      </div>
       {DUREES_MIN.map((min, i) => (
         <ChampNombre
           key={min}
@@ -87,7 +95,7 @@ export function CalculateurCP({ onUtiliser, cpActuelle, onRefaire }: { onUtilise
               </div>
             </div>
           ) : (
-            <Bouton onClick={() => onUtiliser(Math.round(resultat.cpW), Math.round(resultat.wPrimeKj * 10) / 10, efforts.length === 2)}>
+            <Bouton onClick={() => onUtiliser(Math.round(resultat.cpW), Math.round(resultat.wPrimeKj * 10) / 10, efforts.length === 2, dehors)}>
               Utiliser ces valeurs
             </Bouton>
           )}

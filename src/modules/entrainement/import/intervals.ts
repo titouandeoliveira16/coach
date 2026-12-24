@@ -1,4 +1,4 @@
-import { etapesAControler } from '../plan/versionDuJour'
+import { etapesAControler, facteurDehorsActuel } from '../plan/versionDuJour'
 import { db } from '../../../core/db'
 import { lundiDe } from '../seances/donnees'
 import { aujourdhui, decalerJour, versJour } from '../../../core/dates'
@@ -211,8 +211,11 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
         const t90 = prevue && tempsFc90(prevue, fc1Hz, c.fcMax)
         // Contrôle de toute la séance (séries, over-unders, Z2) : chaque bloc dans sa plage ?
         // Sans test de CP (nouvel élève, 15/12/2026) : la CP estimée de sa saison, sinon pas de contrôle ni de score
-        const cpW = c.cpW ?? prevue?.velo?.cpW
-        const aControler = prevue ? await etapesAControler(prevue) : undefined
+        // Dehors (pas Zwift ni MyWhoosh) : plages et CP de dehors, si tu en as une (24/12/2026)
+        const kLieu = enregistree.zwift ? 1 : await facteurDehorsActuel()
+        const cpBase = c.cpW ?? prevue?.velo?.cpW
+        const cpW = cpBase && Math.round(cpBase * kLieu)
+        const aControler = prevue ? await etapesAControler(prevue, !enregistree.zwift) : undefined
         const controle = aControler && prevue?.velo && cpW ? controlerSeance({ etapes: aControler, famille: prevue.velo.famille, w1Hz, fc1Hz, cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre }) : undefined
         if (prevue && (blocs || t90 !== undefined || controle)) {
           await enregistrer(db.seances, { ...enregistree, ...(blocs ? { blocs } : {}), ...(t90 !== undefined ? { tempsFc90: t90 } : {}), ...(controle ? { controle } : {}), ...(f.tours?.length ? { toursRecus: { ...enregistree.toursRecus, [a.id]: f.tours.map((t) => [t.dureeSec, Math.round(t.w)] as [number, number]) } } : {}) })
@@ -273,12 +276,13 @@ export async function completerControles() {
       const f = flux[s.idExterne!]
       if (f?.time?.length && !f.watts?.length) { sansWatts.add(s.idExterne!); continue }
       const prevue = await db.prevues.get(s.prevueId!)
-      const cpW = c.cpW ?? prevue?.velo?.cpW
+      const cpBase = c.cpW ?? prevue?.velo?.cpW
+      const cpW = cpBase && Math.round(cpBase * (s.zwift ? 1 : await facteurDehorsActuel()))
       if (!f?.time?.length || !f.watts?.length || !prevue?.velo?.etapes || !cpW) continue
       const w1Hz = reechantillonner1Hz(f.time, f.watts)
       const fc1Hz = f.heartrate?.length ? reechantillonner1Hz(f.time, f.heartrate) : undefined
       const blocs = blocsDeLaSeance(w1Hz, prevue, fc1Hz)
-      const aControler = await etapesAControler(prevue)
+      const aControler = await etapesAControler(prevue, !s.zwift)
       const controle = aControler ? controlerSeance({ etapes: aControler, famille: prevue.velo.famille, w1Hz, fc1Hz, cpW, tours: f.tours, sv1W: c.sv1W, fcSv1: c.bornes[1], titre: prevue.titre }) : undefined
       if (!controle && !blocs) continue
       await enregistrer(db.seances, { ...(await db.seances.get(s.id))!, ...(blocs ? { blocs } : {}), ...(controle ? { controle } : {}) })
@@ -330,8 +334,9 @@ export async function recontrolerRecentes() {
       const f = flux[s.idExterne!]
       if (!f?.time?.length) { toutes = false; continue }
       const prevue = await db.prevues.get(s.prevueId!)
-      const cpW = c.cpW ?? prevue?.velo?.cpW
-      const aControler = prevue ? await etapesAControler(prevue) : undefined
+      const cpBase = c.cpW ?? prevue?.velo?.cpW
+      const cpW = cpBase && Math.round(cpBase * (s.zwift ? 1 : await facteurDehorsActuel()))
+      const aControler = prevue ? await etapesAControler(prevue, !s.zwift) : undefined
       if (!f.watts?.length || !aControler || !prevue?.velo || !cpW) continue
       // L'enregistrement gardé seulement (Zwift à l'intérieur, le compteur dehors), ses tours d'abord
       const controle = controlerSeance({

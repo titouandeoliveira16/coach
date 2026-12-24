@@ -700,7 +700,7 @@ Ce que l'appli fait désormais, après discussion des divergences ci-dessus [Cho
 - Séances dures : une seule sous 5 h par semaine, deux dès 5 h et 4 jours de vélo [Choix] [CPA] [Methodic]
 - 1er seuil : blocs de 10 à 25 min ; séance dédiée 4 × 10, 3 × 15, 4 × 15, 3 × 20, 3 × 25, 4 × 20 ; blocs de la sortie longue 2 × 15, 3 × 15, 2 × 25, 3 × 20, 3 × 25, 4 × 20 [Choix] [CPA] [Methodic]
 - FC du 1er seuil : la plage part de la propre FC du 1er seuil de Titouan (calée sur ses sorties), de 5 bpm sous elle jusqu'à elle ; +5 W seulement si FC sous la plage, RPE 5 ou moins (talk test) et dérive sous 4 % ; jamais plus de 85 % de la CP [Choix] [Étude Meixner 2025]
-- Durabilité : rien de spécifique (la musculation et le volume suffisent) [Choix] [CPA]
+- Durabilité : la musculation et le volume d'abord ; depuis le 24/12/2026, une sortie longue sur deux dans les 6-8 semaines avant une cyclo ou une course, avec le 2e bloc dans la dernière demi-heure (voir partie 24) [Choix] [CPA] [Methodic]
 - Sprints : une Z2 entièrement en Z2, l'autre avec les sprints ; de 6 × 8″ à 10 × 10″, 4′ de récupération [Choix] [Étude Dawson 1997]
 - Tests CP : deux par prépa (3 à 5 par an au plus) ; en saison, les courses servent de test et ne font jamais baisser la CP ; prochain test dehors pour comparer home trainer et pédales [Choix] [CPA]
 - Protocole du test : le même jour, 3′ à fond, 30′ très facile, 12′ à fond ; le 7′ est retiré ; environ 4 % de précision sur la CP, W′ moins fiable [Choix] [Étude Karsten 2014, 2015]
@@ -861,3 +861,18 @@ Methodic. Mathias était son propre entraîneur. [Methodic] sauf mention contrai
   exercice répété en fin de sortie longue pour la durabilité ; dernière sortie longue 3-4 jours avant et double
   déblocage veille et avant-veille (l'appli : repos à J-2, ouverture la veille, 12) ; VO2 en fin d'affûtage ; volume
   peu baissé à l'affûtage (rejoint CPA, partie 20) ; zones propres au home trainer (l'appli n'a qu'un jeu, partie 20)
+
+**Décisions de Titouan (24/12/2026), après relecture scientifique** [Choix] [Relecteur]
+- Durabilité (tous les comptes) : une sortie longue sur deux, dans les 6-8 semaines avant une cyclo ou une course, avec
+  le 2e bloc dans la dernière demi-heure, sur la fatigue ; s'il tombe à plus de 5 % sous la cible, on l'arrête et on finit
+  en Z2 (seuil d'entraîneur). Les VO2 dures restent en semaine, fraîches. Preuve : la durabilité s'entraîne (Maunder
+  2021, Matomäki 2023, Spragg 2023) ; placer les blocs en fin de sortie ne repose que sur une petite étude (thèse de
+  Gallo 2024) : d'où une sortie sur deux, pas toutes
+- Semaine de course (dernière longue 3-4 jours avant, double déblocage) : gardé de côté, question de goût
+- Affûtage : garder de la VO2 et un rappel de l'effort de la course (montée longue pour une cyclo, efforts courts pour
+  une course FFC), volume baissé un peu moins que dans les études (Bosquet 2007 ; Wang 2023) ; aucune étude ne dit que
+  la VO2 « déclenche » mieux le pic que le seuil
+- CP dedans et dehors (appli 16.43) : la CP de l'appli est celle de dedans ; une CP testée dehors ne sert qu'à la montre,
+  au compteur et au contrôle des sorties dehors, au-delà de 3 % d'écart ; sans test dedans, 96 % de la CP de dehors.
+  Dedans vers dehors : zones un peu basses, sans risque ; dehors vers dedans : risque d'échec (Smith 2001 ; Jeffries
+  2019 ; Mieras 2014 ; écart moyen faible chez un habitué, très variable d'une personne et d'un capteur à l'autre)

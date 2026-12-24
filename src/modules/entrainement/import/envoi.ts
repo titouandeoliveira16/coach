@@ -1,4 +1,5 @@
-import { versionAEnvoyer } from '../plan/versionDuJour'
+import { facteurDehorsActuel, versionAEnvoyer } from '../plan/versionDuJour'
+import { recalerEtapes } from '../../../metrics/lieu'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../../core/db'
 import { enregistrer } from '../../../core/stockage'
@@ -91,7 +92,10 @@ export const signatureSeance = (p: Pick<SeancePrevue, 'date' | 'titre'>, etapes:
 export async function envoyerSeance(p: SeancePrevue, etapes: Etape[], cible: Cible) {
   const envois = await lireEnvois()
   const avant = envois[p.id]
-  const corps = { date: p.date, nom: p.titre, description: texteIntervals(etapes), dureeSec: dureeEnvoyee(etapes), indoor: cible === 'zwift' }
+  // La montre, c'est dehors : watts recalés sur ta CP de dehors si tu en as une (24/12/2026) ; la signature reste celle
+  // de la séance prévue, pour que la mise à jour automatique la reconnaisse
+  const envoyees = cible === 'garmin' ? recalerEtapes(etapes, await facteurDehorsActuel()) : etapes
+  const corps = { date: p.date, nom: p.titre, description: texteIntervals(envoyees), dureeSec: dureeEnvoyee(envoyees), indoor: cible === 'zwift' }
   // Séance effacée à la main dans Intervals (audit du 16/12/2026) : la mise à jour échoue (introuvable), on la recrée
   const { id } = await appeler<{ id: string }>('planifier', { id: avant?.id, ...corps }).catch((e: Error) => {
     if (avant?.id && INTROUVABLE.test(e.message)) return appeler<{ id: string }>('planifier', corps)

@@ -1,4 +1,5 @@
-import { versionAEnvoyer } from '../plan/versionDuJour'
+import { facteurDehorsActuel, versionAEnvoyer } from '../plan/versionDuJour'
+import { recalerEtapes } from '../../../metrics/lieu'
 import { db } from '../../../core/db'
 import { decalerJour, depuisJour } from '../../../core/dates'
 import type { Etape } from '../../../metrics/programme'
@@ -99,7 +100,8 @@ const NOMS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']
 export async function envoyerSeanceIgpsport(p: SeancePrevue, etapes: Etape[]) {
   const d = depuisJour(p.date)
   const titre = `${NOMS[d.getDay()]} ${p.date.slice(8, 10)}/${p.date.slice(5, 7)} · ${p.titre}`.slice(0, 64)
-  const structure = versIgpsport(etapes)
+  // Le compteur, c'est dehors : watts recalés sur ta CP de dehors si tu en as une (24/12/2026)
+  const structure = versIgpsport(recalerEtapes(etapes, await facteurDehorsActuel()))
   if (!structure.length) throw new Error('Séance sans étapes : rien à envoyer.')
   const r = await appeler<{ envoyees: number }>('seances', {
     seances: [{ jour: JOURS[d.getDay()], titre, description: (p.detail ?? '').slice(0, 500), structure, totalTime: dureeIgpsport(structure) }],
