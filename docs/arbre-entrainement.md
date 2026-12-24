@@ -6,7 +6,7 @@ d'entraîneur de l'appli). Référence à consulter avant toute modification du 
 
 Sources entre crochets : [Étude …] recherche publiée · [Relecteur] relecteur scientifique · [CPA] · [Baptiste] · [Kevin] ·
 [Invité] bike fitter ou capteurs · [Methodic] · [Antonin] · [Choix] choix d'entraîneur de l'appli sans étude qui le fixe.
-Version du 1er décembre 2026, complétée le 13 décembre 2026 (courses FFC Access, partie 23 ; prépa élite de Mathias, Methodic).
+Version du 1er décembre 2026, complétée le 13 décembre 2026 (courses FFC Access, partie 23 ; prépa élite de Mathias, Methodic) et le 24 décembre 2026 (prépa Étape du Tour 2026 de Mathias, partie 24).
 
 
 ## 1. Les principes de base
@@ -774,3 +774,90 @@ par le relecteur scientifique le 12/12/2026 [Choix] [Relecteur] :
     longs efforts VO2 [Methodic] [Étude van Erp 2021 ; Spragg 2024 ; Mateo-March 2024 ; aucun essai sur les simulations]
   - Semaine allégée : une intensité gardée pour l'instant ; Titouan verra avec les sensations s'il passe à une semaine
     en Z2 seule (Methodic, CPA) [Choix]
+
+
+## 24. Prépa 2026 de Mathias pour l'Étape du Tour (analyse Methodic, ajoutée le 24/12/2026)
+
+Analyse vidéo de la saison octobre 2025 → juillet 2026 de Mathias (7e de l'Étape du Tour), par son coéquipier de
+Methodic. Mathias était son propre entraîneur. [Methodic] sauf mention contraire.
+
+**Coupure et reprise**
+- Coupure d'1 semaine seulement : courte, c'est un athlète à gros volume qui a peur de couper ; l'auteur conseille plutôt
+  ~2 semaines pour ce profil [Methodic]
+- Reprise de 2 semaines pour lui ; pour un amateur à ~10 h par semaine : 2 à 3 semaines, progressive [Methodic]
+- Multisport en octobre-novembre (course à pied, natation, ski de fond en décembre en montagne) : intéressant, plus
+  encore pour un amateur [Methodic]
+- Dès la reprise, des sprints longs (15″ à 1′) et des rappels VO2 (ex. 3 × 8 × 30″) : garder l'explosivité et la VO2
+  de la saison d'avant. Erreur fréquente : 3 à 4 mois sans aucune VO2 jusqu'au premier cycle VO2 de janvier-février ;
+  pas trop au début, mais des rappels réguliers [Methodic]
+
+**L'enchaînement des cycles**
+- Cycle « remise à niveau » de 3 semaines au 1er seuil (frontière zone 2 / zone 3) : reprendre l'intensité doucement,
+  et spécifique d'une cyclo de montagne (cols longs) ; ex. 4 × 15′ vers 270 W [Methodic]
+- Au 1er seuil, le cardio commande : rester stable en FC, ajuster les watts (dernier bloc baissé de 15 W pour rester sous
+  160 bpm) [Methodic]
+- Semaine de récupération après chaque cycle, pas complète : on roule, et on travaille une autre qualité que celle du
+  cycle (rappels VO2 : lactique, 1′/1′, 30″) [Methodic]
+- Cycle 1er seuil de 4 semaines (stage dehors, gros volume), fini mi-décembre par une séance de validation :
+  3 × 45′ à 300 W (contre ~270 W au début), FC stable sous 160, RPE 5. Ses puissances en col le jour J (275 à 315 W)
+  sont presque son 1er seuil : pour une cyclo montagneuse, plus encore à niveau moindre, on passe sa journée en zone 2
+  et en début de zone 3, jamais à la FTP [Methodic]
+- Un cycle = 3 à 4 semaines de travail + 1 semaine de récupération, avec **2 séances par semaine** sur la qualité ciblée :
+  c'est à partir de 2 qu'on parle de cycle et qu'on progresse ; une 3e séance d'intensité sert à un rappel d'une autre
+  qualité, pas à la même [Methodic]
+- Janvier : 2e seuil en lactate shuttling (4′ au 2e seuil, 1′ au 1er seuil : 305 / 260 W), après un test lactate sur
+  home trainer (paliers de 15 W ; 1er seuil 260 W, 2e seuil 300 W) [Methodic]
+- **Home trainer : ses propres seuils** (CP ou FTP d'intérieur). Faire ses séances d'intérieur avec la CP de l'extérieur
+  est « la plus grosse erreur » : séances ratées, cycle raté, pas de progrès [Methodic] (voir 19 bis)
+- Fatigue : la VFC ne remonte pas malgré la semaine de récupération → cycle over-under annulé, une semaine de
+  récupération de plus, puis un cycle sweet spot (sous le 2e seuil : moins de fatigue nerveuse et physique). Savoir ne
+  pas « aller au carton », surtout seul : on veut trop en faire par peur de ne pas progresser [Methodic]
+- Sweet spot accompagné de lactique (ex. 3 × 20′ à 290 W puis sprints longs) avant les courses FFC [Methodic]
+- Cycle VO2 en deux temps, comme le 2e seuil : d'abord « débit » (court, 30/15, Rønnestad), puis « capacité » (blocs
+  longs) [Methodic]
+- Séance « course FFC » (13 mars) : 2 × 30/15 en préfatigue (départ tonique), 2 × 15′ un peu sous le 2e seuil (phase où
+  ça roule), 3 × 3′ en VO2 en fin (attaques, montée à fond) : être spécifique avant un objectif [Methodic]
+- VO2 long (17 avril) : 3′ vers le 2e seuil pour monter le cardio, 1′ en haut de zone 5, 2′ en zone 5 pour rester à
+  VO2max, récups courtes : 33 min en zones FC 5-6 sur la séance [Methodic]
+
+**Objectifs secondaires**
+- Les courses FFC jusqu'en mai et une cyclo vallonnée fin avril (top 10) : objectifs secondaires qui retirent la pression
+  de l'objectif principal, qu'on ne prépare spécifiquement qu'à partir de mai (2 mois et demi) [Methodic]
+- Une contre-performance en mai (course de préparation) ne doit pas faire peur : ceux qui étaient devant ont fini derrière
+  le jour J [Methodic]
+
+**Spécifique (mai-juin)**
+- Mai : 2e seuil, son point faible (très bon 1er seuil, 2e seuil pas beaucoup plus haut) + courses spécifiques [Methodic]
+- Heat training en mai : 30 à 45 min de home trainer couvert juste après la sortie, 4 à 5 fois par semaine sur plusieurs
+  semaines ; très contraignant, plutôt pour le haut niveau [Methodic]
+- **Durabilité, la clé de l'Étape du Tour** : 200 km (6 h 20) avec un exercice en début de sortie (30″ à PMA + 2′ au
+  2e seuil), 4 h d'endurance à 200 W, puis **le même exercice après 5 h** ; les watts baissent peu. Pour un amateur, sur
+  des sorties de 4-5 h le week-end : garder une partie des exercices pour la fin, sur la fatigue ; faire toute son
+  intensité sur 1 h 30-2 h, c'est craquer le jour J après 5 h [Methodic]
+- Juin : sweet spot (la puissance des cols) et gros volume (19 à 23 h) en stage d'altitude (1 800-2 000 m, haut niveau
+  seulement ; en 2027 les cols ne passent pas 1 800 m) [Methodic]
+- On peut courir pendant un cycle et un stage (5 h d'endurance, critérium le lendemain, course de 120 km le surlendemain)
+  [Methodic]
+- Reconnaissance du parcours (ou simulation des efforts à distance) : les watts de la reco ont été ceux du jour J, à 5 W
+  près ; tester aussi la nutrition : moins de stress, pas de saut dans l'inconnu [Methodic]
+
+**Affûtage et semaine de course**
+- Fin de préparation : récupération puis **VO2 pendant 2 à 3 semaines** pour déclencher le pic de forme (après un cycle
+  sweet spot, en refaire « casserait l'affûtage ») ; baisser le volume mais garder une intensité, différente [Methodic]
+- Ne pas trop baisser le volume (lui : ~18 h par semaine) : sinon « jambes en mousse » le jour J [Methodic]
+- Course par étapes FFC la semaine d'avant (2e d'un chrono de 8′ à 390 W : la forme est là) [Methodic]
+- Semaine de course (dimanche) : 3 jours d'endurance après la course d'avant ; **dernière sortie longue 3-4 jours avant
+  (mercredi), volume seul, sans effort** ; **double déblocage vendredi et samedi** (VO2 courte, sprints) pour se relancer
+  après une semaine légère [Methodic]
+- Le jour J : cols dans les bonnes zones, bien lissés, accepter de baisser les watts en altitude (1 h à 273 W dans le
+  Galibier), 25′ à 315 W dans le dernier col comme à la reco [Methodic]
+- Courbe de forme (Intervals) : de novembre à début février, zone d'entraînement optimale, parfois proche du rouge en fin
+  de bloc ; dès les courses, alternance entraînement / récupération / courses, et fraîcheur le jour J [Methodic]
+
+**Ce que ça change ou confirme pour l'appli (à discuter avec Titouan avant tout changement)**
+- Confirme : cycles 3 + 1 (11.2), 2 séances par semaine sur la qualité, rappels VO2 pendant le cycle 1er seuil (Methodic
+  11.2), FC qui commande au 1er seuil (contrôle FC de l'appli), feu du jour par la VFC (14), séance « course FFC » (23)
+- Nouveau ou différent : semaine de récupération avec une autre qualité (l'appli : une intensité à son palier, 21) ;
+  exercice répété en fin de sortie longue pour la durabilité ; dernière sortie longue 3-4 jours avant et double
+  déblocage veille et avant-veille (l'appli : repos à J-2, ouverture la veille, 12) ; VO2 en fin d'affûtage ; volume
+  peu baissé à l'affûtage (rejoint CPA, partie 20) ; zones propres au home trainer (l'appli n'a qu'un jeu, partie 20)
