@@ -14,6 +14,7 @@ Z2, SV1, SOUPLE, ECH, A_FOND = R.get('z2W', round(CP * 0.65 / 5) * 5), R.get('sv
 DEHORS = R.get('dehorsDes', '9999-12-31')
 # Jours de la personne (0 = lundi) ; par défaut ceux de Titouan. Les règles restent les mêmes pour tout le monde.
 COURTS = R.get('joursCourts', [0, 1, 2, 3, 4])  # jours à 1 h 15 au plus
+MAX_SEMAINE = R.get('maxSemaineMin', 75)  # 80 pour Titouan depuis le 25/12/2026
 REPOS = R.get('jourRepos', 3)
 MUSCU_OU_REPOS = R.get('jourMuscuOuRepos', 5)  # None : pas de règle
 SPRINTS = R.get('jourSprints', 0)
@@ -36,7 +37,7 @@ for i, s in enumerate(S):
     t = s['type']; m = s['min']
     # 1. Séances de semaine : 1 h 15 au plus
     for k, j in enumerate(s['jours']):
-        if k in COURTS and j['t'] not in ('repos', 'muscu', 'course') and j['min'] > 76: p(i, f"{j['titre']} fait {j['min']} min en semaine (max 1 h 15)")
+        if k in COURTS and j['t'] not in ('repos', 'muscu', 'course') and j['min'] > MAX_SEMAINE + 1: p(i, f"{j['titre']} fait {j['min']} min en semaine (max {MAX_SEMAINE} min)")
     # 2. Z2 : plus de 30 min = blocs 9 + 1 ; jamais sous 40 min en semaine (sauf semaine de course)
     for j in s['jours']:
         if j['t'] == 'z2':
@@ -147,7 +148,7 @@ for i, s in enumerate(S):
             efforts = [x for x in (seg[7:] if len(seg) > 2 and seg[0][0] == 5 and seg[1][0] == 2 else seg[8:] if len(seg) > 3 and seg[0][0] == 5 and seg[1][0] == 5 and seg[2][0] == 2 else seg[2:]) if x[1] > 0.68 * CP and x[0] >= 0.25]  # sans la minute d'éveil de l'échauffement
             durees = Counter(round(x[0], 2) for x in efforts)
             if len(durees) > 1 and not any(w in j['titre'] for w in ('30/15', '40/20', 'Test', 'shuttling', 'relances', 'départ')): pb.append(f"S{i+1} {j['titre']} : blocs de longueurs différentes {dict(durees)}")
-            if not 40 <= j['min'] <= 75: pb.append(f"S{i+1} {j['titre']} : {j['min']} min")
+            if not 40 <= j['min'] <= MAX_SEMAINE: pb.append(f"S{i+1} {j['titre']} : {j['min']} min")
         # Retour au calme : 10 min au plus après le dernier effort d'une séance dure (21/12/2026, Titouan : le temps en plus va en Z2)
         if j['t'] in ('dur', 'sv1', 'test'):
             calme = 0

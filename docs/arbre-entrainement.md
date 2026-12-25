@@ -728,6 +728,7 @@ Construite étape par étape avec « structurer une saison en 8 étapes » (CPA)
 - Spécifique : mardi montées au seuil ou lactate shuttling (3 × (2′ au-dessus de la CP + 8′ au 1er seuil)), vendredi 2 × 20′ au 1er seuil, dimanche longue avec 2 × 20-25′ au rythme des cols = 2e séance dure ; muscu le mercredi, samedi repos [CPA] [Choix]
 - Lactate shuttling : fin du bloc VO2max, début du spécifique Flèche et du spécifique 3 Ballons [CPA]
 - Échauffement standardisé avant toutes les séances dures : 10′ progressives (5′ très facile, 5′ qui montent en Z2) + 3 × 2′ à la CP / 1′ souple ; 5′ jugées trop courtes par Tom, passé à 10′ le 24/12/2026 (10 à 15′ progressives puis quelques efforts courts : Bishop 2003) ; toujours un retour au calme de 5 à 10′ en fin de séance [CPA] [Choix] [Étude Bishop 2003]
+- Durée des séances en semaine : 1 h 20 au plus pour Titouan depuis le 25/12/2026 (avant 1 h 15) ; 1 h 15 pour les autres comptes [Choix]
 - Affûtage CPA : −10 à −20 % de volume, autant de séances dures mais 2 séries seulement, Z1-Z2 entre (pas de 1er seuil ni de sprints), longue en Z2 ; semaine de course : petite intensité le mercredi, repos à J-2, ouverture la veille [CPA]
 - Après une course : 3 jours sans vélo, puis des sorties courtes et faciles ; écouter son corps [CPA]
 - Tests : 3′ + 12′ le 1/11 (fait, home trainer) et le 26/03 dehors ; les courses servent de test ; efforts repères à fond (10″, 30″, 1′) une fois par bloc [CPA]
