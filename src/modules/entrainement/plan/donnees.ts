@@ -100,6 +100,13 @@ export async function annulerPrevue(p: SeancePrevue, raison: Raison, statut: 'no
   return [`${p.titre} ${statut === 'abandonnee' ? 'supprimée' : `annulée (${raison})`} : elle n'est pas rattrapée.`]
 }
 
+/** Annuler l'annulation (25/12/2026, demande de Titouan) : la séance revient « prévue » ce jour-là. */
+export async function retablirPrevue(p: SeancePrevue) {
+  const { raison: _r, titreRealise: _t, realiseDifferent: _d, ...reste } = p
+  await enregistrer(db.prevues, { ...reste, statut: 'prevue' })
+  suivreEnvois()
+}
+
 /**
  * L'appli ne planifie plus la course à pied (11/2026) : les séances de course prévues à venir sont retirées
  * (les courses déjà faites restent dans l'historique et la charge). Sans effet une fois fait.

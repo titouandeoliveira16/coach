@@ -1,3 +1,4 @@
+import { retablirPrevue } from '../plan/donnees'
 import { duree } from '../../../core/format'
 import { NoteSansMontre } from './NoteSansMontre'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -111,6 +112,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
   const { signal } = a
   // Le vélo d'abord ; la muscu du jour (13/11/2026) prend la carte un jour sans vélo, sinon une ligne « ce soir »
   const aFaire = prevues.filter((p) => p.statut === 'prevue')
+  const annuleeDuJour = prevues.find((p) => p.date === jour && p.sport === 'velo' && (p.statut === 'non-faite' || p.statut === 'abandonnee'))
   const muscu = aFaire.find((p) => p.muscu)
   const autres = aFaire.filter((p) => !p.muscu)
   const prevue = autres.find((p) => p.intensite !== 'basse') ?? autres[0] ?? muscu
@@ -331,6 +333,13 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
             <p className="mt-1 text-sm text-texte-2">
               {signal.couleur === 'rouge' ? 'Repos complet, ou au plus une sortie très facile.' : 'Marche, étirements, bien dormir : c’est aussi là que tu progresses.'}
             </p>
+            {/* Séance du jour annulée par erreur ou envie revenue (25/12/2026) : la rétablir */}
+            {annuleeDuJour && (
+              <div className="mt-3 flex items-center gap-3 rounded-xl border border-bordure px-3 py-2">
+                <span className="min-w-0 flex-1 text-sm text-texte-2">Annulée : {annuleeDuJour.titre}</span>
+                <button type="button" className="min-h-9 shrink-0 rounded-lg px-3 text-sm font-semibold text-accent" onClick={() => retablirPrevue(annuleeDuJour)}>Rétablir</button>
+              </div>
+            )}
             {/* Si tu as envie de rouler (12/11/2026) : 20 à 30 min en zone 1, sur une ligne (Aujourd'hui sans défilement) */}
             <div className="mt-3 flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2.5">
               <span className="min-w-0 flex-1">

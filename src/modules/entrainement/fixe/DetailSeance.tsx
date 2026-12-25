@@ -16,7 +16,7 @@ import { BoutonsEnvoi } from '../plan/BoutonsEnvoi'
 import { Deroule } from '../plan/Deroule'
 import { NutritionSeance } from '../plan/NutritionSeance'
 import { FormulairePrevue } from '../plan/FormulairePrevue'
-import { annulerPrevue, changerDeJour, faireAujourdhui, joursPourDeplacer, supprimerPrevue } from '../plan/donnees'
+import { annulerPrevue, changerDeJour, faireAujourdhui, joursPourDeplacer, retablirPrevue, supprimerPrevue } from '../plan/donnees'
 import { nouvelId } from '../seances/donnees'
 import { RAISONS, type Raison, type Seance, type SeancePrevue } from '../types'
 import { useMessagerie } from '../messages/messagerie'
@@ -101,6 +101,10 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
       </>)}
       {mode === 'actions' ? (
         <div className="mt-4 space-y-2">
+          {/* Annuler l'annulation (25/12/2026) : aujourd'hui ou plus tard */}
+          {(p.statut === 'non-faite' || p.statut === 'abandonnee') && p.date >= aujourdhui() && (
+            <Bouton onClick={async () => { await retablirPrevue(p); onFermer() }}>Rétablir la séance</Bouton>
+          )}
           {/* Muscu (13/11/2026) : la séance détaillée, même si ce n'est pas le jour */}
           {p.muscu && p.statut === 'prevue' && (
             <Bouton onClick={() => navigate(`/entrainement/muscu/${p.id}`)}>Voir la séance{p.date <= aujourdhui() ? ' et la commencer' : ''}</Bouton>

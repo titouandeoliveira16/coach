@@ -1,3 +1,4 @@
+import { retablirPrevue } from '../plan/donnees'
 import { chargerContexte, kjDe } from '../seances/donnees'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -139,7 +140,8 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
         if (!ici.length) {
           // Séance de la saison partie un autre jour (ou annulée) : le jour devient du repos
           const partie = j.t !== 'repos' ? (prevues ?? []).find((p) => origineDe(p) === date && p.date !== date) : undefined
-          const annulee = j.t !== 'repos' && !partie && (prevues ?? []).some((p) => p.date === date && p.statut === 'abandonnee')
+          const annulees = j.t !== 'repos' && !partie ? (prevues ?? []).filter((p) => p.date === date && p.statut === 'abandonnee') : []
+          const annulee = annulees.length > 0
           return (
             <div key={date} className={`flex items-center gap-2.5 rounded-xl px-3 py-1.5 ${estAuj ? 'bg-accent/10' : ''}`}>
               <span className="w-12 shrink-0 text-xs text-texte-3">{nomJ}</span>
@@ -149,6 +151,10 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
                 {partie && <> · séance déplacée au {JOURS[(new Date(`${partie.date}T12:00:00`).getDay() + 6) % 7].toLowerCase()} {Number(partie.date.slice(8))}</>}
                 {annulee && ' · séance annulée'}
               </span>
+              {/* Annuler l'annulation (25/12/2026) : aujourd'hui ou plus tard */}
+              {annulee && date >= auj && (
+                <button type="button" className="ml-auto min-h-9 shrink-0 rounded-lg border border-bordure px-3 text-xs font-semibold text-accent" onClick={() => Promise.all(annulees.map(retablirPrevue))}>Rétablir</button>
+              )}
             </div>
           )
         }
