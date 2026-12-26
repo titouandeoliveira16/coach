@@ -489,6 +489,9 @@ export function controlerSeance(o: {
     // récupérations, ni le retour au calme), coupés en deux moitiés
     const wZ2: number[] = []
     const fcZ2: number[] = []
+    // Arrêts dans les blocs de Z2 (26/12/2026 : sortie dehors coupée de longs arrêts, 37 % lus au lieu de 0) : au-delà
+    // de 10 % du temps, le cœur qui repart après chaque arrêt fausse la dérive : pas de dérive sur ces blocs
+    let arretZ2 = 0
     // Z2 juste après un effort au-dessus de la Z2 (récup entre deux blocs au 1er seuil, 26/12/2026) : le cœur y
     // redescend encore, elle ferait croire à une dérive (10 % lus au lieu de 3 % sur une sortie + 3 × 20′)
     const wMaxZ2 = Math.max(0, ...z2.map((e) => e.wMax ?? 0))
@@ -499,6 +502,7 @@ export function controlerSeance(o: {
       // Seulement les vrais blocs de Z2 (5 min ou plus, 12/12/2026) : la Z2 courte entre deux sprints garde le cœur
       // monté par le sprint et ferait croire à une dérive
       if (FC?.length && e.dureeSec >= DERIVE_BLOC_MIN_SEC && !apresEffort(e)) {
+        arretZ2 += fenetre(e.debutSec, e.dureeSec, arret.map(Number)).filter(Boolean).length
         const f = fenetre(e.debutSec, e.dureeSec, FC)
         const n = Math.min(w.length, f.length)
         wZ2.push(...w.slice(0, n))
@@ -508,7 +512,7 @@ export function controlerSeance(o: {
     // Séance avec des efforts à fond (sprints) : pas de dérive (12/12/2026, demande de Titouan) : le cœur reste monté
     // après chaque effort, la mesure n'aurait pas de sens
     const aFond = plat.some((e) => /sprint|à fond/i.test(e.libelle))
-    if (wZ2.length >= DERIVE_Z2_MIN_SEC && !aFond) {
+    if (wZ2.length >= DERIVE_Z2_MIN_SEC && !aFond && arretZ2 <= 0.1 * wZ2.length) {
       const d = decouplage(wZ2.map((_, i) => i), fcZ2, wZ2)
       if (d !== undefined) deriveZ2 = Math.round(d * 10) / 10
     }

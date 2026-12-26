@@ -357,3 +357,15 @@ it('dérive de la Z2 : sans la Z2 juste après un bloc au 1er seuil, où le cœu
   const c = controlerSeance({ etapes, famille: 'z2-long', w1Hz: w, fc1Hz: fc, cpW: 235 })!
   expect(c.deriveZ2).toBe(0)
 })
+
+it('dérive de la Z2 : pas de dérive quand les arrêts dépassent 10 % des blocs de Z2 (26/12/2026)', () => {
+  const etapes: Etape[] = [
+    { w: 140, libelle: 'Mise en route', debutSec: 0, dureeSec: 300 },
+    { w: 155, wMin: 145, wMax: 165, libelle: 'Z2', controle: 'Z2', debutSec: 300, dureeSec: 2400 },
+    { w: 140, libelle: 'Retour au calme', debutSec: 2700, dureeSec: 300 },
+  ]
+  const w = simuler(etapes, 0).map((x, t) => (t >= 1200 && t < 1700 ? 0 : x))
+  const fc = w.map((x, t) => (x === 0 ? 100 : t < 1200 ? 130 : 150))
+  const c = controlerSeance({ etapes, famille: 'z2', w1Hz: w, fc1Hz: fc, cpW: 235 })!
+  expect(c.deriveZ2).toBeUndefined()
+})
