@@ -22,10 +22,13 @@ const FC_FIN_HAUTE = 0.95
  *  - endurance seule : les blocs de Z2 de la séance prévue mis bout à bout et coupés en deux (11/12/2026) ; sans séance
  *    prévue, toute la sortie sans ses 10 premières et 5 dernières minutes.
  */
+/** Bloc au 1er seuil d'une sortie d'endurance : « 1er seuil N », ou « Bloc N » des contrôles d'avant le 26/12/2026. */
+const estBlocSv1 = (l: { libelle: string; aFond?: boolean }) => !l.aFond && /^(1er seuil|Bloc \d)/i.test(l.libelle)
+
 export function deriveSeance(s: Pick<Seance, 'controle' | 'decouplage'>): { valeur: number; entreBlocs: boolean } | undefined {
   // Séance avec des efforts à fond (sprints) : pas de dérive (12/12/2026, demande de Titouan)
   if (s.controle?.lignes.some((l) => l.aFond)) return undefined
-  const blocs = (s.controle?.lignes ?? []).filter((l) => /^1er seuil/i.test(l.libelle) && l.fc && l.w)
+  const blocs = (s.controle?.lignes ?? []).filter((l) => estBlocSv1(l) && l.fc && l.w)
   if (blocs.length >= 2) {
     const r = (l: (typeof blocs)[number]) => l.w / l.fc!
     const a = r(blocs[0]), z = r(blocs[blocs.length - 1])
@@ -111,7 +114,7 @@ const ALERTE_DERIVE = { deuxDeSuite: 5, uneSeule: 10 }
 export function sortieValide(s: Seance, prevue: SeancePrevue | undefined): boolean {
   if (s.sansCeinture || !prevue?.velo?.blocsSv1 || prevue.realiseDifferent) return false
   if (s.dureeSec < 0.9 * prevue.dureeMin * 60) return false
-  const blocs = (s.controle?.lignes ?? []).filter((l) => /^1er seuil/i.test(l.libelle))
+  const blocs = (s.controle?.lignes ?? []).filter(estBlocSv1)
   if (!blocs.length || blocs.some((l) => l.verdict !== 'ok')) return false
   const g = s.glucidesEffort
   if (g && g.prevus > 0 && g.pris < (2 / 3) * g.prevus) return false

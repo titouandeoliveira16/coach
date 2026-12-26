@@ -471,7 +471,8 @@ export function controlerSeance(o: {
       const g = groupe([i])
       if (!g) continue
       bloc++
-      lignes.push(ligne(/^Z2/.test(e.libelle) ? 'Z2' : `Bloc ${bloc}`, g.w, e.wMin, e.wMax, g.fc, undefined, g))
+      // Séance d'endurance : ses blocs plus durs sont au 1er seuil (26/12/2026 : nommés « Bloc », la dérive entre blocs ne les voyait pas)
+      lignes.push(ligne(/^Z2/.test(e.libelle) ? 'Z2' : `${famille === 'z2' || famille === 'z2-long' ? '1er seuil' : 'Bloc'} ${bloc}`, g.w, e.wMin, e.wMax, g.fc, undefined, g))
     }
   }
   if (!lignes.length) return undefined

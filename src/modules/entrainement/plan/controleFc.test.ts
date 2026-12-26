@@ -35,6 +35,14 @@ describe('dérive retenue (23/11/2026)', () => {
     expect(d!.valeur).toBeLessThan(5)
     expect(d!.valeur).toBeGreaterThan(2.5)
   })
+  it('blocs nommés « Bloc N » (saison écrite à la main, 26/12/2026) : premier bloc contre dernier, pas la Z2', () => {
+    const lignes = [
+      { libelle: 'Bloc 1', w: 180, fc: 149 }, { libelle: 'Bloc 2', w: 180, fc: 155 },
+      { libelle: 'Bloc 3', w: 180, fc: 150 }, { libelle: 'Z2 du reste', w: 155, fc: 136 },
+    ]
+    const d = deriveSeance({ controle: { lignes, deriveZ2: 8.6 } as never, decouplage: 2.7 })
+    expect(d).toEqual({ valeur: 0.7, entreBlocs: true })
+  })
   it('endurance seule : le découplage de la partie Z2', () => {
     expect(deriveSeance({ decouplage: 3.2 })).toEqual({ valeur: 3.2, entreBlocs: false })
   })
