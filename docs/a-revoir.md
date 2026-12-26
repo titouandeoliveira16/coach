@@ -21,9 +21,12 @@ moteur de saisons sur la branche `archive-moteur-2026-12-07`.
   iGPSPORT ; comptes chinois (app.igpsport.cn) pas gérés.
 - Jeton `SUPABASE_ACCESS_TOKEN` des GitHub Actions sans date de fin : le supprimer dans supabase.com → Access Tokens s'il fuit.
 
+## Fait le 26/12/2026
+- Durabilité (meilleurs 5′ et 20′ après 10, 20, 30 kJ/kg), watts par battement standardisés, « Ce qui marche pour toi » : carte « Mon moteur » de Progrès (16.45).
+
 ## Chantiers en attente
-- 1er seuil mesuré (DFA-α1 avec une ceinture qui enregistre les intervalles RR) plutôt qu'estimé.
-- Durabilité : efforts en fin de sortie longue, test 5′ frais vs après 2 h 30.
+- 1er seuil mesuré (DFA-α1) : mis de côté le 26/12/2026, le champ AlphaHRV ne captait pas le signal avec le matériel
+  actuel ; le seuil se suit au ressenti, à la dérive entre les blocs et à la régularité du cœur.
 - Catalogue (`catalogue/`) : certains PMID restent à vérifier.
 - Bryton : pas de lien automatique (l'outil libre intervalssync sait le faire).
 - Versions des actions GitHub à épingler ; avertissements « Fast refresh » / « purity » du lint (sans effet pour toi).
