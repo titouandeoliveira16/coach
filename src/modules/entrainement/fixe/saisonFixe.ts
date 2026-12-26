@@ -260,7 +260,8 @@ function nommerBlocs(etapes: Etape[], t: TypeJourFixe, titre: string): Etape[] {
     if (t === 'z2' || t === 'long') {
       if (x.libelle === 'Z2') return t === 'long' && etapes.some((e) => EFFORTS.has(e.libelle) || e.repetition?.etapes.some((y) => EFFORTS.has(y.libelle))) ? 'Z2 du reste' : 'Z2'
       if (sprint) return /repères/.test(titre) ? `${temps(x.dureeSec)} à fond` : 'Sprints'
-      if (effort) return /repères/.test(titre) ? `${temps(x.dureeSec)} à fond` : 'Bloc {n}'
+      // Blocs au 1er seuil de la sortie longue (26/12/2026) : « 1er seuil n », comme la séance dédiée (la dérive entre blocs les lit)
+      if (effort) return /repères/.test(titre) ? `${temps(x.dureeSec)} à fond` : x.libelle === '1er seuil' ? '1er seuil {n}' : 'Bloc {n}'
       return undefined
     }
     if (t === 'test') return effort && x.dureeSec >= 180 ? `${temps(x.dureeSec)} à fond` : undefined

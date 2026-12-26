@@ -152,6 +152,10 @@ describe('blocs montrés dans le contrôle (3/12/2026)', () => {
     expect(lignes('sv1', '1er seuil · 3 × 15′', [[9, 145], [1, 150], [2, 155], [15, 175], [3, 155], [15, 175], [3, 155], [15, 175], [3, 155], [4, 130]]))
       .toEqual(['1er seuil 1', '1er seuil 2', '1er seuil 3'])
   })
+  it('sortie longue avec blocs au 1er seuil : « 1er seuil n » + « Z2 du reste » (26/12/2026)', () => {
+    expect(lignes('long', 'Sortie longue + 2 × 20′ au 1er seuil', [[10, 140], [20, 155], [20, 180], [5, 155], [20, 180], [20, 155], [5, 130]], 'z2-long'))
+      .toEqual(['1er seuil 1', '1er seuil 2', 'Z2 du reste'])
+  })
   it('lactate shuttling : le 2′ et le 8′ de chaque série ; test : watts tenus', () => {
     expect(lignes('dur', 'Lactate shuttling · 3 × (2′ + 8′)', [[5, 145], [2, 235], [1, 130], [2, 235], [1, 130], [2, 235], [1, 130], [2, 155], [2, 260], [8, 175], [4, 130], [2, 260], [8, 175], [4, 130], [2, 260], [8, 175], [4, 130], [2, 130]], 'seuil'))
       .toEqual(['Série 1 · 2′', 'Série 1 · 8′', 'Série 2 · 2′', 'Série 2 · 8′', 'Série 3 · 2′', 'Série 3 · 8′'])

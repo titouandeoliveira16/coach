@@ -66,7 +66,8 @@ export function controleFc(s: Seance, categorie: Categorie, fcMax: number): Verd
   if (categorie === 'facile') {
     if (sansFc) return { couleur: 'gris', texte: 'Pas de FC sur cette séance : verdict sur ton ressenti.', court: 'pas de FC' }
     const der = deriveSeance(s)
-    if (der === undefined) return s.dureeSec < 45 * 60 || s.controle?.lignes.some((l) => l.aFond) ? undefined : { couleur: 'gris', texte: 'FC trop incomplète pour juger la dérive.', court: 'incomplet' }
+    // Saisie à la main (26/12/2026) : pas de fichier, donc jamais de dérive : rien à afficher plutôt que « FC incomplète »
+    if (der === undefined) return s.dureeSec < 45 * 60 || s.source === 'manuel' || s.controle?.lignes.some((l) => l.aFond) ? undefined : { couleur: 'gris', texte: 'FC trop incomplète pour juger la dérive.', court: 'incomplet' }
     const d = Math.max(0, der.valeur)
     const v = d.toFixed(1).replace('.', ',')
     const ou = der.entreBlocs ? ' entre tes blocs au 1er seuil' : ''
