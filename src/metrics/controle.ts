@@ -488,12 +488,16 @@ export function controlerSeance(o: {
     // récupérations, ni le retour au calme), coupés en deux moitiés
     const wZ2: number[] = []
     const fcZ2: number[] = []
+    // Z2 juste après un effort au-dessus de la Z2 (récup entre deux blocs au 1er seuil, 26/12/2026) : le cœur y
+    // redescend encore, elle ferait croire à une dérive (10 % lus au lieu de 3 % sur une sortie + 3 × 20′)
+    const wMaxZ2 = Math.max(0, ...z2.map((e) => e.wMax ?? 0))
+    const apresEffort = (e: (typeof plat)[number]) => { const j = plat.indexOf(e); return j > 0 && (plat[j - 1].wMax ?? 0) > wMaxZ2 + 5 }
     for (const e of z2) {
       const w = fenetre(e.debutSec, e.dureeSec, W)
       for (let i = 30; i <= w.length; i++) if (moyenne(w.slice(i - 30, i)) > limite) auDessusSeuil1++
       // Seulement les vrais blocs de Z2 (5 min ou plus, 12/12/2026) : la Z2 courte entre deux sprints garde le cœur
       // monté par le sprint et ferait croire à une dérive
-      if (FC?.length && e.dureeSec >= DERIVE_BLOC_MIN_SEC) {
+      if (FC?.length && e.dureeSec >= DERIVE_BLOC_MIN_SEC && !apresEffort(e)) {
         const f = fenetre(e.debutSec, e.dureeSec, FC)
         const n = Math.min(w.length, f.length)
         wZ2.push(...w.slice(0, n))

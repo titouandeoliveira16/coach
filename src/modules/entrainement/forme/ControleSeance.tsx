@@ -9,8 +9,9 @@ import type { Seance } from '../types'
  */
 export function ControleSeance({ s }: { s: Seance & { controle: Controle } }) {
   const c = s.controle
-  // Cœur du bloc sur la Z2 et le 1er seuil (11/12/2026, demande de Titouan) : là où il dit si ça dérive
-  const bpm = (l: LigneControle) => (!l.aFond && l.fc && /^(Z2|1er seuil)/.test(l.libelle) ? l.fc : undefined)
+  // Cœur de chaque bloc (11/12/2026 sur la Z2 et le 1er seuil ; 26/12/2026 sur tous les blocs, « Bloc 1 » compris,
+  // demande de Titouan), sauf les efforts à fond
+  const bpm = (l: LigneControle) => (!l.aFond && l.fc ? l.fc : undefined)
   const avecBpm = c.lignes.some((l) => bpm(l))
   const avecPlage = c.lignes.some((l) => !l.aFond)
   const colonnes = `fit-content(5.25rem) minmax(2.5rem,1fr) ${avecPlage ? '3.5rem ' : ''}2.75rem ${avecBpm ? '2.5rem ' : ''}1rem`

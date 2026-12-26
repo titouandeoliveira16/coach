@@ -339,3 +339,21 @@ describe('repères à fond (21/12/2026 : 10″ fait à 979 W lu à 590 W)', () =
   })
 
 })
+
+it('dérive de la Z2 : sans la Z2 juste après un bloc au 1er seuil, où le cœur redescend encore (26/12/2026)', () => {
+  const z2: Etape = { w: 155, wMin: 145, wMax: 165, libelle: 'Z2', controle: 'Z2', debutSec: 0, dureeSec: 600 }
+  const seuil: Etape = { w: 180, wMin: 175, wMax: 185, libelle: '1er seuil', debutSec: 0, dureeSec: 1200 }
+  const etapes: Etape[] = [
+    { w: 140, libelle: 'Mise en route', debutSec: 0, dureeSec: 300 },
+    { ...z2, debutSec: 300, dureeSec: 1800 },
+    { ...seuil, debutSec: 2100 },
+    { ...z2, debutSec: 3300, dureeSec: 600 },
+    { ...seuil, debutSec: 3900 },
+    { ...z2, debutSec: 5100, dureeSec: 600 },
+  ]
+  const w = simuler(etapes, 0)
+  // Cœur à 130 en Z2, 150 au seuil, 145 dans les 5′ de Z2 qui suivent un bloc au seuil
+  const fc = w.map((x, t) => (x > 170 ? 150 : (t >= 3300 && t < 3900) || t >= 5100 ? 145 : 130))
+  const c = controlerSeance({ etapes, famille: 'z2-long', w1Hz: w, fc1Hz: fc, cpW: 235 })!
+  expect(c.deriveZ2).toBe(0)
+})
