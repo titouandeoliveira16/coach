@@ -107,7 +107,7 @@ export async function donneesProgres() {
   const regularite = passees.length ? { faites: passees.filter((p) => p.statut === 'faite').length, prevues: passees.length } : undefined
 
   return {
-    cpW: r?.cpW, tests, cpEstimee, effRecente, effAvant, effDedans, effSemaines, durabilite, ceQuiMarche: await ceQuiMarche(comparables, prevues), regularite,
+    cpW: r?.cpW, poidsKg: c.poidsKg, tests, cpEstimee, effRecente, effAvant, effDedans, effSemaines, durabilite, ceQuiMarche: await ceQuiMarche(comparables, prevues), regularite,
     victoires: { z2: [resumeZ2(precedenteZ2), resumeZ2(derniereZ2)] as const, intervalles: [resumeInt(precedenteInt), resumeInt(derniereInt)] as const } }
 }
 

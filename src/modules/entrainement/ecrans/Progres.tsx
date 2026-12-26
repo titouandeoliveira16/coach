@@ -81,7 +81,7 @@ export function Progres() {
         </Carte>
       )}
 
-      <CourbePuissance pied={t.effRecente ? (
+      <CourbePuissance pied={t.effRecente && t.effSemaines.length < 3 ? (
         <p className="mt-2 flex items-center justify-between border-t border-bordure pt-2 text-xs text-texte-3">
           <span>Efficacité aérobie ({t.effDedans ? 'home trainer' : 'dehors'})<Aide titre="Efficacité aérobie" texte={AIDES.efficacite} /></span>
           <b className="text-texte">{formatNombre(t.effRecente, 2)} W/bpm{signe(pct(t.effRecente, t.effAvant)) && <span className={sens(t.effRecente, t.effAvant, 0.03) === undefined ? 'text-texte-3' : sens(t.effRecente, t.effAvant, 0.03) ? 'text-bon' : 'text-mauvais'}> {signe(pct(t.effRecente, t.effAvant))}</span>}</b>
@@ -229,6 +229,7 @@ function PetitesVictoires({ t, nu = false }: { t: Donnees; nu?: boolean }) {
  * durabilité (tes efforts tard dans une sortie) et « ce qui marche pour toi » (feu, nuit et séances dures tenues).
  */
 function CarteMoteur({ t }: { t: Donnees }) {
+  const pct = (a?: number, b?: number) => (a !== undefined && b ? ((a - b) / b) * 100 : undefined)
   const sem = t.effSemaines
   const ok = sem.length >= 3 || t.durabilite.length > 0 || t.ceQuiMarche
   if (!ok) return null
@@ -240,7 +241,10 @@ function CarteMoteur({ t }: { t: Donnees }) {
     <Carte titre="Mon moteur">
       {sem.length >= 3 && (
         <>
-          <p className="text-sm text-texte-2">Watts par battement · {t.effDedans ? 'home trainer' : 'dehors'}<Aide titre="Watts par battement" texte={AIDES.efficaciteSemaines} /></p>
+          <p className="flex items-baseline justify-between gap-2 text-sm text-texte-2">
+            <span>Watts par battement · {t.effDedans ? 'home trainer' : 'dehors'}<Aide titre="Watts par battement" texte={AIDES.efficaciteSemaines} /></span>
+            {t.effRecente && <b className="shrink-0 text-texte">{formatNombre(t.effRecente, 2)}{signe(pct(t.effRecente, t.effAvant)) && <span className={sens(t.effRecente, t.effAvant, 0.03) === undefined ? 'text-texte-3' : sens(t.effRecente, t.effAvant, 0.03) ? 'text-bon' : 'text-mauvais'}> {signe(pct(t.effRecente, t.effAvant))}</span>}</b>}
+          </p>
           <GraphiqueLignes etiquettes={lundis.map(jj)} relier format={(v) => v.toFixed(2).replace('.', ',')}
             series={[{ nom: 'W/bpm', couleur: SERIES[0], valeurs: lundis.map((l) => parLundi.get(l)) }]} />
         </>
@@ -249,7 +253,7 @@ function CarteMoteur({ t }: { t: Donnees }) {
         <p className="text-sm text-texte-2">Durabilité : tes efforts tard dans une sortie<Aide titre="Durabilité" texte={AIDES.durabilite} /></p>
         {t.durabilite.length ? t.durabilite.map((l) => (
           <div key={`${l.seuil}-${l.duree}`} className="mt-1 flex items-baseline justify-between gap-2 text-sm">
-            <span className="text-texte-2">{DUREE[l.duree]} après {l.seuil} kJ/kg</span>
+            <span className="text-texte-2">{DUREE[l.duree]} après {t.poidsKg ? `${formatNombre(Math.round((l.seuil * t.poidsKg) / 50) * 50)} kJ` : `${l.seuil} kJ/kg`}</span>
             <span><b>{l.apres} W</b> <span className={l.pct >= 95 ? 'text-bon' : l.pct >= 90 ? 'text-texte-2' : 'text-mauvais'}>· {Math.round(l.pct)} %</span></span>
           </div>
         )) : <p className="mt-1 text-xs text-texte-3">Pas encore de vrai effort tard dans une sortie (12 dernières semaines) : il apparaîtra avec un bloc en fin de sortie longue ou une course.</p>}
