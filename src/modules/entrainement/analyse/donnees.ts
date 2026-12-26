@@ -97,6 +97,28 @@ export async function apresChangementMontre() {
   return (m: { date: string }) => !depuis || m.date >= depuis
 }
 
+/** Couleur du feu de jours passés, chacun calculé avec les données de ce jour-là (« Ce qui marche pour toi », 26/12/2026). */
+export async function feuxPasses(dates: string[]) {
+  const res = new Map<string, Signal['couleur']>()
+  if (!dates.length) return res
+  const date = aujourdhui()
+  const premiereDate = dates.reduce((m, d) => (d < m ? d : m), date)
+  const contexte = await chargerContexte()
+  const seances = await db.seances.toArray()
+  const mesures = (await db.mesures.where('date').between(decalerJour(premiereDate, -70), date, true, true).toArray()).filter(await apresChangementMontre()).map(mesureUtile)
+  const indispos = await db.indispos.toArray()
+  const maladeDates = new Set(indispos.filter((i) => i.raison === 'Malade' || i.raison === 'Douleur / blessure').map((i) => i.date))
+  const premier = seances.reduce((min, s) => (s.date < min ? s.date : min), date)
+  const debut = premier < decalerJour(date, -365) ? decalerJour(date, -365) : premier
+  const forme = modeleForme(chargesParJour(seances, contexte, debut, date, 'entrainement'))
+  const joursHistorique = seances.length ? ecartJours(premier, date) + 1 : 0
+  for (const d of dates) {
+    const jh = seances.length ? ecartJours(premier, d) + 1 : 0
+    res.set(d, signalDu(d, { contexte, seances, mesures, forme, amorcage: jh < JOURS_AMORCAGE, joursHistorique: Math.min(jh, joursHistorique) }, maladeDates).signal.couleur)
+  }
+  return res
+}
+
 /** Calcule toute l'analyse du jour (lue en direct par les écrans). */
 export async function analyser(date = aujourdhui()): Promise<Analyse> {
   const contexte = await chargerContexte()

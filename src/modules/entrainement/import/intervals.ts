@@ -1,3 +1,6 @@
+import { poidsAu } from '../forme/pesees'
+import { effortsApresTravail } from '../../../metrics/durabilite'
+import { efficaciteStable } from '../../../metrics/efficacite'
 import { etapesAControler, facteurDehorsActuel } from '../plan/versionDuJour'
 import { db } from '../../../core/db'
 import { lundiDe } from '../seances/donnees'
@@ -31,6 +34,8 @@ export interface EtatIntervals {
   dernierImport?: string
   /** Version de la courbe de puissance déjà calculée pour les séances importées (3 : de 1 s à 2 h) */
   courbeVersion?: number
+  /** Durabilité et efficacité standardisée calculées sur tout l'historique (26/12/2026) */
+  dataVersion?: number
   /** Clé refusée au dernier import automatique (audit du 18/11/2026 : l'import échouait sans rien dire) */
   cleRefusee?: boolean
 }
@@ -404,6 +409,7 @@ async function importerIntervalsBrut(surProgression?: (n: number) => void) {
   await nettoyerPeseesEffacees()
   await ecrireEtat({ ...(await lireEtat()), relie: true, depuis: decalerJour(aujourdhui(), -MARGE_JOURS), dernierImport: new Date().toISOString(), cleRefusee: false })
   await completerCourbe().catch(() => {})
+  await completerDataScience().catch(() => {})
   return { seances: n, mesures, viaStrava }
 }
 
@@ -427,6 +433,32 @@ async function completerCourbe() {
     }
   }
   await ecrireEtat({ ...(await lireEtat()), courbeVersion: 4 })
+}
+
+/**
+ * Une seule fois (26/12/2026) : durabilité (efforts après X kJ/kg, avec ton poids du jour) et efficacité aérobie
+ * standardisée sur les sorties vélo de l'année, pour que Progrès parte de ton historique.
+ */
+async function completerDataScience() {
+  if (((await lireEtat()).dataVersion ?? 0) >= 1) return
+  const c = await chargerContexte()
+  const depuis = decalerJour(aujourdhui(), -365)
+  const aFaire = (await db.seances.toArray()).filter((s) => s.sport === 'velo' && s.source === 'intervals' && s.idExterne && s.kj && s.date >= depuis && !s.terrainVtt)
+  let toutes = true
+  for (let i = 0; i < aFaire.length; i += MAX_FLUX) {
+    const lot = aFaire.slice(i, i + MAX_FLUX)
+    const { flux } = await appeler<{ flux: Record<string, Flux> }>('flux', { ids: lot.map((s) => s.idExterne) })
+    for (const s of lot) {
+      const f = flux[s.idExterne!]
+      if (!f?.time?.length) { toutes = false; continue }
+      if (!f.watts?.length) continue
+      const w1Hz = reechantillonner1Hz(f.time, f.watts, true)
+      const apresTravail = effortsApresTravail(w1Hz, (await poidsAu(s.date)) ?? c.poidsKg)
+      const efficacite = f.heartrate?.length && !s.sansCeinture ? efficaciteStable(w1Hz, reechantillonner1Hz(f.time, f.heartrate, true), c.cpW) : undefined
+      if (apresTravail || efficacite) await enregistrer(db.seances, { ...(await db.seances.get(s.id))!, ...(apresTravail ? { apresTravail } : {}), ...(efficacite ? { efficacite } : {}) })
+    }
+  }
+  if (toutes) await ecrireEtat({ ...(await lireEtat()), dataVersion: 1 })
 }
 
 /** Import automatique à l'ouverture (au plus une fois par heure, silencieux en cas d'échec). */

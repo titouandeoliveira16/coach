@@ -1,3 +1,5 @@
+import { effortsApresTravail } from '../../../metrics/durabilite'
+import { efficaciteStable } from '../../../metrics/efficacite'
 import { versJour } from '../../../core/dates'
 import { SEUIL1_PCT_CP } from '../../../core/zones'
 import { trimpBanister } from '../../../metrics/charge'
@@ -79,6 +81,15 @@ export function analyserFlux(flux: Flux, r: Resume, c: Contexte): Seance {
     // Meilleurs efforts : courbe de puissance et estimation de la CP entre deux tests
     const meilleurs = meilleursEfforts(w1Hz)
     if (Object.keys(meilleurs).length) s.meilleurs = meilleurs
+    // Data science (26/12/2026) : durabilité (efforts après X kJ/kg) et efficacité aérobie standardisée
+    if (r.sport === 'velo') {
+      const apres = effortsApresTravail(w1Hz, c.poidsKg)
+      if (apres) s.apresTravail = apres
+      if (aFc) {
+        const eff = efficaciteStable(w1Hz, reechantillonner1Hz(t, flux.fc!, true), c.cpW)
+        if (eff) s.efficacite = eff
+      }
+    }
     // Temps par domaine de puissance (pour juger l'intensité avec les watts plutôt qu'avec la FC)
     if (c.cpW) {
       // Puissance lissée sur 30 s (moyenne glissante) : une relance de 10 s ne compte pas comme du temps au-dessus de la CP

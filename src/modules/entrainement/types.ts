@@ -217,6 +217,10 @@ export interface Seance {
   tss?: number
   /** Découplage cardiaque (%) pour les séances ≥ 45 min avec flux */
   decouplage?: number
+  /** Durabilité (26/12/2026) : meilleurs 5′ et 20′ (W) après 10, 20 et 30 kJ/kg déjà faits (metrics/durabilite) */
+  apresTravail?: Record<string, Record<string, number>>
+  /** Efficacité aérobie standardisée (26/12/2026) : watts / FC en endurance, de la 10e à la 70e minute (metrics/efficacite) */
+  efficacite?: { w: number; fc: number; ef: number; sec: number }
   /** Meilleures puissances moyennes (W) sur 3, 7 et 12 min (clé : durée en s) */
   meilleurs?: Record<string, number>
   /** Tours reçus d'Intervals pour chaque enregistrement (id → [durée s, watts]) : pour vérifier la lecture des efforts (21/12/2026) */

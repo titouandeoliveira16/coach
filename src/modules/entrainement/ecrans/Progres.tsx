@@ -88,6 +88,8 @@ export function Progres() {
         </p>
       ) : undefined} />
 
+      <CarteMoteur t={t} />
+
       {/* Audit visuel du 22/12/2026 : plus d'estimation « ~193 W » à côté de la CP (déroutant) ; seulement tes tests, et
           l'alerte quand tes efforts récents montrent une vraie progression */}
       {(t.tests.length >= 2 || progresse) && (
@@ -221,3 +223,49 @@ function PetitesVictoires({ t, nu = false }: { t: Donnees; nu?: boolean }) {
   return nu ? contenu : <Carte titre="Petites victoires">{contenu}</Carte>
 }
 
+
+/**
+ * Data science (26/12/2026, demande de Titouan) : ton moteur sans test. Efficacité aérobie semaine par semaine,
+ * durabilité (tes efforts tard dans une sortie) et « ce qui marche pour toi » (feu, nuit et séances dures tenues).
+ */
+function CarteMoteur({ t }: { t: Donnees }) {
+  const sem = t.effSemaines
+  const ok = sem.length >= 3 || t.durabilite.length > 0 || t.ceQuiMarche
+  if (!ok) return null
+  // Axe des 12 semaines, une graduation par semaine (les semaines sans sortie restent vides)
+  const lundis = sem.length ? Array.from({ length: Math.round(ecartJours(sem[0].lundi, sem.at(-1)!.lundi) / 7) + 1 }, (_, i) => decalerJour(sem[0].lundi, i * 7)) : []
+  const parLundi = new Map(sem.map((x) => [x.lundi, x.ef]))
+  const DUREE: Record<number, string> = { 300: '5′', 1200: '20′' }
+  return (
+    <Carte titre="Mon moteur">
+      {sem.length >= 3 && (
+        <>
+          <p className="text-sm text-texte-2">Watts par battement · {t.effDedans ? 'home trainer' : 'dehors'}<Aide titre="Watts par battement" texte={AIDES.efficaciteSemaines} /></p>
+          <GraphiqueLignes etiquettes={lundis.map(jj)} relier format={(v) => v.toFixed(2).replace('.', ',')}
+            series={[{ nom: 'W/bpm', couleur: SERIES[0], valeurs: lundis.map((l) => parLundi.get(l)) }]} />
+        </>
+      )}
+      <div className={sem.length >= 3 ? 'mt-3 border-t border-bordure pt-3' : ''}>
+        <p className="text-sm text-texte-2">Durabilité : tes efforts tard dans une sortie<Aide titre="Durabilité" texte={AIDES.durabilite} /></p>
+        {t.durabilite.length ? t.durabilite.map((l) => (
+          <div key={`${l.seuil}-${l.duree}`} className="mt-1 flex items-baseline justify-between gap-2 text-sm">
+            <span className="text-texte-2">{DUREE[l.duree]} après {l.seuil} kJ/kg</span>
+            <span><b>{l.apres} W</b> <span className={l.pct >= 95 ? 'text-bon' : l.pct >= 90 ? 'text-texte-2' : 'text-mauvais'}>· {Math.round(l.pct)} %</span></span>
+          </div>
+        )) : <p className="mt-1 text-xs text-texte-3">Pas encore de vrai effort tard dans une sortie (12 dernières semaines) : il apparaîtra avec un bloc en fin de sortie longue ou une course.</p>}
+      </div>
+      {t.ceQuiMarche && (
+        <div className="mt-3 border-t border-bordure pt-3">
+          <p className="text-sm text-texte-2">Ce qui marche pour toi : séances dures tenues<Aide titre="Ce qui marche pour toi" texte={AIDES.ceQuiMarche} /></p>
+          {t.ceQuiMarche.lignes.map((l) => (
+            <div key={l.cle} className="mt-1 flex items-baseline justify-between gap-2 text-sm">
+              <span className="text-texte-2">{l.libelle}</span>
+              <span><b>{l.tenues}/{l.n}</b> <span className="text-texte-3">· {Math.round((l.tenues / l.n) * 100)} %</span></span>
+            </div>
+          ))}
+          <p className="mt-1 text-xs text-texte-3">Sur tes {t.ceQuiMarche.total} séances dures des 6 derniers mois.</p>
+        </div>
+      )}
+    </Carte>
+  )
+}
