@@ -579,6 +579,12 @@ Version du 1er décembre 2026, complétée le 13 décembre 2026 (courses FFC Acc
 - Un plan généré par un modèle de langage est une moyenne des plans d'internet ; il ne dit jamais « je ne sais pas faire » et change tout au moindre retour [Kevin] [CPA]
 - CP détectée sur les efforts maximaux de la courbe de puissance, W′, Pmax, réestimés à chaque séance [Kevin]
 - Les jeunes : collecter au moins le volume horaire dès les cadets [Kevin]
+- Un plan, ce n'est pas du texte : c'est une adaptation à un retour. Un modèle de langage ne sait ni caler une cible sur la CP, ni voir que 3 × 10 × 30″ passe mais pas 4, ni choisir entre plus d'intensité, une série de plus ou plus de récupération [Kevin]
+- Il fait la moyenne d'internet : pas de conviction sur les sujets où les entraîneurs divergent (basse cadence, force sur le vélo) ; on progresse en suivant une méthodologie cohérente et éprouvée, pas un avis moyen [CPA]
+- Là où l'IA dépasse vraiment l'entraîneur : l'analyse des données (VFC chaque matin, sommeil, croisées avec l'entraînement), qu'un entraîneur n'a ni le temps ni les outils de faire pour 10 athlètes ; elle prépare et interprète, l'entraîneur décide [Kevin] [CPA]
+- Ce qu'il ne faut pas automatiser : la relation humaine (retour après la séance, échange avec l'athlète, expérience du terrain, ex. préparer l'Étape du Tour en habitant en plaine) [Kevin] [CPA]
+- L'athlète règle le curseur : outil autonome pour se maintenir, entraîneur assisté par l'IA pour un objectif [Kevin] [CPA]
+- Dans l'appli (déjà le cas) : calculs et analyses automatiques (CP, feu du jour par la VFC, contrôle des séances), saisons écrites et vérifiées à la main suivant une méthodologie (cet arbre), messages de l'entraîneur relus et validés par lui, aucun plan généré par une IA en ligne [Choix]
 
 ## 17. Nutrition
 
