@@ -365,7 +365,8 @@ export const dureeForce = (s: SeanceForce) =>
  */
 export function echauffementDe(exo: ExoForce, charge: number | undefined, premier: boolean): { reps: number; kg: number }[] {
   if (exo.sansCharge || !charge) return []
-  const pas = exo.pas || 1
+  // Toujours au 2,5 kg (27/12/2026, demande de Titouan : les disques de la salle), même aux haltères
+  const pas = Math.max(2.5, exo.pas || 1)
   const kg = (x: number) => Math.max(pas, Math.round((charge * x) / pas) * pas)
   return premier ? [{ reps: 8, kg: kg(0.5) }, { reps: 4, kg: kg(0.7) }, { reps: 2, kg: kg(0.85) }] : [{ reps: 5, kg: kg(0.6) }, { reps: 3, kg: kg(0.8) }]
 }

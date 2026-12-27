@@ -17,6 +17,22 @@ export function valeurFois(f: FoisExo, exo: Pick<ExoForce, 'sansCharge'>): numbe
 /** Séries faites d'une séance : charge de chaque série (celle tapée, sinon celle de la séance) et répétitions. */
 export const seriesFaites = (f: Pick<FoisExo, 'charge' | 'charges' | 'reps'>) => f.reps.map((reps, i) => ({ kg: f.charges?.[i] ?? f.charge ?? 0, reps }))
 
+/**
+ * Tonnage d'une séance (27/12/2026, demande de Titouan) : charge × répétitions de chaque série de travail, les deux
+ * jambes comptées sur les exercices à une jambe ; échauffement et exercices au poids du corps à part.
+ */
+export function tonnage(faite: Pick<FoisExo, 'charge' | 'charges' | 'reps'>[] , exos: ({ sansCharge?: boolean; unilateral?: boolean } | undefined)[]) {
+  return Math.round(faite.reduce((t, f, i) => (exos[i] && !exos[i]!.sansCharge ? t + seriesFaites(f).reduce((u, x) => u + x.kg * x.reps, 0) * (exos[i]!.unilateral ? 2 : 1) : t), 0))
+}
+
+/** La séance de muscu d'avant (sa date et ses exercices), retrouvée dans l'historique par exercice */
+export function seanceAvant(historique: Map<string, FoisExo[]> | undefined, date: string): { date: string; faite: (FoisExo & { id: string })[] } | undefined {
+  if (!historique) return undefined
+  const d = [...historique.values()].flat().map((f) => f.date).filter((x) => x < date).sort().at(-1)
+  if (!d) return undefined
+  return { date: d, faite: [...historique.entries()].flatMap(([id, fois]) => fois.filter((f) => f.date === d).map((f) => ({ ...f, id }))) }
+}
+
 /** Meilleure série : la plus lourde, puis le plus de répétitions à ce poids (au poids du corps : le plus de répétitions). */
 export function meilleureSerie(f: Pick<FoisExo, 'charge' | 'charges' | 'reps'>) {
   return seriesFaites(f).sort((a, b) => b.kg - a.kg || b.reps - a.reps)[0] as { kg: number; reps: number } | undefined

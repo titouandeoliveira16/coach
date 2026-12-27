@@ -106,7 +106,8 @@ export function PageMuscu() {
     if (approches[e.id]) return approches[e.id]
     const ch = chargeSerie(e, 0)
     const der = force.exos[e.id]?.approche
-    if (der?.length && ch) return der.map((x) => ({ reps: x.reps, kg: x.part ? Math.max(e.pas || 1, Math.round((x.part * ch) / (e.pas || 1)) * (e.pas || 1)) : undefined }))
+    const pas = Math.max(2.5, e.pas || 1)
+    if (der?.length && ch) return der.map((x) => ({ reps: x.reps, kg: x.part ? Math.max(pas, Math.round((x.part * ch) / pas) * pas) : undefined }))
     return echauffementDe(e, ch, premierExo)
   }
   const majApproche = (e: ExoForce, premierExo: boolean, f: (a: Approche) => Approche) => { demarrer(); setApproches((a) => ({ ...a, [e.id]: f(a[e.id] ?? approcheDe(e, premierExo)) })) }
@@ -352,7 +353,8 @@ export function PageMuscu() {
             </>}
             <button type="button" onClick={() => setFinRepos(undefined)} className="h-9 px-1.5 text-sm font-semibold text-texte-2">{resteRepos > 0 ? 'Passer' : 'OK'}</button>
           </span>
-          <p className="basis-full text-[13px] text-texte-2">{resteRepos > 0 && exoRepos ? `Repos ${exos.find((x) => x.id === exoRepos)?.nom.toLowerCase() ?? ''} : ${Math.floor(reposDe(exoRepos) / 60)}:${String(reposDe(exoRepos) % 60).padStart(2, '0')}, retenu pour la prochaine fois · ` : ''}Ensuite : {ensuite}</p>
+          {resteRepos > 0 && exoRepos && <p className="basis-full text-xs text-texte-3">Repos {exos.find((x) => x.id === exoRepos)?.nom.toLowerCase() ?? ''} : {Math.floor(reposDe(exoRepos) / 60)}:{String(reposDe(exoRepos) % 60).padStart(2, '0')}, retenu pour la prochaine fois</p>}
+          <p className="basis-full text-[13px] text-texte-2">Ensuite : {ensuite}</p>
         </div>
       )}
     </div>

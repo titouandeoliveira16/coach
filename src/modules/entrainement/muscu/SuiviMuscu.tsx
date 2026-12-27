@@ -9,7 +9,7 @@ import { Carte } from '../../../core/ui/Carte'
 import { poidsAu } from '../forme/pesees'
 import type { SeancePrevue } from '../types'
 import { ecartExo, FORCE_DEFAUT, TOUS_EXOS, type ExoForce, type ReglagesForce } from './force'
-import { bilansMuscu, meilleureSerie, recordReel, valeurFois, type BilanMuscu as Bilan, type FoisExo } from './suivi'
+import { bilansMuscu, meilleureSerie, recordReel, seanceAvant, tonnage, valeurFois, type BilanMuscu as Bilan, type FoisExo } from './suivi'
 
 export type { FoisExo }
 
@@ -57,6 +57,23 @@ function MiniCourbe({ valeurs }: { valeurs: number[] }) {
 /** Valeur suivie affichée : « 73 kg » (force estimée) ou « 45 s » / « 12 rép. » sans charge. */
 /** Couleur de l'écart avec la fois d'avant : vert en progrès, orange en recul */
 export const couleurEcart = (signe: number | undefined) => (signe === undefined ? 'var(--color-texte-3)' : signe > 0 ? 'var(--color-bon)' : signe < 0 ? 'var(--color-attention)' : 'var(--color-texte-2)')
+/**
+ * Tonnage de la séance et écart en % avec la séance d'avant (27/12/2026, demande de Titouan) : un repère du travail fait.
+ */
+export function LigneTonnage({ faite, date, historique }: { faite: { id: string; charge?: number; charges?: (number | null)[]; reps: number[] }[]; date: string; historique: Map<string, FoisExo[]> | undefined }) {
+  const t = tonnage(faite, faite.map((f) => exoParId(f.id)))
+  if (!t) return null
+  const av = seanceAvant(historique, date)
+  const ta = av ? tonnage(av.faite, av.faite.map((f) => exoParId(f.id))) : 0
+  const pc = ta ? Math.round(((t - ta) / ta) * 100) : undefined
+  return (
+    <p className="flex items-baseline justify-between gap-2 text-[13px] text-texte-2">
+      <span>Tonnage <b className="text-texte tabular-nums">{formatNombre(t)} kg</b></span>
+      {pc !== undefined && <span className="tabular-nums">par rapport au {av && jourCourt(av.date)} <b style={{ color: couleurEcart(Math.sign(pc)) }}>{pc > 0 ? '+' : ''}{pc} %</b></span>}
+    </p>
+  )
+}
+
 /** Texte d'un record réel : « 75 kg × 5 » (« × 5 par jambe ») */
 export const texteSerie = (x: { kg: number; reps: number }, exo: ExoForce) => (exo.sansCharge ? `${x.reps}${exo.secondes ? ' s' : ' rép.'}` : `${formatNombre(x.kg, 1)} kg × ${x.reps}`)
 export const texteValeur = (v: number, exo: ExoForce) => (exo.sansCharge ? `${formatNombre(v)}${exo.secondes ? ' s' : ' rép.'}` : kg(Math.round(v)))
@@ -136,7 +153,7 @@ export function BilanMuscu({ faite, date, historique }: { faite: { id: string; c
     return { f, exo, evo: exo ? ecartExo(f, avant, exo) : undefined, premiere: !avant }
   }).filter((l) => l.exo)
   if (!lignes.length) return null
-  return (
+  return (<>
     <ul className="mt-1.5 space-y-1 text-sm">
       {lignes.map(({ f, exo, evo, premiere }) => (
         <li key={f.id} className="flex items-baseline justify-between gap-2">
@@ -147,7 +164,8 @@ export function BilanMuscu({ faite, date, historique }: { faite: { id: string; c
         </li>
       ))}
     </ul>
-  )
+    <div className="mt-1.5"><LigneTonnage faite={faite} date={date} historique={historique} /></div>
+  </>)
 }
 
 /**
@@ -157,7 +175,8 @@ export function BilanMuscu({ faite, date, historique }: { faite: { id: string; c
 export function FinMuscu({ lignes, date, historique }: { lignes: { f: { id: string; charge?: number; charges?: (number | null)[]; reps: number[]; reserve?: (number | null)[] }; exo: ExoForce; suite: string }[]; date: string; historique: Map<string, FoisExo[]> | undefined }) {
   const faites = lignes.filter((l) => l.f.reps.length)
   if (!faites.length) return <p className="mt-1 text-sm text-texte-2">Aucune série cochée.</p>
-  return (
+  return (<>
+    <div className="mt-2"><LigneTonnage faite={faites.map((l) => l.f)} date={date} historique={historique} /></div>
     <ul className="mt-2 divide-y divide-bordure">
       {faites.map(({ f, exo, suite }) => {
         const fois = historique?.get(f.id)?.filter((x) => x.date < date) ?? []
@@ -183,7 +202,7 @@ export function FinMuscu({ lignes, date, historique }: { lignes: { f: { id: stri
         )
       })}
     </ul>
-  )
+  </>)
 }
 
 /**

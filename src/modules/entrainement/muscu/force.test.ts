@@ -155,3 +155,11 @@ describe('records réels, sans estimation (27/12/2026)', async () => {
     expect(recordReel({ reps: [50] }, [{ reps: [45] }], true)?.reps).toBe(50)
   })
 })
+
+describe('tonnage (27/12/2026)', async () => {
+  const { tonnage } = await import('./suivi')
+  it('charge × répétitions, deux jambes à une jambe, sans le poids du corps', () => {
+    expect(tonnage([{ charge: 75, charges: [70, 75], reps: [5, 5] }, { charge: 12, reps: [8, 8] }, { reps: [45] }], [{}, { unilateral: true }, { sansCharge: true }])).toBe(350 + 375 + 384)
+    expect(echauffementDe({ id: 'b', nom: 'b', pas: 1 } as never, 13, false)).toEqual([{ reps: 5, kg: 7.5 }, { reps: 3, kg: 10 }])
+  })
+})

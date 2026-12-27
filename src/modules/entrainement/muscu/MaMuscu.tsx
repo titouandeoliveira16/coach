@@ -141,7 +141,7 @@ export function MaMuscu() {
               return <li key={exo.id} className="flex items-baseline justify-between gap-2"><span className="min-w-0 truncate">{exo.nom}</span><span className="shrink-0 text-texte-2 tabular-nums">{texteSerie(rec, exo)}{battu ? ' 🏆' : ''}</span></li>
             })}
           </ul>
-          <p className="mt-1.5 text-xs text-texte-3">Ta série la plus lourde, avec le plus de répétitions à ce poids. 🏆 : record (plus lourd, ou plus de répétitions à un poids) à ta dernière séance.</p>
+          <p className="mt-1.5 text-xs text-texte-3">Ta série la plus lourde, avec le plus de répétitions à ce poids. Le 🏆 marque un record battu à ta dernière séance.</p>
         </section>
       )}
       {!!bilans?.length && (
