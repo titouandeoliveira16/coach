@@ -23,13 +23,14 @@ const RESERVES = [0, 1, 2, 3]
  * Séance en cours gardée sur le téléphone (20/12/2026 : fermer l'appli, ou une mise à jour qui s'installe en arrière-plan,
  * remettait toute la séance à zéro) : charges, répétitions, réserves, séries cochées, échauffement et heure de début.
  */
-type EnCours = { saisies: Record<string, Saisie>; echauffe: boolean; debut: string }
+type Approche = { reps?: number; kg?: number }[]
+type EnCours = { saisies: Record<string, Saisie>; echauffe: boolean; debut?: string; approches?: Record<string, Approche> }
 const cleEnCours = (id?: string) => `muscu-en-cours:${id}`
 function lireEnCours(id?: string): EnCours | undefined {
   try {
     const v = JSON.parse(localStorage.getItem(cleEnCours(id)) ?? 'null') as EnCours | null
     // Une séance laissée en plan depuis plus de 2 jours ne revient pas
-    return v && Date.now() - Date.parse(v.debut) < 2 * 86_400_000 ? v : undefined
+    return v && (!v.debut || Date.now() - Date.parse(v.debut) < 2 * 86_400_000) ? v : undefined
   } catch { return undefined }
 }
 
@@ -50,14 +51,20 @@ export function PageMuscu() {
     const t = setInterval(() => setMaintenant(Date.now()), 500)
     return () => clearInterval(t)
   }, [finRepos])
-  const [debut] = useState(() => lireEnCours(id)?.debut ?? new Date().toISOString())
+  // Début de la séance (27/12/2026) : à ta 1re action (une série cochée, un chiffre tapé), pas à l'ouverture de la page
+  // (ouverte le matin pour voir, faite le soir : 9 h 24 au lieu de 1 h 04). Échauffement coché en premier : ses 10 min comptent.
+  const [debut, setDebut] = useState(() => lireEnCours(id)?.debut)
+  const demarrer = (avantMin = 0) => setDebut((d) => d ?? new Date(Date.now() - avantMin * 60_000).toISOString())
   const [fin, setFin] = useState(false)
-  const [echauffe, setEchauffe] = useState(() => lireEnCours(id)?.echauffe ?? false)
+  const [echauffe, setEchauffeBrut] = useState(() => lireEnCours(id)?.echauffe ?? false)
+  const setEchauffe = (v: boolean) => { if (v) demarrer(10); setEchauffeBrut(v) }
+  // Séries d'échauffement et d'approche tapées (27/12/2026) : nombre de séries, répétitions et charges, à toi
+  const [approches, setApproches] = useState<Record<string, Approche>>(() => lireEnCours(id)?.approches ?? {})
   // Chaque saisie est gardée tout de suite ; rien n'est gardé tant que rien n'est commencé
   useEffect(() => {
-    if (!id || (!Object.keys(saisies).length && !echauffe)) return
-    try { localStorage.setItem(cleEnCours(id), JSON.stringify({ saisies, echauffe, debut } satisfies EnCours)) } catch { /* stockage plein ou privé */ }
-  }, [id, saisies, echauffe, debut])
+    if (!id || (!Object.keys(saisies).length && !echauffe && !Object.keys(approches).length)) return
+    try { localStorage.setItem(cleEnCours(id), JSON.stringify({ saisies, echauffe, debut, approches } satisfies EnCours)) } catch { /* stockage plein ou privé */ }
+  }, [id, saisies, echauffe, debut, approches])
 
   const historique = useHistoriqueMuscu()
   // Jambes lourdes au réveil (note ≤ 2) le lendemain des 2 dernières muscus : on garde les charges (5/12/2026)
@@ -89,7 +96,10 @@ export function PageMuscu() {
     return der ? { charge: der.charge, repsRef: Math.max(...der.reps) } : undefined
   }
   const cible = (e: ExoForce) => repsVisees(s, e.id, etatDe(e)) + (e.sansCharge ? force.exos[e.id]?.repsEnPlus ?? 0 : 0)
-  const maj = (eid: string, f: (x: Saisie) => Saisie) => setSaisies((a) => ({ ...a, [eid]: f(a[eid] ?? VIDE) }))
+  const maj = (eid: string, f: (x: Saisie) => Saisie) => { demarrer(); setSaisies((a) => ({ ...a, [eid]: f(a[eid] ?? VIDE) })) }
+  // Échauffement / approche d'un exercice : ce que tu as tapé, sinon ta dernière fois, sinon la proposition
+  const approcheDe = (e: ExoForce, premierExo: boolean): Approche => approches[e.id] ?? force.exos[e.id]?.approche ?? echauffementDe(e, chargeSerie(e, 0), premierExo)
+  const majApproche = (e: ExoForce, premierExo: boolean, f: (a: Approche) => Approche) => { demarrer(); setApproches((a) => ({ ...a, [e.id]: f(a[e.id] ?? approcheDe(e, premierExo)) })) }
   const seriesE = (e: ExoForce) => Array.from({ length: seriesDe(s, e.id) }, (_, i) => i)
   // Charge proposée (au bas de la fourchette : la double progression monte les répétitions à charge égale)
   const charge = (e: ExoForce) => chargeProposee(e, etatDe(e), repsDe(s, e.id), s.facteur)
@@ -112,8 +122,9 @@ export function PageMuscu() {
     const connues = charges.filter((c): c is number => c !== null)
     return {
       id: e.id,
-      // Charge retenue : la plus basse des séries faites (celle que tu as tenue partout)
-      charge: e.sansCharge ? undefined : connues.length ? Math.min(...connues) : charge(e),
+      // Charge retenue : celle de la dernière série (27/12/2026 ; avant, la plus basse : une 1re série à 70 puis 4 à 75
+      // faisaient repartir de 70)
+      charge: e.sansCharge ? undefined : connues.length ? connues.at(-1) : charge(e),
       ...(new Set(charges).size > 1 ? { charges } : {}),
       reps: faites.map((i) => x.reps[i] ?? cible(e)),
       ...(faites.some((i) => x.reserve[i] !== undefined) ? { reserve: faites.map((i) => x.reserve[i] ?? null) } : {}),
@@ -155,12 +166,14 @@ export function PageMuscu() {
     for (const e of exos) {
       const f = faite.find((x) => x.id === e.id)!
       if (!f.reps.length) continue
-      etats[e.id] = progressionDe(e, f).etat
+      // L'échauffement tapé est retenu pour la prochaine fois (il ne compte pas dans la progression)
+      const a = approches[e.id]?.filter((x) => x.reps && x.kg)
+      etats[e.id] = { ...progressionDe(e, f).etat, ...(a ? { approche: a } : force.exos[e.id]?.approche ? { approche: force.exos[e.id]!.approche } : {}) }
     }
     await modifierForce({ exos: etats })
     await enregistrer(db.prevues, { ...p, statut: 'faite', muscuFaite: faite })
-    const dureeSec = Math.max(600, Math.round((Date.now() - Date.parse(debut)) / 1000))
-    await enregistrerSeance({ id: crypto.randomUUID(), date: aujourdhui(), debut, sport: 'renfo', titre: p.titre, dureeSec, source: 'manuel', prevueId: p.id, rpe: rpeMuscu(s) })
+    const dureeSec = Math.max(600, Math.round((Date.now() - Date.parse(debut ?? new Date().toISOString())) / 1000))
+    await enregistrerSeance({ id: crypto.randomUUID(), date: aujourdhui(), debut: debut ?? new Date(Date.now() - dureeSec * 1000).toISOString(), sport: 'renfo', titre: p.titre, dureeSec, source: 'manuel', prevueId: p.id, rpe: rpeMuscu(s) })
     try { localStorage.removeItem(cleEnCours(p.id)) } catch { /* rien */ }
     navigate('/entrainement/aujourdhui')
   }
@@ -190,19 +203,19 @@ export function PageMuscu() {
         // 1re fois : dès que tu tapes ta charge de la 1re série, l'échauffement passe en kilos (20/12/2026)
         const ch0 = premier && !premier.sansCharge ? chargeSerie(premier, 0) : undefined
         return (
-          <button type="button" disabled={p.date > aujourdhui()} onClick={() => setEchauffe(!echauffe)} className={`mt-3 flex w-full items-start gap-3 rounded-2xl border-[1.5px] bg-surface p-3 text-left ${echauffe ? 'border-transparent' : 'border-muscu'}`}>
-            <span className="min-w-0 flex-1">
-              <b className="block text-[15px]">{echauffe ? '✓ ' : ''}Échauffement · 10 min</b>
-              <span className="block text-xs text-texte-2">5 min de vélo ou de cardio léger, puis sur {premier?.nom.toLowerCase() ?? 'le 1er exercice'} :</span>
-              {ch0 ? (
-                <span className="mt-1 flex gap-1.5">
-                  {echauffementDe(premier, ch0, true).map((x, i) => <span key={i} className="rounded-lg bg-surface-2 px-2 py-1 text-[13px] tabular-nums"><b>{x.reps}</b> × {formatNombre(x.kg, 1)} kg</span>)}
-                </span>
-              ) : <span className="block text-xs text-texte-2">8 répétitions à ~50 %, 4 à ~70 %, 2 à ~85 % de ta charge.</span>}
-              <span className="mt-1 block text-xs text-texte-3">Repos court (1 min) entre ces séries, puis tes séries de travail.</span>
-            </span>
-            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-extrabold ${echauffe ? 'bg-bon text-encre' : 'border-[1.5px] border-bordure text-texte-3'}`}>✓</span>
-          </button>
+          <fieldset disabled={p.date > aujourdhui()} className={`mt-3 min-w-0 rounded-2xl border-[1.5px] bg-surface p-3 ${echauffe ? 'border-transparent' : 'border-muscu'}`}>
+            <div className="flex items-start gap-3">
+              <span className="min-w-0 flex-1">
+                <b className="block text-[15px]">{echauffe ? '✓ ' : ''}Échauffement · 10 min</b>
+                <span className="block text-xs text-texte-2">5 min de vélo ou de cardio léger, puis sur {premier?.nom.toLowerCase() ?? 'le 1er exercice'} :</span>
+              </span>
+              <button type="button" aria-label="Échauffement fait" onClick={() => setEchauffe(!echauffe)} className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-extrabold ${echauffe ? 'bg-bon text-encre' : 'border-[1.5px] border-bordure text-texte-3'}`}>✓</button>
+            </div>
+            {premier && !premier.sansCharge && (ch0 || approches[premier.id] || force.exos[premier.id]?.approche)
+              ? <LignesApproche lignes={approcheDe(premier, true)} changer={(f) => majApproche(premier, true, f)} />
+              : <span className="block text-xs text-texte-2">8 répétitions à ~50 %, 4 à ~70 %, 2 à ~85 % de ta charge.</span>}
+            <span className="mt-1.5 block text-xs text-texte-3">Repos court (1 min) entre ces séries, puis tes séries de travail.</span>
+          </fieldset>
         )
       })()}
 
@@ -231,11 +244,11 @@ export function PageMuscu() {
               {ouvertE && (
                 <div className="mt-2">
                   {derniere && <p className="text-[13px] text-texte-2">La dernière fois : {!e.sansCharge && derniere.charge !== undefined ? `${formatNombre(derniere.charge, 1)} kg · ` : ''}{derniere.reps.join('-')}{e.secondes ? ' s' : ''}{derniere.reserve?.at(-1) != null ? ` · réserve ${derniere.reserve.at(-1) === 3 ? '3+' : derniere.reserve.at(-1)}` : ''}</p>}
-                  {e.id !== exos[0]?.id && !!echauffementDe(e, chargeSerie(e, 0), false).length && (
-                    <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[13px] text-texte-2">
-                      Approche{e.unilateral ? ' (par jambe)' : ''} :
-                      {echauffementDe(e, chargeSerie(e, 0), false).map((x, i) => <span key={i} className="rounded-lg bg-surface-2 px-2 py-1 tabular-nums"><b className="text-texte">{x.reps}</b> × {formatNombre(x.kg, 1)} kg</span>)}
-                    </p>
+                  {e.id !== exos[0]?.id && !e.sansCharge && (approches[e.id] || force.exos[e.id]?.approche || !!echauffementDe(e, chargeSerie(e, 0), false).length) && (
+                    <div className="mt-1.5">
+                      <p className="text-[13px] text-texte-2">Approche{e.unilateral ? ' (par jambe)' : ''}</p>
+                      <LignesApproche lignes={approcheDe(e, false)} changer={(f) => majApproche(e, false, f)} />
+                    </div>
                   )}
                   {!e.sansCharge && !ch && <p className="mt-1 text-xs text-texte-3">1re fois : trouve la charge que tu peux soulever {cible(e)} fois en gardant {s.liste && s.legere && /3-4/.test(s.consigne ?? '') ? '3 ou 4' : '2'} répétitions en réserve.</p>}
                   {seriesE(e).map((i) => (
@@ -319,6 +332,30 @@ export function PageMuscu() {
           <p className="basis-full text-[13px] text-texte-2">Ensuite : {ensuite}</p>
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * Séries d'échauffement ou d'approche (27/12/2026, demande de Titouan) : répétitions et charge à taper, une série de plus
+ * ou de moins. Elles ne comptent pas dans la progression ; l'appli les repropose la fois suivante.
+ */
+function LignesApproche({ lignes, changer }: { lignes: Approche; changer: (f: (a: Approche) => Approche) => void }) {
+  const champ = 'h-9 rounded-lg border border-bordure bg-surface-2 px-2 text-right text-base'
+  const nombre = (v: string) => (v ? Number(v.replace(',', '.')) : undefined)
+  return (
+    <div className="mt-1">
+      {lignes.map((x, i) => (
+        <div key={i} className="mt-1.5 flex items-center gap-1.5">
+          <span className="w-[3.25rem] shrink-0 text-[13px] text-texte-3">Éch. {i + 1}</span>
+          <input type="number" inputMode="numeric" aria-label={`Répétitions échauffement ${i + 1}`} value={x.reps ?? ''} onChange={(ev) => changer((a) => a.map((y, j) => (j === i ? { ...y, reps: nombre(ev.target.value) } : y)))} className={`${champ} w-12`} />
+          <span className="text-[13px] text-texte-3">rép.</span>
+          <input type="number" inputMode="decimal" aria-label={`Charge échauffement ${i + 1}`} value={x.kg ?? ''} onChange={(ev) => changer((a) => a.map((y, j) => (j === i ? { ...y, kg: nombre(ev.target.value) } : y)))} className={`${champ} ml-1 w-16`} />
+          <span className="text-[13px] text-texte-3">kg</span>
+          <button type="button" aria-label={`Retirer l'échauffement ${i + 1}`} onClick={() => changer((a) => a.filter((_, j) => j !== i))} className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg text-texte-3">×</button>
+        </div>
+      ))}
+      <button type="button" onClick={() => changer((a) => [...a, { reps: a.at(-1)?.reps, kg: a.at(-1)?.kg }])} className="mt-1.5 h-9 rounded-lg bg-surface-2 px-3 text-[13px] font-semibold text-muscu">+ une série</button>
     </div>
   )
 }

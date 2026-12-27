@@ -69,6 +69,14 @@ describe('progression avec la réserve et la double progression (5/12/2026)', ()
     expect(f(6, 3).etat.repsCible).toBe(8)
     expect(f(8, 2).etat).toMatchObject({ charge: 15, repsCible: 6 })
     expect(f(8, 2).texte).toBe('15 kg × 6 (+1)')
+    // Ce qui est fait compte (27/12/2026) : 3 × 8 en réserve 2 alors que 6 était visé → plus lourd ; 3 × 6 en réserve 1 → 7
+    const g = (reps: number[], reserve: number, cible = 6) => progression(bulgare, { charge: 14, repsCible: cible }, { charge: 14, reps, reserve: reps.map(() => reserve), cible, series: 3, min: 6, max: 8 }).etat
+    expect(g([8, 8, 8], 2)).toMatchObject({ charge: 15, repsCible: 6 })
+    expect(g([7, 7, 7], 0)).toMatchObject({ charge: 14, repsCible: 7 })
+    expect(g([8, 8, 7], 1)).toMatchObject({ charge: 14, repsCible: 8 })
+    expect(g([10, 10, 10], 2)).toMatchObject({ charge: 16, repsCible: 6 })
+    expect(g([8, 8, 8], 0)).toMatchObject({ charge: 15 })
+    expect(g([6, 6, 5], 2).echecs).toBe(1)
     const s = { reps: 6, liste: [{ id: 'bulgare', series: 3, reps: 6, repsMax: 8 }] }
     expect(repsVisees(s, 'bulgare', { repsCible: 7 })).toBe(7)
     expect(repsVisees(s, 'bulgare', { repsCible: 12 })).toBe(8)

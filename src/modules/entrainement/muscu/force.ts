@@ -188,6 +188,8 @@ interface EtatExo {
   derniere?: number
   /** Double progression (fourchette « 6-8 ») : répétitions visées à la prochaine séance */
   repsCible?: number
+  /** Séries d'échauffement ou d'approche de ta dernière fois (27/12/2026), reproposées telles quelles */
+  approche?: { reps?: number; kg?: number }[]
 }
 
 
@@ -204,7 +206,7 @@ export function chargeProposee(exo: ExoForce, e: EtatExo | undefined, reps: numb
 
 /** Ce qui a été fait sur un exercice, pour décider de la suite. */
 export interface FaiteExo {
-  /** Charge de la séance (ou la plus basse des séries si tu as changé en route) */
+  /** Charge de la séance (celle de la dernière série si tu as changé en route) */
   charge?: number
   reps: number[]
   /** Répétitions encore en réserve à chaque série (0 à 3, 3 = « 3 ou plus ») */
@@ -255,18 +257,29 @@ export function progression(exo: ExoForce, avant: EtatExo | undefined, faite: Fa
   const base: EtatExo = { charge, repsRef: min, echecs: 0, derniere: charge, ...(faite.max ? { repsCible: faite.cible } : {}) }
   const garde = (pourquoi: string) => ({ etat: base, texte: `${texteKg(charge)}${faite.max ? ` × ${faite.cible}` : ''} (on garde : ${pourquoi})` })
   if (faite.legere) return garde('séance légère')
-  if (reussie) {
+  // Fourchette « 6-8 » (27/12/2026, règle de Titouan) : ce sont les répétitions FAITES qui comptent, pas celles visées.
+  // Le haut de la fourchette tenu sur toutes les séries → plus lourd (2 pas si 2 répétitions au-delà, ou 3+ en réserve),
+  // retour au bas ; sinon on finit la fourchette : la série la plus faible + 0, 1 ou 2 selon la réserve (3 × 8 en
+  // réserve 2 ≠ 3 × 6 en réserve 1).
+  if (faite.max && faite.reps.length >= faite.series && Math.min(...faite.reps) >= min) {
+    const fait = Math.min(...faite.reps)
+    if (faite.garder) return garde('ta course approche')
+    if (faite.courbatures) return garde('jambes lourdes au réveil après tes 2 dernières muscus')
+    if (fait >= faite.max) {
+      const plus = fait >= faite.max + 2 || (r !== undefined && r !== null && r >= 3) ? 2 : 1
+      const n = charge + plus * pas
+      return { etat: { ...base, charge: n, repsCible: min }, texte: `${texteKg(n)} × ${min} (+${String(plus * pas).replace('.', ',')})` }
+    }
+    const n = Math.max(faite.cible, Math.min(faite.max, fait + crans))
+    if (n === fait && n === faite.cible) return garde('tu étais au bout')
+    return { etat: { ...base, repsCible: n }, texte: `${texteKg(charge)} × ${n}${n > fait ? ` (+${n - fait} rép.${crans === 2 ? ' : il te restait de la marge' : ''})` : ''}` }
+  }
+  if (reussie && !faite.max) {
     if (faite.garder) return garde('ta course approche')
     if (faite.courbatures) return garde('jambes lourdes au réveil après tes 2 dernières muscus')
     if (!crans) return garde('tu étais au bout')
-    const marge = crans === 2 ? ' : il te restait de la marge' : ''
-    if (faite.max && faite.cible < faite.max) {
-      const n = Math.min(faite.max, faite.cible + crans)
-      return { etat: { ...base, repsCible: n }, texte: `${texteKg(charge)} × ${n} (+${n - faite.cible} rép.${marge})` }
-    }
-    const plus = faite.max ? 1 : crans
-    const n = charge + plus * pas
-    return { etat: { ...base, charge: n, ...(faite.max ? { repsCible: min } : {}) }, texte: `${texteKg(n)}${faite.max ? ` × ${min}` : ''} (+${String(plus * pas).replace('.', ',')}${marge})` }
+    const n = charge + crans * pas
+    return { etat: { ...base, charge: n }, texte: `${texteKg(n)} (+${String(crans * pas).replace('.', ',')}${crans === 2 ? ' : il te restait de la marge' : ''})` }
   }
   const echecs = (avant?.echecs ?? 0) + 1
   // −5 % arrondi vers le bas, et toujours au moins un pas de moins (sinon, sous 50 kg, l'arrondi remettait la même charge)
