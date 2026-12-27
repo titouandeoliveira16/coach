@@ -45,6 +45,8 @@ export function PageMuscu() {
   const [aide, setAide] = useState<string>()
   // Minuteur de repos (5/12/2026) : part quand une série est cochée
   const [finRepos, setFinRepos] = useState<number>()
+  // Exercice dont la série vient d'être cochée : son repos se règle à −30 s / +30 s et reste retenu (27/12/2026)
+  const [exoRepos, setExoRepos] = useState<string>()
   const [maintenant, setMaintenant] = useState(() => Date.now())
   useEffect(() => {
     if (!finRepos) return
@@ -96,6 +98,7 @@ export function PageMuscu() {
     return der ? { charge: der.charge, repsRef: Math.max(...der.reps) } : undefined
   }
   const cible = (e: ExoForce) => repsVisees(s, e.id, etatDe(e)) + (e.sansCharge ? force.exos[e.id]?.repsEnPlus ?? 0 : 0)
+  const reposDe = (eid: string) => force.exos[eid]?.repos ?? reposEntreSeries(s)
   const maj = (eid: string, f: (x: Saisie) => Saisie) => { demarrer(); setSaisies((a) => ({ ...a, [eid]: f(a[eid] ?? VIDE) })) }
   // Échauffement / approche d'un exercice : ce que tu as tapé, sinon ta dernière fois, sinon la proposition
   const approcheDe = (e: ExoForce, premierExo: boolean): Approche => approches[e.id] ?? force.exos[e.id]?.approche ?? echauffementDe(e, chargeSerie(e, 0), premierExo)
@@ -138,7 +141,7 @@ export function PageMuscu() {
     const faite = !(saisies[e.id] ?? VIDE).faites[i]
     maj(e.id, (y) => ({ ...y, faites: { ...y.faites, [i]: faite } }))
     if (!faite) return
-    setMaintenant(Date.now()); setFinRepos(Date.now() + reposEntreSeries(s) * 1000)
+    setMaintenant(Date.now()); setExoRepos(e.id); setFinRepos(Date.now() + reposDe(e.id) * 1000)
     // Exercice fini (20/12/2026) : il reste ouvert pour noter la réserve de la dernière série ; « Exercice suivant »
     // ouvre le suivant (avant, il s'ouvrait tout seul et la réserve de la dernière série ne pouvait plus être notée)
   }
@@ -158,6 +161,12 @@ export function PageMuscu() {
     return 'fin de la séance'
   })()
   const resteRepos = finRepos ? Math.ceil((finRepos - maintenant) / 1000) : undefined
+  const changerRepos = async (sec: number) => {
+    if (!exoRepos || !finRepos) return
+    const n = Math.min(600, Math.max(30, reposDe(exoRepos) + sec))
+    setFinRepos(Math.max(Date.now(), finRepos + (n - reposDe(exoRepos)) * 1000))
+    await modifierForce({ exos: { ...force.exos, [exoRepos]: { ...force.exos[exoRepos], repos: n } } })
+  }
 
   const terminer = async () => {
     const faite = faiteDe()
@@ -168,7 +177,7 @@ export function PageMuscu() {
       if (!f.reps.length) continue
       // L'échauffement tapé est retenu pour la prochaine fois (il ne compte pas dans la progression)
       const a = approches[e.id]?.filter((x) => x.reps && x.kg)
-      etats[e.id] = { ...progressionDe(e, f).etat, ...(a ? { approche: a } : force.exos[e.id]?.approche ? { approche: force.exos[e.id]!.approche } : {}) }
+      etats[e.id] = { ...progressionDe(e, f).etat, ...(a ? { approche: a } : force.exos[e.id]?.approche ? { approche: force.exos[e.id]!.approche } : {}), ...(force.exos[e.id]?.repos ? { repos: force.exos[e.id]!.repos } : {}) }
     }
     await modifierForce({ exos: etats })
     await enregistrer(db.prevues, { ...p, statut: 'faite', muscuFaite: faite })
@@ -328,8 +337,14 @@ export function PageMuscu() {
           {resteRepos > 0 ? (
             <span className="text-[15px]">Repos <b className="text-2xl tabular-nums text-muscu">{Math.floor(resteRepos / 60)}:{String(resteRepos % 60).padStart(2, '0')}</b></span>
           ) : <span className="text-[15px] font-bold text-bon">C’est reparti</span>}
-          <button type="button" onClick={() => setFinRepos(undefined)} className="text-sm font-semibold text-texte-2">{resteRepos > 0 ? 'Passer' : 'OK'}</button>
-          <p className="basis-full text-[13px] text-texte-2">Ensuite : {ensuite}</p>
+          <span className="flex items-center gap-1.5">
+            {resteRepos > 0 && exoRepos && <>
+              <button type="button" onClick={() => changerRepos(-30)} aria-label="30 secondes de repos en moins" className="h-9 rounded-lg bg-surface-2 px-2.5 text-sm font-semibold">−30 s</button>
+              <button type="button" onClick={() => changerRepos(30)} aria-label="30 secondes de repos en plus" className="h-9 rounded-lg bg-surface-2 px-2.5 text-sm font-semibold">+30 s</button>
+            </>}
+            <button type="button" onClick={() => setFinRepos(undefined)} className="h-9 px-1.5 text-sm font-semibold text-texte-2">{resteRepos > 0 ? 'Passer' : 'OK'}</button>
+          </span>
+          <p className="basis-full text-[13px] text-texte-2">{resteRepos > 0 && exoRepos ? `Repos ${exos.find((x) => x.id === exoRepos)?.nom.toLowerCase() ?? ''} : ${Math.floor(reposDe(exoRepos) / 60)}:${String(reposDe(exoRepos) % 60).padStart(2, '0')}, retenu pour la prochaine fois · ` : ''}Ensuite : {ensuite}</p>
         </div>
       )}
     </div>

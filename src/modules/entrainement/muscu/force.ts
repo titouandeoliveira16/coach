@@ -190,6 +190,8 @@ interface EtatExo {
   repsCible?: number
   /** Séries d'échauffement ou d'approche de ta dernière fois (27/12/2026), reproposées telles quelles */
   approche?: { reps?: number; kg?: number }[]
+  /** Repos entre les séries choisi pour cet exercice, en secondes (27/12/2026) */
+  repos?: number
 }
 
 
