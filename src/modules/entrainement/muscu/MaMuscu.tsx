@@ -7,9 +7,9 @@ import { formatNombre } from '../../../core/format'
 import { useReglage } from '../../../core/reglages'
 import { Aide } from '../../../core/ui/Aide'
 import { AIDES } from '../aides'
-import { evolutionExo, FORCE_DEFAUT, NOMS_PERIODES, type ExoForce, type ReglagesForce } from './force'
-import { blocsMuscu, valeurFois, type FoisExo } from './suivi'
-import { BilanMuscu, DetailBilan, exoParId, jourCourt, kg, texteReps, texteValeur, titreBilan, useBilansMuscu, useHistoriqueMuscu } from './SuiviMuscu'
+import { ecartExo, FORCE_DEFAUT, NOMS_PERIODES, type ExoForce, type ReglagesForce } from './force'
+import { blocsMuscu, meilleureSerie, recordReel, valeurFois, type FoisExo } from './suivi'
+import { BilanMuscu, DetailBilan, exoParId, jourCourt, kg, texteReps, texteSerie, titreBilan, useBilansMuscu, useHistoriqueMuscu } from './SuiviMuscu'
 
 const COURTS: Record<string, string> = { squat: 'Squat', bulgare: 'Bulgare', souleve: 'Roumain', souleve1: 'Roumain', mollets: 'Mollets', mollets1: 'Mollets', planche: 'Gainage', presse: 'Presse', curl: 'Leg curl', curlsol: 'Leg curl', stepup: 'Step-up' }
 const COULEURS: Record<string, string> = { apprentissage: 'var(--color-texte-3)', lourd: 'var(--color-muscu)', saison: 'var(--color-z3)', entretien: 'var(--color-z3)' }
@@ -134,13 +134,14 @@ export function MaMuscu() {
           <b className="text-[15px]">Tes records</b>
           <ul className="mt-1 space-y-1 text-[14px]">
             {lignes.map(({ exo, fois }) => {
-              const valeurs = fois.map((f) => valeurFois(f, exo)).filter((v): v is number => v !== undefined)
-              if (!valeurs.length) return null
-              const rec = Math.max(...valeurs)
-              return <li key={exo.id} className="flex items-baseline justify-between gap-2"><span className="min-w-0 truncate">{exo.nom}</span><span className="shrink-0 text-texte-2">{texteValeur(rec, exo)}{valeurs.at(-1) === rec && valeurs.length > 1 ? ' 🏆' : ''}</span></li>
+              // Ta meilleure série jamais faite : la plus lourde, avec le plus de répétitions à ce poids (27/12/2026)
+              const rec = fois.map((f) => meilleureSerie(f)).filter((x): x is { kg: number; reps: number } => !!x).sort((a, b) => b.kg - a.kg || b.reps - a.reps)[0]
+              if (!rec) return null
+              const battu = fois.length > 1 && !!recordReel(fois.at(-1)!, fois.slice(0, -1), exo.sansCharge)
+              return <li key={exo.id} className="flex items-baseline justify-between gap-2"><span className="min-w-0 truncate">{exo.nom}</span><span className="shrink-0 text-texte-2 tabular-nums">{texteSerie(rec, exo)}{battu ? ' 🏆' : ''}</span></li>
             })}
           </ul>
-          <p className="mt-1.5 text-xs text-texte-3">Force estimée : ce que tu soulèverais une seule fois. 🏆 : record battu à ta dernière séance.</p>
+          <p className="mt-1.5 text-xs text-texte-3">Ta série la plus lourde, avec le plus de répétitions à ce poids. 🏆 : record (plus lourd, ou plus de répétitions à un poids) à ta dernière séance.</p>
         </section>
       )}
       {!!bilans?.length && (
@@ -163,17 +164,17 @@ export function MaMuscu() {
           </button>
           {pli === 'journal' && <ul className="mt-1 divide-y divide-bordure">
             {seances.map((p) => {
-              // Évolution moyenne de la séance (exercices chargés comparés à leur fois d'avant)
-              const evos = p.muscuFaite!.map((f) => { const e = exoParId(f.id); const avant = h?.get(f.id)?.filter((x) => x.date < p.date).at(-1); return e ? evolutionExo(f, avant, e.sansCharge) : undefined }).filter((x): x is number => x !== undefined)
-              const moy = evos.length ? Math.round(evos.reduce((t, x) => t + x, 0) / evos.length) : undefined
+              // Exercices en progrès sur la fois d'avant, sans estimation (27/12/2026)
+              const evos = p.muscuFaite!.map((f) => { const e = exoParId(f.id); const avant = h?.get(f.id)?.filter((x) => x.date < p.date).at(-1); return e ? ecartExo(f, avant, e) : undefined }).filter((x) => x !== undefined)
+              const moy = evos.length ? evos.filter((x) => x.signe > 0).length : undefined
               const premiere = p.muscuFaite!.every((f) => !h?.get(f.id)?.some((x) => x.date < p.date))
               const ouv = ouverte === p.id
               return (
                 <li key={p.id} className="py-2">
                   <button type="button" onClick={() => setOuverte(ouv ? undefined : p.id)} className="flex w-full items-baseline justify-between gap-2 text-left text-[14px]">
                     <span className="min-w-0 truncate">{jourCourt(p.date)} · <span className="text-texte-2">{p.titre.replace(/^Muscu · /, '')}</span></span>
-                    <span className="shrink-0 text-[13px] font-semibold tabular-nums" style={{ color: moy === undefined ? 'var(--color-texte-3)' : moy > 0 ? 'var(--color-bon)' : moy < 0 ? 'var(--color-attention)' : 'var(--color-texte-2)' }}>
-                      {moy === undefined ? (premiere ? '1re fois' : '–') : `${moy > 0 ? '+' : ''}${moy} %`} {ouv ? '▴' : '›'}
+                    <span className="shrink-0 text-[13px] font-semibold tabular-nums" style={{ color: moy === undefined ? 'var(--color-texte-3)' : moy > 0 ? 'var(--color-bon)' : 'var(--color-texte-2)' }}>
+                      {moy === undefined ? (premiere ? '1re fois' : '–') : `${moy} en progrès`} {ouv ? '▴' : '›'}
                     </span>
                   </button>
                   {ouv && <BilanMuscu faite={p.muscuFaite!} date={p.date} historique={h} />}

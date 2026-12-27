@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chargeAjustee, chargeProposee, echauffementDe, evolutionExo, dureeForce, etapesDe, EXOS, exosDe, forceEstimee, jambesLourdes, preventionDe, progression, repsVisees, type FaiteExo } from './force'
+import { chargeAjustee, chargeProposee, echauffementDe, ecartExo, evolutionExo, dureeForce, etapesDe, EXOS, exosDe, forceEstimee, jambesLourdes, preventionDe, progression, repsVisees, type FaiteExo } from './force'
 import { bilansMuscu, blocsMuscu, valeurFois } from './suivi'
 
 const squat = EXOS.salle.find((e) => e.id === 'squat')!
@@ -38,6 +38,11 @@ describe('échauffement et évolution (5/12/2026)', () => {
     expect(evolutionExo({ charge: 60, reps: [10, 10, 9] }, { charge: 60, reps: [10, 10, 10] })).toBe(0)
     expect(evolutionExo({ reps: [11, 11] }, { reps: [10, 10] }, true)).toBe(10)
     expect(evolutionExo({ charge: 60, reps: [10] }, undefined)).toBeUndefined()
+    // Sans estimation (27/12/2026) : la charge, sinon les répétitions
+    expect(ecartExo({ charge: 13, reps: [6, 6, 6] }, { charge: 12, reps: [8, 8, 8] }, {})).toEqual({ texte: '+1 kg', signe: 1 })
+    expect(ecartExo({ charge: 12, reps: [8, 8, 7] }, { charge: 12, reps: [7, 7, 7] }, {})).toEqual({ texte: '+2 rép.', signe: 1 })
+    expect(ecartExo({ charge: 12, reps: [7, 7, 7] }, { charge: 12, reps: [7, 7, 7] }, {})).toEqual({ texte: '=', signe: 0 })
+    expect(ecartExo({ reps: [45, 45] }, { reps: [40, 40] }, { sansCharge: true, secondes: true })?.texte).toBe('+10 s')
   })
 })
 
@@ -135,5 +140,18 @@ describe('chargeAjustee (20/12/2026)', () => {
   it('charge tapée : elle passe devant et sert de base ; haltères légers : pas de baisse de plus de 10 %', () => {
     expect(chargeAjustee(barre, 60, [{ kg: 65, faite: true }, {}], 1, 5).kg).toBe(65)
     expect(chargeAjustee({ pas: 2 }, 12, [{ faite: true, reps: 6 }, {}], 1, 8).kg).toBe(12)
+  })
+})
+
+describe('records réels, sans estimation (27/12/2026)', async () => {
+  const { recordReel } = await import('./suivi')
+  const avant = [{ charge: 70, reps: [5, 5, 5] }, { charge: 60, reps: [8, 8] }]
+  it('plus lourd, ou plus de répétitions à ce poids ; rien si déjà fait', () => {
+    expect(recordReel({ charge: 75, reps: [5, 4] }, avant)).toEqual({ kg: 75, reps: 5, type: 'poids' })
+    expect(recordReel({ charge: 70, reps: [6, 5] }, avant)).toEqual({ kg: 70, reps: 6, type: 'reps' })
+    expect(recordReel({ charge: 60, reps: [8, 7] }, avant)).toBeUndefined()
+    expect(recordReel({ charge: 65, reps: [5] }, avant)).toBeUndefined()
+    expect(recordReel({ charge: 75, reps: [5] }, [])).toBeUndefined()
+    expect(recordReel({ reps: [50] }, [{ reps: [45] }], true)?.reps).toBe(50)
   })
 })

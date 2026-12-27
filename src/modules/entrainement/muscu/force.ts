@@ -188,8 +188,9 @@ interface EtatExo {
   derniere?: number
   /** Double progression (fourchette « 6-8 ») : répétitions visées à la prochaine séance */
   repsCible?: number
-  /** Séries d'échauffement ou d'approche de ta dernière fois (27/12/2026), reproposées telles quelles */
-  approche?: { reps?: number; kg?: number }[]
+  /** Séries d'échauffement ou d'approche de ta dernière fois (27/12/2026) : répétitions et part de la charge de travail,
+   *  pour reproposer des charges qui suivent ta charge du jour */
+  approche?: { reps?: number; part?: number }[]
   /** Repos entre les séries choisi pour cet exercice, en secondes (27/12/2026) */
   repos?: number
 }
@@ -398,6 +399,22 @@ export function evolutionExo(f: Fois, avant: Fois | undefined, sansCharge?: bool
   if (!f.charge || !avant.charge) return undefined
   const a = forceEstimee(avant.charge, avant.reps, avant.charges)
   return a ? Math.round(((forceEstimee(f.charge, f.reps, f.charges) - a) / a) * 100) : undefined
+}
+
+/**
+ * Écart avec la fois d'avant, sans estimation (27/12/2026) : la charge si elle a changé (« +1 kg »), sinon les répétitions
+ * de toutes les séries (« +3 rép. », au gainage « +15 s »), sinon « = ». signe : 1 en progrès, −1 en recul, 0 pareil.
+ */
+export function ecartExo(f: Fois, avant: Fois | undefined, exo: { sansCharge?: boolean; secondes?: boolean }): { texte: string; signe: number } | undefined {
+  if (!avant || !f.reps.length || !avant.reps.length) return undefined
+  const somme = (x: number[]) => x.reduce((t, r) => t + r, 0)
+  const nb = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',')
+  if (!exo.sansCharge && f.charge !== undefined && avant.charge !== undefined && f.charge !== avant.charge) {
+    const d = f.charge - avant.charge
+    return { texte: `${d > 0 ? '+' : '−'}${nb(Math.abs(d))} kg`, signe: Math.sign(d) }
+  }
+  const d = somme(f.reps) - somme(avant.reps)
+  return d ? { texte: `${d > 0 ? '+' : '−'}${Math.abs(d)}${exo.secondes ? ' s' : ' rép.'}`, signe: Math.sign(d) } : { texte: '=', signe: 0 }
 }
 
 /** Une série de la séance en cours : charge tapée (sinon proposée), répétitions, réserve, cochée ou non. */

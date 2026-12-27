@@ -14,6 +14,31 @@ export function valeurFois(f: FoisExo, exo: Pick<ExoForce, 'sansCharge'>): numbe
   return f.charge ? Math.round(forceEstimee(f.charge, f.reps, f.charges) * 10) / 10 : undefined
 }
 
+/** Séries faites d'une séance : charge de chaque série (celle tapée, sinon celle de la séance) et répétitions. */
+export const seriesFaites = (f: Pick<FoisExo, 'charge' | 'charges' | 'reps'>) => f.reps.map((reps, i) => ({ kg: f.charges?.[i] ?? f.charge ?? 0, reps }))
+
+/** Meilleure série : la plus lourde, puis le plus de répétitions à ce poids (au poids du corps : le plus de répétitions). */
+export function meilleureSerie(f: Pick<FoisExo, 'charge' | 'charges' | 'reps'>) {
+  return seriesFaites(f).sort((a, b) => b.kg - a.kg || b.reps - a.reps)[0] as { kg: number; reps: number } | undefined
+}
+
+/**
+ * Record réel (27/12/2026, demande de Titouan : pas d'estimation sur 1 répétition) : une série que tu n'avais jamais faite,
+ * aucune série d'avant n'étant aussi lourde avec autant de répétitions. « poids » : jamais aussi lourd ; « reps » : jamais
+ * autant de répétitions à ce poids (ou plus lourd). La plus lourde de ces séries. Rien la 1re fois.
+ */
+export function recordReel(f: Pick<FoisExo, 'charge' | 'charges' | 'reps'>, avant: Pick<FoisExo, 'charge' | 'charges' | 'reps'>[], sansCharge?: boolean): { kg: number; reps: number; type: 'poids' | 'reps' } | undefined {
+  const vieilles = avant.flatMap(seriesFaites)
+  if (!vieilles.length) return undefined
+  if (sansCharge) {
+    const m = Math.max(...f.reps)
+    return m > Math.max(...vieilles.map((v) => v.reps)) ? { kg: 0, reps: m, type: 'reps' } : undefined
+  }
+  const neuves = seriesFaites(f).filter((x) => x.kg > 0 && !vieilles.some((v) => v.kg >= x.kg && v.reps >= x.reps))
+  const r = neuves.sort((a, b) => b.kg - a.kg || b.reps - a.reps)[0]
+  return r && { ...r, type: vieilles.some((v) => v.kg >= r.kg) ? 'reps' : 'poids' }
+}
+
 /** Record d'un exercice avant une date (meilleure valeur suivie), undefined s'il n'y en a pas. */
 export function recordAvant(fois: FoisExo[], exo: Pick<ExoForce, 'sansCharge'>, date: string) {
   const v = fois.filter((f) => f.date < date).map((f) => valeurFois(f, exo)).filter((x): x is number => x !== undefined)

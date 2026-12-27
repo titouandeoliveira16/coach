@@ -8,8 +8,8 @@ import { useReglage } from '../../../core/reglages'
 import { Carte } from '../../../core/ui/Carte'
 import { poidsAu } from '../forme/pesees'
 import type { SeancePrevue } from '../types'
-import { evolutionExo, FORCE_DEFAUT, TOUS_EXOS, type ExoForce, type ReglagesForce } from './force'
-import { bilansMuscu, recordAvant, valeurFois, type BilanMuscu as Bilan, type FoisExo } from './suivi'
+import { ecartExo, FORCE_DEFAUT, TOUS_EXOS, type ExoForce, type ReglagesForce } from './force'
+import { bilansMuscu, meilleureSerie, recordReel, valeurFois, type BilanMuscu as Bilan, type FoisExo } from './suivi'
 
 export type { FoisExo }
 
@@ -55,6 +55,10 @@ function MiniCourbe({ valeurs }: { valeurs: number[] }) {
 }
 
 /** Valeur suivie affichée : « 73 kg » (force estimée) ou « 45 s » / « 12 rép. » sans charge. */
+/** Couleur de l'écart avec la fois d'avant : vert en progrès, orange en recul */
+export const couleurEcart = (signe: number | undefined) => (signe === undefined ? 'var(--color-texte-3)' : signe > 0 ? 'var(--color-bon)' : signe < 0 ? 'var(--color-attention)' : 'var(--color-texte-2)')
+/** Texte d'un record réel : « 75 kg × 5 » (« × 5 par jambe ») */
+export const texteSerie = (x: { kg: number; reps: number }, exo: ExoForce) => (exo.sansCharge ? `${x.reps}${exo.secondes ? ' s' : ' rép.'}` : `${formatNombre(x.kg, 1)} kg × ${x.reps}`)
 export const texteValeur = (v: number, exo: ExoForce) => (exo.sansCharge ? `${formatNombre(v)}${exo.secondes ? ' s' : ' rép.'}` : kg(Math.round(v)))
 
 /**
@@ -102,13 +106,14 @@ export function CarteSuiviMuscu() {
       <ul className="space-y-2">
         {lignes.map(({ exo, fois }) => {
           const valeurs = fois.map((f) => valeurFois(f, exo)).filter((v): v is number => v !== undefined)
-          const der = valeurs.at(-1)
-          const rec = recordAvant(fois, exo, fois.at(-1)!.date)
+          const derniere = fois.at(-1)!
+          const der = meilleureSerie(derniere)
+          const rec = recordReel(derniere, fois.slice(0, -1), exo.sansCharge)
           return (
             <li key={exo.id} className="flex items-center gap-3">
               <span className="flex min-w-0 flex-1 items-baseline gap-1 text-sm">
                 <b className="min-w-0 truncate">{exo.nom}</b>
-                {der !== undefined && <span className="shrink-0 text-texte-2">· {texteValeur(der, exo)}{rec !== undefined && der > rec && ' 🏆'}</span>}
+                {der && <span className="shrink-0 text-texte-2">· {texteSerie(der, exo)}{rec && ' 🏆'}</span>}
               </span>
               <MiniCourbe valeurs={valeurs.slice(-12)} />
             </li>
@@ -128,7 +133,7 @@ export function BilanMuscu({ faite, date, historique }: { faite: { id: string; c
   const lignes = faite.filter((f) => f.reps.length).map((f) => {
     const exo = exoParId(f.id)
     const avant = historique?.get(f.id)?.filter((x) => x.date < date).at(-1)
-    return { f, exo, evo: evolutionExo(f, avant, exo?.sansCharge), premiere: !avant }
+    return { f, exo, evo: exo ? ecartExo(f, avant, exo) : undefined, premiere: !avant }
   }).filter((l) => l.exo)
   if (!lignes.length) return null
   return (
@@ -136,8 +141,8 @@ export function BilanMuscu({ faite, date, historique }: { faite: { id: string; c
       {lignes.map(({ f, exo, evo, premiere }) => (
         <li key={f.id} className="flex items-baseline justify-between gap-2">
           <span className="min-w-0 truncate"><b>{exo!.nom}</b> <span className="text-texte-2">· {!exo!.sansCharge && f.charge !== undefined ? `${kg(f.charge)} · ` : ''}{f.reps.join('-')}{exo!.secondes ? ' s' : ''}</span></span>
-          <span className="shrink-0 text-[13px] font-semibold tabular-nums" style={{ color: evo === undefined ? 'var(--color-texte-3)' : evo > 0 ? 'var(--color-bon)' : evo < 0 ? 'var(--color-attention)' : 'var(--color-texte-2)' }}>
-            {evo === undefined ? (premiere ? '1re fois' : '–') : `${evo > 0 ? '+' : ''}${evo} %`}
+          <span className="shrink-0 text-[13px] font-semibold tabular-nums" style={{ color: couleurEcart(evo?.signe) }}>
+            {evo === undefined ? (premiere ? '1re fois' : '–') : evo.texte}
           </span>
         </li>
       ))}
@@ -156,24 +161,23 @@ export function FinMuscu({ lignes, date, historique }: { lignes: { f: { id: stri
     <ul className="mt-2 divide-y divide-bordure">
       {faites.map(({ f, exo, suite }) => {
         const fois = historique?.get(f.id)?.filter((x) => x.date < date) ?? []
-        const evo = evolutionExo(f, fois.at(-1), exo.sansCharge)
-        const v = valeurFois({ date, ...f }, exo)
-        const rec = recordAvant(fois, exo, date)
+        const evo = ecartExo(f, fois.at(-1), exo)
+        const rec = recordReel(f, fois, exo.sansCharge)
         const charges = f.charges?.filter((c): c is number => c !== null)
         const ch = exo.sansCharge ? '' : charges?.length ? `${[...new Set(charges)].map((c) => formatNombre(c, 1)).join('-')} kg · ` : f.charge !== undefined ? `${kg(f.charge)} · ` : ''
         return (
           <li key={f.id} className="py-2 first:pt-0">
             <p className="flex items-baseline justify-between gap-2">
               <b className="text-[15px]">{exo.nom}</b>
-              <span className="text-[13px] font-semibold tabular-nums" style={{ color: evo === undefined ? 'var(--color-texte-3)' : evo > 0 ? 'var(--color-bon)' : evo < 0 ? 'var(--color-attention)' : 'var(--color-texte-2)' }}>
-                {evo === undefined ? (fois.length ? '–' : '1re fois') : `${evo > 0 ? '+' : ''}${evo} %`}
+              <span className="text-[13px] font-semibold tabular-nums" style={{ color: couleurEcart(evo?.signe) }}>
+                {evo === undefined ? (fois.length ? '–' : '1re fois') : evo.texte}
               </span>
             </p>
             <p className="text-[13px] text-texte-2">
               {ch}{f.reps.join('-')}{exo.secondes ? ' s' : ''}{exo.unilateral && !exo.secondes ? ' par jambe' : ''}
               {f.reserve?.some((r) => r !== null) ? ` · réserve ${f.reserve.map((r) => (r === null ? '?' : r === 3 ? '3+' : r)).join('-')}` : ''}
             </p>
-            {v !== undefined && rec !== undefined && v > rec && <p className="text-[13px] text-texte-2">🏆 Record : {exo.sansCharge ? texteValeur(v, exo) : <>force estimée <b className="text-texte">{kg(Math.round(v))}</b></>}</p>}
+            {rec && <p className="text-[13px] text-texte-2">🏆 Record : <b className="text-texte">{texteSerie(rec, exo)}</b>{exo.unilateral && !exo.secondes ? ' par jambe' : ''} · {exo.sansCharge ? 'ton meilleur' : rec.type === 'poids' ? 'jamais aussi lourd' : `jamais autant de répétitions à ${formatNombre(rec.kg, 1)} kg`}</p>}
             {suite && <p className="text-[13px] text-texte-2">Prochaine fois : <b className="text-texte">{suite.replace(/ \(.*$/, '')}</b>{/\(.*\)/.test(suite) ? ` ${suite.slice(suite.indexOf('('))}` : ''}</p>}
           </li>
         )

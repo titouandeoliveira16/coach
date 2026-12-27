@@ -101,7 +101,14 @@ export function PageMuscu() {
   const reposDe = (eid: string) => force.exos[eid]?.repos ?? reposEntreSeries(s)
   const maj = (eid: string, f: (x: Saisie) => Saisie) => { demarrer(); setSaisies((a) => ({ ...a, [eid]: f(a[eid] ?? VIDE) })) }
   // Échauffement / approche d'un exercice : ce que tu as tapé, sinon ta dernière fois, sinon la proposition
-  const approcheDe = (e: ExoForce, premierExo: boolean): Approche => approches[e.id] ?? force.exos[e.id]?.approche ?? echauffementDe(e, chargeSerie(e, 0), premierExo)
+  // Ta dernière fois en part de la charge de travail, recalée sur la charge du jour (arrondie au pas de l'exercice)
+  const approcheDe = (e: ExoForce, premierExo: boolean): Approche => {
+    if (approches[e.id]) return approches[e.id]
+    const ch = chargeSerie(e, 0)
+    const der = force.exos[e.id]?.approche
+    if (der?.length && ch) return der.map((x) => ({ reps: x.reps, kg: x.part ? Math.max(e.pas || 1, Math.round((x.part * ch) / (e.pas || 1)) * (e.pas || 1)) : undefined }))
+    return echauffementDe(e, ch, premierExo)
+  }
   const majApproche = (e: ExoForce, premierExo: boolean, f: (a: Approche) => Approche) => { demarrer(); setApproches((a) => ({ ...a, [e.id]: f(a[e.id] ?? approcheDe(e, premierExo)) })) }
   const seriesE = (e: ExoForce) => Array.from({ length: seriesDe(s, e.id) }, (_, i) => i)
   // Charge proposée (au bas de la fourchette : la double progression monte les répétitions à charge égale)
@@ -176,7 +183,8 @@ export function PageMuscu() {
       const f = faite.find((x) => x.id === e.id)!
       if (!f.reps.length) continue
       // L'échauffement tapé est retenu pour la prochaine fois (il ne compte pas dans la progression)
-      const a = approches[e.id]?.filter((x) => x.reps && x.kg)
+      const ch = chargeSerie(e, 0)
+      const a = ch ? approches[e.id]?.filter((x) => x.reps && x.kg).map((x) => ({ reps: x.reps, part: Math.round((x.kg! / ch) * 100) / 100 })) : undefined
       etats[e.id] = { ...progressionDe(e, f).etat, ...(a ? { approche: a } : force.exos[e.id]?.approche ? { approche: force.exos[e.id]!.approche } : {}), ...(force.exos[e.id]?.repos ? { repos: force.exos[e.id]!.repos } : {}) }
     }
     await modifierForce({ exos: etats })
