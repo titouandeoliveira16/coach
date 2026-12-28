@@ -90,6 +90,8 @@ interface EntreeSignal {
   maladeOuDouleur?: boolean
   /** Nuit marquée « sans montre » : VFC, FC de repos et sommeil de la nuit ignorés */
   sansMontre?: boolean
+  /** Aucune VFC depuis 14 jours (28/12/2026) : pas de montre la nuit, on ne parle pas de « mesure pas arrivée » chaque matin */
+  pasDeMontre?: boolean
 }
 
 export interface Alerte {
@@ -186,7 +188,9 @@ export function calculerSignal(e: EntreeSignal, s: Seuils = SEUILS_DEFAUT): Sign
 
   const raison =
     alertes.length === 0
-      ? calibrationVfc
+      ? e.pasDeMontre
+        ? 'Ton ressenti et ta nuit sont dans ta normale.'
+        : calibrationVfc
         ? 'Aucun signal d’alerte (VFC encore en calibration).'
         // Audit du 18/11/2026 : moins de 3 mesures sur 7 jours, la VFC n'est pas jugée ; ne pas dire « tout est normal »
         : vfc.ln7 === undefined
@@ -209,7 +213,8 @@ function detailsSignal(e: EntreeSignal, alertes: Alerte[], calibration: boolean,
   if (a('malade')) alerte('🤒', 'Malade ou douleur signalée : le corps passe avant le plan')
 
   // Récupération (VFC)
-  if (e.sansMontre) info('⌚', 'Nuit sans montre : on se fie aux nuits d’avant')
+  if (e.pasDeMontre) { /* pas de montre : rien à attendre de la nuit (la carte le dit une fois) */ }
+  else if (e.sansMontre) info('⌚', 'Nuit sans montre : on se fie aux nuits d’avant')
   else if (e.vfc.lnJour === undefined) info('⌚', 'Mesure de la nuit pas (encore) arrivée : on se fie aux nuits d’avant')
   if (a('vfc')) alerte('💓', 'Récupération plus basse que d’habitude sur la semaine', ['recuperation', 'Plus basse'])
   else if (a('vfc-1j')) info('💓', 'Récupération un peu basse depuis ce matin (pour info : orange si ça dure 2 jours)', ['recuperation', 'Un peu basse'])

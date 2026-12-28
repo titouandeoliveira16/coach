@@ -1,6 +1,6 @@
 import { retablirPrevue } from '../plan/donnees'
 import { duree } from '../../../core/format'
-import { NoteSansMontre } from './NoteSansMontre'
+import { NoteSansMontre, useSansMontre } from './NoteSansMontre'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { HeartPulse } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -75,6 +75,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
   /** Un autre encart (Nutrition du jour) est déplié : la séance garde sa taille et descend */
   autreOuvert?: boolean
 } = {}) {
+  const sansMontre = useSansMontre()
   const jour = aujourdhui()
   const [formeOuverte, setFormeOuverte] = useState(false)
   const [detailOuvert, setDetailOuvert] = useState(false)
@@ -170,15 +171,15 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
         </button>
         {formeOuverte && (
           <div className="mt-3.5 space-y-3 border-t border-bordure pt-3">
-            {enAlerte.length === 0 && <p className="text-xs text-texte-3">{signal.raison.startsWith('Pas assez') ? `${signal.raison} ` : ''}Le feu suit ton corps : VFC, pouls au repos, ressenti et nuit.<Aide titre="Règle du feu" texte={AIDES.feu} /></p>}
+            {enAlerte.length === 0 && <p className="text-xs text-texte-3">{signal.raison.startsWith('Pas assez') ? `${signal.raison} ` : ''}{sansMontre ? 'Le feu suit ton ressenti, ta nuit et ton pouls au réveil.' : 'Le feu suit ton corps : VFC, pouls au repos, ressenti et nuit.'}<Aide titre="Règle du feu" texte={AIDES.feu} /></p>}
             {enAlerte.length > 0 && (
               <p className="rounded-xl px-3 py-2.5 text-[13px] leading-snug" style={{ background: `color-mix(in srgb, ${COULEUR[signal.couleur]} 12%, transparent)` }}>
                 <b style={{ color: COULEUR[signal.couleur] }}>Pourquoi {signal.couleur} ?</b> {pourquoiCourt.replace(/^./, (c) => c.toUpperCase())}. {signal.couleur === 'orange' ? 'Une seule alerte de ton corps : séance dure raccourcie, mêmes watts.' : 'Deux alertes de ton corps ou plus : pas d’intensité aujourd’hui.'}<Aide titre="Règle du feu" texte={`${pourquoi} ${regle} ${AIDES.feu}`} />
               </p>
             )}
-            <button type="button" onClick={() => setCourbes(!courbes)} className="min-h-9 text-[13px] font-semibold text-accent">{courbes ? 'Masquer tes courbes ▴' : 'Ta VFC et ton pouls sur 2 mois ›'}</button>
-            {courbes && <CourbesRecuperation />}
-            {signal.calibrationVfc && <p className="text-xs text-texte-3">Récupération en calibration ({a.vfc.nBase}/14 jours de mesures)</p>}
+            {!sansMontre && <button type="button" onClick={() => setCourbes(!courbes)} className="min-h-9 text-[13px] font-semibold text-accent">{courbes ? 'Masquer tes courbes ▴' : 'Ta VFC et ton pouls sur 2 mois ›'}</button>}
+            {courbes && !sansMontre && <CourbesRecuperation />}
+            {signal.calibrationVfc && !sansMontre && <p className="text-xs text-texte-3">Récupération en calibration ({a.vfc.nBase}/14 jours de mesures)</p>}
             {mesure && (
               <div>
                 <p className="text-xs text-texte-2">Tes notes du matin{ressenti !== undefined ? ` · ressenti ${formatNombre(ressenti, 1)} / 5` : ''}</p>
@@ -200,12 +201,12 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
                 ))}
               </ul>
             )}
-            <div className="flex gap-2">
+            {!sansMontre && <div className="flex gap-2">
               <button type="button" onClick={() => basculerSansMontre(jour)} className={`${petitBouton(false)} ${mesure?.sansMontre ? 'border-accent text-accent' : ''}`}>
                 {mesure?.sansMontre ? '✓ Sans montre' : 'Nuit sans montre'}
               </button>
               <span className="shrink-0 self-center"><Aide titre="Nuit sans montre" texte={AIDES.nuitSansMontre} /></span>
-            </div>
+            </div>}
           </div>
         )}
         <NoteSansMontre />

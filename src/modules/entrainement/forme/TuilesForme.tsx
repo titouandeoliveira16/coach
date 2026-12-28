@@ -7,7 +7,8 @@ import { Feuille } from '../../../core/ui/Feuille'
 import { plagesForme, type Plage } from '../../../metrics/plages'
 import { analyserSommeil, enHeures } from '../../../metrics/signal'
 import type { Analyse } from '../analyse/donnees'
-import { mesureUtile } from './donnees'
+import { mesureUtile, scoreRessenti } from './donnees'
+import { useSansMontre } from './NoteSansMontre'
 import { peseesValides } from './pesees'
 
 /**
@@ -15,7 +16,7 @@ import { peseesValides } from './pesees'
  * un mot. Toucher une tuile ouvre une feuille qui monte du bas : grand chiffre, moyenne de la période, graphique 7 ou 30 jours
  * avec ta normale (les mêmes bornes que le feu, `plagesForme`) et une phrase qui dit ce que ça veut dire.
  */
-type Cle = 'recuperation' | 'pouls' | 'nuit' | 'poids'
+type Cle = 'recuperation' | 'ressenti' | 'pouls' | 'nuit' | 'poids'
 const VERT = 'var(--color-bon)', ORANGE = 'var(--color-attention)', VIOLET = 'var(--color-sommeil)', GRIS = 'var(--color-texte-2)'
 const court = (h: number) => enHeures(h).replace(' h 00', ' h')
 const jourCourt = (d: string) => depuisJour(d).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')
@@ -24,6 +25,7 @@ const moyenne = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.le
 export function TuilesForme({ a, onPoids }: { a: Analyse; onPoids?: () => void }) {
   const jour = aujourdhui()
   const [ouverte, setOuverte] = useState<Cle>()
+  const sansMontre = useSansMontre()
   const d = useLiveQuery(async () => ({
     mesures: (await db.mesures.where('date').between(decalerJour(jour, -37), jour, true, true).toArray()).map(mesureUtile).sort((x, y) => x.date.localeCompare(y.date)),
     pesees: (await peseesValides()).filter((p) => p.date >= decalerJour(jour, -30)).reverse(),
@@ -47,7 +49,9 @@ export function TuilesForme({ a, onPoids }: { a: Analyse; onPoids?: () => void }
   const ePouls = etat(plage('pouls'), plage('pouls')?.valeur, true)
 
   const tuiles: { cle: Cle; titre: string; valeur: string; unite: string; mot: string; couleur: string }[] = [
-    { cle: 'recuperation', titre: 'Récupération', valeur: vRecup ? `${Math.round(vRecup)}` : '–', unite: vRecup ? 'ms · 7 j' : '', ...eRecup },
+    // Sans montre la nuit (28/12/2026) : pas de VFC, la tuile montre le ressenti du matin, ce qui fait son feu
+    sansMontre ? (() => { const r = matin ? scoreRessenti(matin) : undefined; return { cle: 'ressenti' as const, titre: 'Ressenti', valeur: r !== undefined ? formatNombre(r, 1) : '–', unite: r !== undefined ? '/ 5' : '', mot: '', couleur: GRIS } })()
+    : { cle: 'recuperation', titre: 'Récupération', valeur: vRecup ? `${Math.round(vRecup)}` : '–', unite: vRecup ? 'ms · 7 j' : '', ...eRecup },
     { cle: 'pouls', titre: 'Pouls au repos', valeur: vPouls ? `${Math.round(vPouls)}` : '–', unite: 'bpm', ...ePouls },
     { cle: 'nuit', titre: 'Nuit', valeur: vNuit ? court(vNuit) : '–', unite: '', mot: matin?.sommeil ? `${matin.sommeil}/5` : '',
       // Note de nuit colorée comme les autres mots (audit visuel du 22/12/2026) : vert à 4-5, orange à 1-2
@@ -88,20 +92,22 @@ function FeuilleForme({ cle, d, plage, onFermer, onPoids }: { cle: Cle; d: Donne
     : cle === 'recuperation'
       ? Array.from({ length: jours }, (_, i) => decalerJour(depuis, i)).flatMap((j) => { const v = moyenne7(j); return v ? [{ date: j, v }] : [] })
     : d.mesures.filter((m) => m.date >= depuis).flatMap((m) => {
-      const v = cle === 'pouls' ? m.fcRepos : m.sommeilH
+      const v = cle === 'pouls' ? m.fcRepos : cle === 'ressenti' ? scoreRessenti(m) : m.sommeilH
       return v ? [{ date: m.date, v, note: cle === 'nuit' ? m.sommeil : undefined }] : []
     })
   const sept = (cle === 'poids' ? d.pesees.map((p) => ({ date: p.date, v: p.poidsKg })) : points).filter((p) => p.date >= decalerJour(jour, -6)).map((p) => p.v)
   const m7 = moyenne(sept)
   const mPeriode = points.length ? moyenne(points.map((p) => p.v)) : m7
   const dernier = points.at(-1)
-  const TITRES: Record<Cle, string> = { recuperation: 'Récupération (VFC)', pouls: 'Pouls au repos', nuit: 'Nuit', poids: 'Poids' }
-  const unite = cle === 'recuperation' ? 'ms' : cle === 'pouls' ? 'bpm' : cle === 'poids' ? 'kg' : ''
-  const fmt = (v: number) => (cle === 'nuit' ? court(v) : cle === 'poids' ? formatNombre(v, 1) : `${Math.round(v)}`)
+  const TITRES: Record<Cle, string> = { recuperation: 'Récupération (VFC)', ressenti: 'Ressenti du matin', pouls: 'Pouls au repos', nuit: 'Nuit', poids: 'Poids' }
+  const unite = cle === 'recuperation' ? 'ms' : cle === 'pouls' ? 'bpm' : cle === 'poids' ? 'kg' : cle === 'ressenti' ? '/ 5' : ''
+  const fmt = (v: number) => (cle === 'nuit' ? court(v) : cle === 'poids' || cle === 'ressenti' ? formatNombre(v, 1) : `${Math.round(v)}`)
   const couleur = cle === 'recuperation' ? VERT : cle === 'pouls' ? 'var(--color-mauvais)' : cle === 'nuit' ? VIOLET : GRIS
   const bande = plage?.bas !== undefined && plage.haut !== undefined ? [plage.bas, plage.haut] as [number, number] : undefined
   const phrase = cle === 'recuperation'
     ? (plage?.valeur !== undefined && bande ? (plage.valeur < bande[0] ? 'Ta récupération des 7 derniers jours passe sous ta normale : ton corps encaisse moins bien, le feu en tient compte.' : 'Ta récupération des 7 derniers jours reste dans ta normale (bande grise) : ton corps encaisse bien. Le feu passe à l’orange si elle descend sous la bande.') : 'Il faut 14 matins de mesures pour connaître ta normale.')
+    : cle === 'ressenti'
+      ? 'La moyenne de tes 5 notes du matin (sommeil, énergie, jambes, motivation, stress). Sans montre la nuit, c’est elle qui donne ton feu, avec la durée de ta nuit.'
     : cle === 'pouls'
       ? 'Ton pouls au repos monte quand tu es fatigué ou que tu couves quelque chose : 2 matins de suite au-dessus de ta normale (bande grise) allument une alerte.'
       : cle === 'nuit'

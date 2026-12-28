@@ -10,6 +10,7 @@ import { formatNombre } from '../../../core/format'
 import { useProfil } from '../../../core/profil'
 import type { MesureMatin } from '../types'
 import { QUESTIONS, enregistrerMesure } from './donnees'
+import { useSansMontre } from './NoteSansMontre'
 import { useReglage } from '../../../core/reglages'
 import { enregistrerPesee, lireSansPesee, marquerSansPesee, peseesValides } from './pesees'
 
@@ -40,7 +41,9 @@ export function SaisieMatin({ existante, onTermine }: { existante?: MesureMatin;
   const montre = ps.appareils?.find((a) => MONTRES.includes(a))
   // Pas de montre la nuit (questionnaire d'arrivée) : pas de case VFC, impossible à mesurer sans montre (audit du 13/12/2026)
   const [questionnaire] = useReglage<{ reponses?: { montreNuit?: string } }>('questionnaire', {})
-  const sansVfc = questionnaire.reponses?.montreNuit !== undefined && questionnaire.reponses.montreNuit !== 'Oui' && m.vfcMs === undefined
+  // Aucune VFC depuis 14 jours (28/12/2026) : même chose, la case VFC ne sert à rien
+  const sansMontre = useSansMontre()
+  const sansVfc = m.vfcMs === undefined && (sansMontre || (questionnaire.reponses?.montreNuit !== undefined && questionnaire.reponses.montreNuit !== 'Oui'))
 
   // Saisie plus courte (rapport designer du 3/12/2026) : une question à la fois ; celles déjà répondues tiennent sur
   // une ligne (toucher pour corriger) ; les chiffres de la montre déjà reçus aussi

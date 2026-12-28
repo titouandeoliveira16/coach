@@ -87,6 +87,7 @@ function signalDu(date: string, a: Omit<Analyse, 'signal' | 'signauxPrecedents' 
     atlSurCtl: point && point.ctl > 0 ? point.atl / point.ctl : undefined,
     maladeOuDouleur: maladeDates.has(date),
     sansMontre: matin?.sansMontre,
+    pasDeMontre: !a.mesures.some((m) => m.vfcMs !== undefined && m.date <= date && m.date > decalerJour(date, -14)),
   })
   return { vfc, signal }
 }

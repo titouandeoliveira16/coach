@@ -456,8 +456,14 @@ async function rappelsDe(a: any, c: ClesVapid, remontees: { titre: string; texte
     if (!appliBudget && t.heure >= a.heure && t.heure < '12:00' && a.dernier_matin !== t.date) {
       maj.dernier_matin = t.date
       const matin = await ligne(a.user_id, 'mesures', t.date)
-      if (!matin || !NOTES.some((n) => matin[n] !== undefined))
-        messages.push({ titre: '☀️ Ton matin', texte: 'Tes 5 notes du matin : 30 secondes pour avoir ton feu du jour.', tag: 'matin', url: './#/entrainement/aujourdhui' })
+      if (!matin || !NOTES.some((n) => matin[n] !== undefined)) {
+        // Sans montre la nuit (aucune VFC depuis 14 jours, 28/12/2026) : il tape aussi sa nuit, la montre ne l'apporte pas
+        const depuis = new Date(Date.parse(t.date) - 13 * 86_400_000).toISOString().slice(0, 10)
+        const { data: nuits } = await admin.from('donnees').select('cle').eq('user_id', a.user_id).eq('table_nom', 'mesures')
+          .eq('supprime', false).gte('cle', depuis).not('valeur->vfcMs', 'is', null).limit(1)
+        const texte = nuits?.length ? 'Tes 5 notes du matin : 30 secondes pour avoir ton feu du jour.' : 'Ta nuit et tes 5 notes du matin : 30 secondes pour avoir ton feu du jour.'
+        messages.push({ titre: '☀️ Ton matin', texte, tag: 'matin', url: './#/entrainement/aujourdhui' })
+      }
     }
     // Pesée : les jours choisis, à partir de 7 h (avant le petit-déjeuner), jusqu'à midi
     // Audit du 18/11/2026 (relu, Mountjoy 2023) : rappels de pesée seulement pour un adulte qui a un objectif de poids,
