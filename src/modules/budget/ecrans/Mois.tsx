@@ -80,7 +80,7 @@ export function Mois() {
         <Carte className={voirReste ? 'border-accent!' : ''}>
           <p className="text-sm text-texte-2">
             Reste à vivre ce mois-ci
-            <Aide titre="Reste à vivre" texte="L'argent que tu as vraiment aujourd'hui (compte courant + espèces), moins ce qui doit encore sortir ce mois-ci (charges fixes pas encore payées, abonnements pas encore passés, virements réguliers vers un livret ou un compte joint), plus les revenus réguliers attendus avant le 25. Un revenu reçu à partir du 25 (salaire de fin de mois) sert au mois suivant : il est retiré d'ici, même une fois arrivé. Ce que tu mets de côté sur un livret sort tout de suite de ton compte, donc du reste à vivre." />
+            <Aide titre="Reste à vivre" texte="L'argent que tu as vraiment aujourd'hui (compte courant + espèces), moins ce qui doit encore sortir ce mois-ci (charges fixes pas encore payées, abonnements pas encore passés, virements réguliers vers un livret ou un compte joint), plus les revenus réguliers attendus avant le 25. Un salaire reçu en fin de mois pour le mois suivant reste compté ici : c'est ton vrai solde (dans les bilans, il compte pour le mois suivant). Ce que tu mets de côté sur un livret sort tout de suite de ton compte, donc du reste à vivre." />
           </p>
           <p className="chiffre text-[min(3rem,12vw)] leading-tight whitespace-nowrap" style={{ color: reste.reste < 0 ? ETAT.rouge : undefined }}>{formatEuros(reste.reste)}</p>
           <p className="mt-1 text-sm text-texte-3">
@@ -89,7 +89,6 @@ export function Mois() {
             {reste.abonnements > 0 && ` − ${formatEuros(reste.abonnements)} d'abonnements à venir`}
             {reste.virements > 0 && ` − ${formatEuros(reste.virements)} de virements prévus`}
             {reste.revenusAttendus > 0 && ` + ${formatEuros(reste.revenusAttendus)} de revenus attendus`}
-            {reste.pourMoisSuivant > 0 && ` − ${formatEuros(reste.pourMoisSuivant)} déjà reçus pour ${nomMois(decalerMois(mois, 1)).split(' ')[0]}`}
           </p>
           {(reste.fixesRestantes > 0 || reste.abonnements > 0 || reste.virements > 0 || reste.revenusAttendus > 0) && (
             <button type="button" onClick={() => setVoirReste(!voirReste)} className="mt-1 min-h-9 text-sm font-semibold text-accent">{voirReste ? 'Réduire ▴' : 'Voir le détail ›'}</button>

@@ -427,7 +427,9 @@ export function resumeMois(d: Donnees, mois: string): ResumeMois {
 /**
  * Reste à vivre (mois en cours) : l'argent disponible aujourd'hui, compte(s) courant(s) + espèces,
  * moins les charges fixes et les abonnements encore à payer ce mois-ci, plus les revenus réguliers attendus
- * avant le 25, moins les revenus déjà reçus qui servent au mois suivant (salaire du 28). Part de ce que tu as vraiment.
+ * avant le 25. Part de ce que tu as vraiment : un salaire déjà reçu pour le mois suivant (le 22, le 28) reste dedans
+ * (28/12/2026, demande de Titouan : avant, il en était retiré et le chiffre passait en négatif ; il compte toujours
+ * pour le mois suivant dans les bilans).
  */
 export function resteAVivre(d: Donnees, jour: string) {
   const mois = moisDe(jour)
@@ -440,13 +442,9 @@ export function resteAVivre(d: Donnees, jour: string) {
   const abonnements = sommeAbonnements(v.depenses)
   const virements = sommeAbonnements(v.virements)
   const revenusAttendus = sommeAbonnements(v.revenus)
-  const ids = new Set(disponibles.map((c) => c.id))
-  const pourMoisSuivant = d.mouvements
-    .filter((m) => m.type === 'revenu' && !estRemboursement(m) && moisDe(m.date) === mois && m.date <= jour && moisServi(m, d) > mois && ids.has(m.compteId))
-    .reduce((s, m) => s + m.montant, 0)
   return {
-    courant, especes, fixesRestantes, abonnements, virements, revenusAttendus, pourMoisSuivant,
-    reste: courant + especes - fixesRestantes - abonnements - virements + revenusAttendus - pourMoisSuivant,
+    courant, especes, fixesRestantes, abonnements, virements, revenusAttendus,
+    reste: courant + especes - fixesRestantes - abonnements - virements + revenusAttendus,
   }
 }
 

@@ -244,12 +244,12 @@ describe('audit Budget 11/2026', () => {
     expect(couleurJauge(11001, 10000)).toBe('rouge')
   })
 
-  it('reste à vivre : le salaire du 28 déjà reçu sert au mois suivant', () => {
+  it('reste à vivre : le salaire du 28 déjà reçu reste dedans (28/12/2026), il sert au mois suivant dans les bilans', () => {
     const d: Donnees = { ...base, mouvements: [mvt({ type: 'revenu', montant: 80000, date: '2026-11-28', compteId: 'courant', categorieId: 'salaire' })] }
     const r = resteAVivre(d, '2026-11-28')
     expect(r.courant).toBe(180000)
-    expect(r.pourMoisSuivant).toBe(80000)
-    expect(r.reste).toBe(100000)
+    expect(r.reste).toBe(180000)
+    expect(resumeMois(d, '2026-12').revenus).toBe(80000)
   })
 
   it('abonnements : celui du 30 pas confirmé est redemandé le mois suivant ; une saisie à la main le règle', async () => {
@@ -368,8 +368,6 @@ describe('audit du 14/12/2026', () => {
     })
     expect(resumeMois(d, '2026-11').revenus).toBe(150000)
     expect(resumeMois(d, '2026-12').revenus).toBe(150000)
-    // Le 26/11, il est retiré du reste à vivre comme un salaire du 28
-    expect(resteAVivre(d, '2026-11-26').pourMoisSuivant).toBe(150000)
   })
 
   it('« Investir » depuis un livret : sort des livrets, compté une seule fois', () => {
