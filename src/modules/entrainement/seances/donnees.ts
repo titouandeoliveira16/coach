@@ -298,6 +298,10 @@ export async function enregistrerSeance(s: Seance) {
     const p = await db.prevues.get(complete.prevueId)
     if (p && (p.statut !== 'faite' || differente)) {
       await enregistrer(db.prevues, { ...p, statut: 'faite', ...(differente ? { realiseDifferent: true, titreRealise: complete.titre ?? complete.type } : {}) })
+    } else if (p?.realiseDifferent && s.source !== 'manuel' && !estRealiseDifferent(p, complete, domaineDe(complete, c.bornes))) {
+      // Même séance arrivée ensuite par Zwift (28/12/2026) : la montre, arrêtée trop tôt, l'avait jugée « différente du
+      // prévu » ; la version gardée (Zwift, complète) lève ce jugement et reprend le nom de la séance prévue
+      await enregistrer(db.prevues, { ...p, realiseDifferent: undefined, titreRealise: undefined })
     }
   }
   return complete
