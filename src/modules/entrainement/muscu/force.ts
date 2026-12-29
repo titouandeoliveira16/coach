@@ -368,7 +368,14 @@ export function echauffementDe(exo: ExoForce, charge: number | undefined, premie
   // Toujours au 2,5 kg (27/12/2026, demande de Titouan : les disques de la salle), même aux haltères
   const pas = Math.max(2.5, exo.pas || 1)
   const kg = (x: number) => Math.max(pas, Math.round((charge * x) / pas) * pas)
-  return premier ? [{ reps: 8, kg: kg(0.5) }, { reps: 4, kg: kg(0.7) }, { reps: 2, kg: kg(0.85) }] : [{ reps: 5, kg: kg(0.6) }, { reps: 3, kg: kg(0.8) }]
+  // Montée en gamme, des répétitions qui baissent quand la charge monte (30/12/2026, façon de Titouan) : au 1er exercice
+  // 15 à vide (barre seule, 20 kg), 12, 10 puis 8 ; aux suivants, déjà chauds, 12 puis 8. Charges légères (70 % au plus)
+  // pour arriver frais aux séries de travail.
+  const etapes: [number, number][] = premier ? [[15, 0], [12, 0.45], [10, 0.6], [8, 0.7]] : [[12, 0.5], [8, 0.7]]
+  const barre = premier && pas >= 2.5 && charge >= 40 ? 20 : undefined
+  const lignes = etapes.map(([reps, x]) => ({ reps, kg: x === 0 ? barre ?? kg(0.3) : kg(x) }))
+  // Une charge déjà prise ou trop proche de la charge de travail ne se répète pas (petites charges)
+  return lignes.filter((l, i) => l.kg < charge && (i === 0 || l.kg > lignes[i - 1].kg))
 }
 
 /** Repos entre deux séries (s) : 2 min 30 en lourd, 1 min 30 en léger (consigne « 2-3 min » ; choix d'entraîneur). */

@@ -29,8 +29,8 @@ describe('muscu du cycliste (13/11/2026)', () => {
 describe('échauffement et évolution (5/12/2026)', () => {
   const squat = EXOS.salle.find((e) => e.id === 'squat')!
   it('montée en charge sur le 1er exercice, une série d’approche ensuite', () => {
-    expect(echauffementDe(squat, 60, true)).toEqual([{ reps: 8, kg: 30 }, { reps: 4, kg: 40 }, { reps: 2, kg: 50 }])
-    expect(echauffementDe(squat, 60, false)).toEqual([{ reps: 5, kg: 35 }, { reps: 3, kg: 50 }])
+    expect(echauffementDe(squat, 65, true)).toEqual([{ reps: 15, kg: 20 }, { reps: 12, kg: 30 }, { reps: 10, kg: 40 }, { reps: 8, kg: 45 }])
+    expect(echauffementDe(squat, 60, false)).toEqual([{ reps: 12, kg: 30 }, { reps: 8, kg: 40 }])
     expect(echauffementDe(squat, undefined, true)).toEqual([])
   })
   it('évolution : force estimée de la meilleure série, ou répétitions au poids du corps', () => {
@@ -160,6 +160,6 @@ describe('tonnage (27/12/2026)', async () => {
   const { tonnage } = await import('./suivi')
   it('charge × répétitions, deux jambes à une jambe, sans le poids du corps', () => {
     expect(tonnage([{ charge: 75, charges: [70, 75], reps: [5, 5] }, { charge: 12, reps: [8, 8] }, { reps: [45] }], [{}, { unilateral: true }, { sansCharge: true }])).toBe(350 + 375 + 384)
-    expect(echauffementDe({ id: 'b', nom: 'b', pas: 1 } as never, 13, false)).toEqual([{ reps: 5, kg: 7.5 }, { reps: 3, kg: 10 }])
+    expect(echauffementDe({ id: 'b', nom: 'b', pas: 1 } as never, 13, false)).toEqual([{ reps: 12, kg: 7.5 }, { reps: 8, kg: 10 }])
   })
 })

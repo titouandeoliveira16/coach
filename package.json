@@ -1,7 +1,7 @@
 {
   "name": "coach",
   "private": true,
-  "version": "16.50.3",
+  "version": "16.50.4",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -59,10 +59,11 @@ export function PageMuscu() {
   // Début de la séance (27/12/2026) : à ta 1re action (une série cochée, un chiffre tapé), pas à l'ouverture de la page
   // (ouverte le matin pour voir, faite le soir : 9 h 24 au lieu de 1 h 04). Échauffement coché en premier : ses 10 min comptent.
   const [debut, setDebut] = useState(() => lireEnCours(id)?.debut)
-  const demarrer = (avantMin = 0) => setDebut((d) => d ?? new Date(Date.now() - avantMin * 60_000).toISOString())
+  // 10 min comptées avant ta 1re action (30/12/2026) : le cardio et les séries d'échauffement, qui ne se cochent pas
+  const demarrer = (avantMin = 10) => setDebut((d) => d ?? new Date(Date.now() - avantMin * 60_000).toISOString())
   const [fin, setFin] = useState(false)
-  const [echauffe, setEchauffeBrut] = useState(() => lireEnCours(id)?.echauffe ?? false)
-  const setEchauffe = (v: boolean) => { if (v) demarrer(10); setEchauffeBrut(v) }
+  // Ancienne case « Échauffement fait » (retirée le 30/12/2026), gardée dans la séance en cours
+  const [echauffe] = useState(() => lireEnCours(id)?.echauffe ?? false)
   // Séries d'échauffement et d'approche tapées (27/12/2026) : nombre de séries, répétitions et charges, à toi
   const [approches, setApproches] = useState<Record<string, Approche>>(() => lireEnCours(id)?.approches ?? {})
   // Chaque saisie est gardée tout de suite ; rien n'est gardé tant que rien n'est commencé
@@ -220,27 +221,12 @@ export function PageMuscu() {
         {s.facteur ? `Reprise après un arrêt : charges à ${Math.round(s.facteur * 100)} %. ` : ''}{s.series} série{s.series > 1 ? 's' : ''} de {s.reps} répétitions{s.legere ? ' légères : garde 2 répétitions en réserve' : ' lourdes : une charge que tu pourrais soulever 1 ou 2 fois de plus, jamais jusqu’à l’échec'}{s.reduite ? ' · version réduite (demain, séance clé)' : ''} · descente lente (2-3 s), montée vive · repos 2-3 min entre les séries{s.soir ? ' · 3 h après le vélo au moins' : ''}.
       </p>}
 
-      {/* Échauffement (relu le 15/11/2026 : plausible, Ribeiro 2021) : à cocher comme une série */}
-      {(() => {
-        const premier = exos[0]
-        // 1re fois : dès que tu tapes ta charge de la 1re série, l'échauffement passe en kilos (20/12/2026)
-        const ch0 = premier && !premier.sansCharge ? chargeSerie(premier, 0) : undefined
-        return (
-          <fieldset disabled={p.date > aujourdhui()} className={`mt-3 min-w-0 rounded-2xl border-[1.5px] bg-surface p-3 ${echauffe ? 'border-transparent' : 'border-muscu'}`}>
-            <div className="flex items-start gap-3">
-              <span className="min-w-0 flex-1">
-                <b className="block text-[15px]">{echauffe ? '✓ ' : ''}Échauffement · 10 min</b>
-                <span className="block text-xs text-texte-2">5 min de vélo ou de cardio léger, puis sur {premier?.nom.toLowerCase() ?? 'le 1er exercice'} :</span>
-              </span>
-              <button type="button" aria-label="Échauffement fait" onClick={() => setEchauffe(!echauffe)} className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-extrabold ${echauffe ? 'bg-bon text-encre' : 'border-[1.5px] border-bordure text-texte-3'}`}>✓</button>
-            </div>
-            {premier && !premier.sansCharge && (ch0 || approches[premier.id] || force.exos[premier.id]?.approche)
-              ? <LignesApproche lignes={approcheDe(premier, true)} changer={(f) => majApproche(premier, true, f)} />
-              : <span className="block text-xs text-texte-2">8 répétitions à ~50 %, 4 à ~70 %, 2 à ~85 % de ta charge.</span>}
-            <span className="mt-1.5 block text-xs text-texte-3">Repos court (1 min) entre ces séries, puis tes séries de travail.</span>
-          </fieldset>
-        )
-      })()}
+      {/* Avant de commencer (30/12/2026, demande de Titouan) : un conseil, rien à cocher ; les séries d'échauffement sont
+          dans le 1er exercice (relu le 15/11/2026 : plausible, Ribeiro 2021) */}
+      <div className="mt-3 rounded-2xl bg-surface p-3">
+        <b className="block text-[15px]">Avant de commencer · 5 min</b>
+        <span className="block text-[13px] text-texte-2">Vélo ou cardio léger, puis quelques squats au poids du corps et fentes. Tes séries d’échauffement sont dans chaque exercice.</span>
+      </div>
 
       {/* Aperçu (avant le jour J) lisible normalement : seuls les champs sont bloqués (rapport du 3/12/2026) ;
           chaque exercice se déplie d'un toucher, plusieurs à la fois (29/12/2026) */}
@@ -273,10 +259,10 @@ export function PageMuscu() {
               {ouvertE && (
                 <fieldset disabled={p.date > aujourdhui()} className="mt-2 min-w-0">
                   {derniere && <p className="text-[13px] text-texte-2">La dernière fois : {!e.sansCharge && derniere.charge !== undefined ? `${formatNombre(derniere.charge, 1)} kg · ` : ''}{derniere.reps.join('-')}{e.secondes ? ' s' : ''}{derniere.reserve?.at(-1) != null ? ` · réserve ${derniere.reserve.at(-1) === 3 ? '3+' : derniere.reserve.at(-1)}` : ''}</p>}
-                  {e.id !== exos[0]?.id && !e.sansCharge && (approches[e.id] || force.exos[e.id]?.approche || !!echauffementDe(e, chargeSerie(e, 0), false).length) && (
+                  {!e.sansCharge && (approches[e.id] || force.exos[e.id]?.approche || !!echauffementDe(e, chargeSerie(e, 0), e.id === exos[0]?.id).length) && (
                     <div className="mt-1.5">
-                      <p className="text-[13px] text-texte-2">Approche{e.unilateral ? ' (par jambe)' : ''}</p>
-                      <LignesApproche lignes={approcheDe(e, false)} changer={(f) => majApproche(e, false, f)} />
+                      <p className="text-[13px] text-texte-2">Échauffement{e.unilateral ? ' (par jambe)' : ''} · repos court entre ces séries</p>
+                      <LignesApproche lignes={approcheDe(e, e.id === exos[0]?.id)} changer={(f) => majApproche(e, e.id === exos[0]?.id, f)} />
                     </div>
                   )}
                   {!e.sansCharge && !ch && <p className="mt-1 text-xs text-texte-3">1re fois : trouve la charge que tu peux soulever {cible(e)} fois en gardant {s.liste && s.legere && /3-4/.test(s.consigne ?? '') ? '3 ou 4' : '2'} répétitions en réserve.</p>}
@@ -387,7 +373,7 @@ function LignesApproche({ lignes, changer }: { lignes: Approche; changer: (f: (a
       {lignes.map((x, i) => (
         <div key={i} className="mt-1.5 flex items-center gap-1.5">
           <span className="w-[3.25rem] shrink-0 text-[13px] text-texte-3">Éch. {i + 1}</span>
-          <input type="number" inputMode="numeric" aria-label={`Répétitions échauffement ${i + 1}`} value={x.reps ?? ''} onChange={(ev) => changer((a) => a.map((y, j) => (j === i ? { ...y, reps: nombre(ev.target.value) } : y)))} className={`${champ} w-12`} />
+          <input type="number" inputMode="numeric" aria-label={`Répétitions échauffement ${i + 1}`} value={x.reps ?? ''} onChange={(ev) => changer((a) => a.map((y, j) => (j === i ? { ...y, reps: nombre(ev.target.value) } : y)))} className={`${champ} w-14`} />
           <span className="text-[13px] text-texte-3">rép.</span>
           <input type="number" inputMode="decimal" aria-label={`Charge échauffement ${i + 1}`} value={x.kg ?? ''} onChange={(ev) => changer((a) => a.map((y, j) => (j === i ? { ...y, kg: nombre(ev.target.value) } : y)))} className={`${champ} ml-1 w-16`} />
           <span className="text-[13px] text-texte-3">kg</span>
