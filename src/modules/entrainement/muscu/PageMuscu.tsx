@@ -89,7 +89,9 @@ export function PageMuscu() {
     : brute && orange && brute.series > 1 ? { ...brute, series: brute.series - 1 } : brute
   const exos = s ? exosDe(s, force.pasHalteres) : []
   const premier = exos[0]?.id
-  useEffect(() => { if (!ouvert && premier) setOuvert(premier) }, [ouvert, premier])
+  // Séance à venir : tout replié, chaque exercice se déplie d'un toucher (29/12/2026) ; le jour même, le 1er est ouvert
+  const apercu = !!p && p.date > aujourdhui()
+  useEffect(() => { if (!ouvert && premier && !apercu) setOuvert(premier) }, [ouvert, premier, apercu])
 
   if (p === undefined) return null
   if (!p || !s) return <div className="pt-sur px-4"><button type="button" onClick={() => navigate(-1)} className="py-2 text-accent">‹ Retour</button><p className="mt-4 text-texte-2">Séance introuvable.</p></div>
@@ -240,20 +242,13 @@ export function PageMuscu() {
         )
       })()}
 
-      {/* Tout déplier (29/12/2026) : voir toute la séance d'un coup ; en aperçu (avant le jour J), tout est déplié, les
-          boutons des exercices étant bloqués avec les champs */}
-      {p.date <= aujourdhui() && exos.length > 1 && (
-        <button type="button" className="mt-2 min-h-9 text-[13px] font-semibold text-muscu"
-          onClick={() => setDeplies(exos.every((e) => e.id === ouvert || deplies.has(e.id)) ? new Set() : new Set(exos.map((e) => e.id)))}>
-          {exos.every((e) => e.id === ouvert || deplies.has(e.id)) ? 'Tout replier ▴' : 'Voir tous les exercices ▾'}
-        </button>
-      )}
-      {/* Aperçu (avant le jour J) lisible normalement : seuls les champs sont bloqués (rapport du 3/12/2026) */}
-      <fieldset disabled={p.date > aujourdhui()} className="mt-2 min-w-0 space-y-2">
+      {/* Aperçu (avant le jour J) lisible normalement : seuls les champs sont bloqués (rapport du 3/12/2026) ;
+          chaque exercice se déplie d'un toucher, plusieurs à la fois (29/12/2026) */}
+      <div className="mt-2 min-w-0 space-y-2">
         {exos.map((e) => {
           const x = saisies[e.id] ?? VIDE
           const ch = charge(e)
-          const ouvertE = p.date > aujourdhui() || ouvert === e.id || deplies.has(e.id)
+          const ouvertE = ouvert === e.id || deplies.has(e.id)
           const derniere = historique?.get(e.id)?.filter((f) => f.date < p.date).at(-1)
           return (
             <div key={e.id} className={`rounded-2xl border-[1.5px] bg-surface p-3 ${ouvert === e.id ? 'border-muscu' : 'border-transparent'}`}>
@@ -276,7 +271,7 @@ export function PageMuscu() {
                 <span className="text-texte-3">{ouvertE ? '▴' : '›'}</span>
               </button>
               {ouvertE && (
-                <div className="mt-2">
+                <fieldset disabled={p.date > aujourdhui()} className="mt-2 min-w-0">
                   {derniere && <p className="text-[13px] text-texte-2">La dernière fois : {!e.sansCharge && derniere.charge !== undefined ? `${formatNombre(derniere.charge, 1)} kg · ` : ''}{derniere.reps.join('-')}{e.secondes ? ' s' : ''}{derniere.reserve?.at(-1) != null ? ` · réserve ${derniere.reserve.at(-1) === 3 ? '3+' : derniere.reserve.at(-1)}` : ''}</p>}
                   {e.id !== exos[0]?.id && !e.sansCharge && (approches[e.id] || force.exos[e.id]?.approche || !!echauffementDe(e, chargeSerie(e, 0), false).length) && (
                     <div className="mt-1.5">
@@ -332,12 +327,12 @@ export function PageMuscu() {
                     </ol>
                     <p className="mt-2 text-xs text-texte-3">Matériel : {e.materiel}. {e.pourquoi}</p>
                   </div>}
-                </div>
+                </fieldset>
               )}
             </div>
           )
         })}
-      </fieldset>
+      </div>
 
       {(!s.liste || !!s.extras?.length) && <div className="mt-2 rounded-2xl bg-surface p-3">
         <p className="text-[15px] font-semibold">{s.liste ? 'Pour finir' : 'Prévention'} <span className="text-xs font-normal text-texte-3">· sans suivi de charge</span></p>
