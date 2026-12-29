@@ -42,6 +42,9 @@ export function PageMuscu() {
   const [force, modifierForce] = useReglage<ReglagesForce>('force', FORCE_DEFAUT)
   const [saisies, setSaisies] = useState<Record<string, Saisie>>(() => lireEnCours(id)?.saisies ?? {})
   const [ouvert, setOuvert] = useState<string>()
+  // Plusieurs exercices dépliés à la fois (29/12/2026, demande de Titouan : voir toute la séance avant de la faire) ;
+  // `ouvert` reste l'exercice en cours (cadre violet, « ensuite » après le repos)
+  const [deplies, setDeplies] = useState<Set<string>>(new Set())
   const [aide, setAide] = useState<string>()
   // Minuteur de repos (5/12/2026) : part quand une série est cochée
   const [finRepos, setFinRepos] = useState<number>()
@@ -237,16 +240,29 @@ export function PageMuscu() {
         )
       })()}
 
+      {/* Tout déplier (29/12/2026) : voir toute la séance d'un coup ; en aperçu (avant le jour J), tout est déplié, les
+          boutons des exercices étant bloqués avec les champs */}
+      {p.date <= aujourdhui() && exos.length > 1 && (
+        <button type="button" className="mt-2 min-h-9 text-[13px] font-semibold text-muscu"
+          onClick={() => setDeplies(exos.every((e) => e.id === ouvert || deplies.has(e.id)) ? new Set() : new Set(exos.map((e) => e.id)))}>
+          {exos.every((e) => e.id === ouvert || deplies.has(e.id)) ? 'Tout replier ▴' : 'Voir tous les exercices ▾'}
+        </button>
+      )}
       {/* Aperçu (avant le jour J) lisible normalement : seuls les champs sont bloqués (rapport du 3/12/2026) */}
       <fieldset disabled={p.date > aujourdhui()} className="mt-2 min-w-0 space-y-2">
         {exos.map((e) => {
           const x = saisies[e.id] ?? VIDE
           const ch = charge(e)
-          const ouvertE = ouvert === e.id
+          const ouvertE = p.date > aujourdhui() || ouvert === e.id || deplies.has(e.id)
           const derniere = historique?.get(e.id)?.filter((f) => f.date < p.date).at(-1)
           return (
-            <div key={e.id} className={`rounded-2xl border-[1.5px] bg-surface p-3 ${ouvertE ? 'border-muscu' : 'border-transparent'}`}>
-              <button type="button" onClick={() => setOuvert(ouvertE ? 'aucun' : e.id)} className="flex w-full items-center gap-3 text-left">
+            <div key={e.id} className={`rounded-2xl border-[1.5px] bg-surface p-3 ${ouvert === e.id ? 'border-muscu' : 'border-transparent'}`}>
+              <button type="button" onClick={() => {
+                const autres = new Set(deplies)
+                if (ouvertE) { autres.delete(e.id); if (ouvert === e.id) setOuvert('aucun') }
+                else { if (ouvert && ouvert !== 'aucun') autres.add(ouvert); autres.delete(e.id); setOuvert(e.id) }
+                setDeplies(autres)
+              }} className="flex w-full items-center gap-3 text-left">
                 <Picto type={e.picto} taille={ouvertE ? 48 : 38} />
                 <span className="min-w-0 flex-1">
                   <b className="block text-[15px]">{fini(e) ? '✓ ' : ''}{e.nom}</b>
@@ -300,7 +316,10 @@ export function PageMuscu() {
                   ))}
                   {/* Exercice fini : la réserve de la dernière série se note, puis on passe au suivant (20/12/2026) */}
                   {fini(e) && (
-                    <button type="button" onClick={() => setOuvert(suivantDe(e)?.id ?? 'aucun')} className="mt-3 min-h-11 w-full rounded-xl bg-surface-2 text-[15px] font-semibold text-muscu">
+                    <button type="button" onClick={() => {
+                      const autres = new Set(deplies); autres.delete(e.id); autres.delete(suivantDe(e)?.id ?? '')
+                      setDeplies(autres); setOuvert(suivantDe(e)?.id ?? 'aucun')
+                    }} className="mt-3 min-h-11 w-full rounded-xl bg-surface-2 text-[15px] font-semibold text-muscu">
                       {suivantDe(e) ? `Exercice suivant : ${suivantDe(e)!.nom} ›` : 'Tous les exercices sont faits ✓'}
                     </button>
                   )}
