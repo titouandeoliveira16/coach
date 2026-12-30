@@ -69,7 +69,9 @@ export function controleFc(s: Seance, categorie: Categorie, fcMax: number): Verd
     // Saisie à la main (26/12/2026) : pas de fichier, donc jamais de dérive : rien à afficher plutôt que « FC incomplète »
     if (der === undefined) return s.dureeSec < 45 * 60 || s.source === 'manuel' || s.controle?.lignes.some((l) => l.aFond) ? undefined : { couleur: 'gris', texte: 'FC trop incomplète pour juger la dérive.', court: 'incomplet' }
     const d = Math.max(0, der.valeur)
-    const v = d.toFixed(1).replace('.', ',')
+    // Valeur réelle, signe compris, toujours 1 chiffre après la virgule (30/12/2026, demande de Titouan : un cœur qui
+    // descend au fil des blocs donnait « 0 % ») ; le jugement, lui, compte une dérive négative comme nulle
+    const v = (der.valeur < 0 ? '−' : '') + Math.abs(der.valeur).toFixed(1).replace('.', ',')
     const ou = der.entreBlocs ? ' entre tes blocs au 1er seuil' : ''
     if (d < DERIVE_FACILE.ok) return { couleur: 'vert', texte: `FC stable${ou} (dérive ${v} %)`, court: `dérive ${v} %` }
     if (d <= DERIVE_FACILE.moyen) return { couleur: 'orange', texte: `FC qui dérive un peu${ou} (${v} %) : chaleur, hydratation ou fatigue ?`, court: `dérive ${v} %` }

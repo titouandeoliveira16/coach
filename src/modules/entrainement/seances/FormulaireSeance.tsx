@@ -185,7 +185,7 @@ export function FormulaireSeance() {
               )}
             </div>
             <p className="mt-2 text-xs text-texte-3">sRPE : ton ressenti (0-10) × la durée · TRIMP : la charge vue par ton cœur · TSS : la charge vue par tes watts (100 = 1 h à fond).</p>
-            {apercu.decouplage !== undefined && <Ligne libelle="Découplage cardiaque" aide={AIDES.decouplage} valeur={`${formatNombre(apercu.decouplage, 1)} %`} />}
+            {apercu.decouplage !== undefined && <Ligne libelle="Découplage cardiaque" aide={AIDES.decouplage} valeur={`${apercu.decouplage.toFixed(1).replace('.', ',').replace('-', '−')} %`} />}
             {apercu.puissanceNormW !== undefined && <Ligne libelle="Puissance normalisée" aide={AIDES.np} valeur={`${Math.round(apercu.puissanceNormW)} W`} />}
           </Carte>
         )}
