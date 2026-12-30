@@ -5,7 +5,7 @@ moteur. Elle vit dans un fichier privé (jamais dans ce dépôt public), import�
 « Importer mes données » (clé `saisonFixe`, voir `src/app/importDonnees.ts`).
 
 - `verifier.py` contrôle le fichier contre l'arbre de décision (`docs/arbre-entrainement.md`, partie 21) : charge,
-  semaines allégées (3 + 1), 1 à 2 séances difficiles par semaine + une intermédiaire, jour facile avant une séance
+  semaines allégées (3 + 1), semaines aménagées (`"amenagee": "examens"` : 1 seule séance dure, volume réduit ; `"reprise"` : la semaine qui suit, hors calcul de progression), 1 à 2 séances difficiles par semaine + une intermédiaire, jour facile avant une séance
   intense, polarité (80 % ± 5 du temps sous le 1er seuil), blocs au 1er seuil, sortie longue, affûtage CPA, semaine de
   course, récupération, muscu loin des courses, tests, durées rondes, blocs de même longueur.
 - À relancer après **chaque** modification de la saison, avant de l'envoyer : `python3 outils/saison-fixe/verifier.py fichier.json`.

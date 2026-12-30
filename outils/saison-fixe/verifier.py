@@ -35,6 +35,10 @@ serie_avant_aff = 0
 deja_charge = R.get('chargeesAvant', 0) > 0  # 3 + 1 : compté à partir de la 1re semaine chargée (début de saison)
 for i, s in enumerate(S):
     t = s['type']; m = s['min']
+    # Semaine aménagée (30/12/2026) : « examens » = 4 séances, 1 seule séance dure, volume réduit exprès ;
+    # « reprise » = la semaine qui suit. Ni l'une ni l'autre ne sert de référence de charge ; la progression de +10 %
+    # et le rapport allégée / chargée ne s'y appliquent pas (Mujika & Padilla 2000 : intensité gardée, volume réduit)
+    amenagee = s.get('amenagee')
     # 1. Séances de semaine : 1 h 15 au plus
     for k, j in enumerate(s['jours']):
         if k in COURTS and j['t'] not in ('repos', 'muscu', 'course') and j['min'] > MAX_SEMAINE + 1: p(i, f"{j['titre']} fait {j['min']} min en semaine (max {MAX_SEMAINE} min)")
@@ -53,10 +57,10 @@ for i, s in enumerate(S):
     # 4. Nombre de séances dures
     nd = len(dures(s))
     if t == 'chargee':
-        attendu = 2 if m >= 300 else 1
+        attendu = 1 if amenagee == 'examens' else 2 if m >= 300 else 1
         if nd != attendu: p(i, f"{nd} séance(s) dure(s) pour {m // 60} h {m % 60:02d} (attendu : {attendu})")
     if t == 'allegee' and nd != 1: p(i, f"semaine allégée avec {nd} intensités (attendu : 1)")
-    if t == 'allegee' and len(velo(s)) < 5 and 'Repos ·' not in str(s['jours']): p(i, f"semaine allégée avec {len(velo(s))} séances (attendu : 5)")
+    if t == 'allegee' and not amenagee and len(velo(s)) < 5 and 'Repos ·' not in str(s['jours']): p(i, f"semaine allégée avec {len(velo(s))} séances (attendu : 5)")
     if s['bloc'] == 'vo2' and any(seg[1] == SV1 for j in s['jours'] if j['t'] == 'long' for seg in j['seg']): p(i, "1er seuil dans la longue pendant le bloc VO2max")
     for j in s['jours']:
         if j['seg'] and j['t'] not in ('course', 'fait') and abs(j['min'] % 5) != 0: p(i, f"{j['titre']} : durée pas ronde ({j['min']} min)")
@@ -79,7 +83,7 @@ for i, s in enumerate(S):
             if not 10 <= seg[0] <= 25: p(i, f"{j['titre']} : bloc au 1er seuil de {seg[0]:.0f} min (10 à 25)")
         if j['t'] == 'long' and blocs and sum(x[0] for x in blocs) > 0.6 * j['min']: p(i, "1er seuil > 60 % de la longue")
     # 8. Charge : +10 % au plus d'une semaine chargée à la précédente, sauf la 1re semaine du fichier
-    if t == 'chargee':
+    if t == 'chargee' and not amenagee:
         if prev_charge and i > 0 and m > prev_charge * 1.10 + 1: p(i, f"charge +{round((m / prev_charge - 1) * 100)} % (max +10 %)")
         prev_charge = m
     # 9. Semaines chargées d'affilée : 3 au plus (5 en spécifique), jamais 5 avant l'affûtage
@@ -90,7 +94,7 @@ for i, s in enumerate(S):
     else: serie = 0
     if t == 'chargee' and serie > (5 if s['bloc'] in ('spe', 'spe2') else 3): p(i, f"{serie} semaines chargées d'affilée")
     # 10. Allégée : −25 à −40 % de la dernière chargée
-    if t == 'allegee' and prev_charge and not 0.6 <= m / prev_charge <= (0.8 if any(j['t'] == 'test' for j in s['jours']) else 0.75): p(i, f"allégée à {round(m / prev_charge * 100)} % de la semaine chargée")
+    if t == 'allegee' and not amenagee and prev_charge and not 0.6 <= m / prev_charge <= (0.8 if any(j['t'] == 'test' for j in s['jours']) else 0.75): p(i, f"allégée à {round(m / prev_charge * 100)} % de la semaine chargée")
     # 11. Affûtage : 70 % puis 55 % (course à part)
     if t == 'affutage' and prev_charge and not 0.8 <= m / prev_charge <= 1.0: p(i, f"affûtage à {round(m / prev_charge * 100)} % (CPA : −20 % au plus)")
     if t in ('affutage', 'course') and any(seg[1] == SV1 for j in s['jours'] for seg in j['seg']): p(i, 'affûtage : 1er seuil (CPA : Z1-Z2 seulement entre les séances dures)')
