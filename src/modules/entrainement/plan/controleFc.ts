@@ -28,6 +28,9 @@ const estBlocSv1 = (l: { libelle: string; aFond?: boolean }) => !l.aFond && /^(1
 export function deriveSeance(s: Pick<Seance, 'controle' | 'decouplage'>): { valeur: number; entreBlocs: boolean } | undefined {
   // Séance avec des efforts à fond (sprints) : pas de dérive (12/12/2026, demande de Titouan)
   if (s.controle?.lignes.some((l) => l.aFond)) return undefined
+  // Tous les blocs au 1er seuil, en deux moitiés (30/12/2026, méthode de Friel, calculée sur le fichier)
+  if (s.controle?.deriveSv1 !== undefined) return { valeur: s.controle.deriveSv1, entreBlocs: true }
+  // Sans le fichier (anciens contrôles) : 1er bloc contre dernier
   const blocs = (s.controle?.lignes ?? []).filter((l) => estBlocSv1(l) && l.fc && l.w)
   if (blocs.length >= 2) {
     const r = (l: (typeof blocs)[number]) => l.w / l.fc!

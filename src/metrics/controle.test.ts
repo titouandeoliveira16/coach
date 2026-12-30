@@ -369,3 +369,22 @@ it('dérive de la Z2 : pas de dérive quand les arrêts dépassent 10 % des bloc
   const c = controlerSeance({ etapes, famille: 'z2', w1Hz: w, fc1Hz: fc, cpW: 235 })!
   expect(c.deriveZ2).toBeUndefined()
 })
+
+it('dérive au 1er seuil : tous les blocs bout à bout, en deux moitiés, sans les 2 premières minutes de chaque bloc (30/12/2026)', () => {
+  const z2: Etape = { w: 155, wMin: 145, wMax: 165, libelle: 'Z2', controle: 'Z2', debutSec: 0, dureeSec: 180 }
+  const seuil: Etape = { w: 180, wMin: 175, wMax: 185, libelle: '1er seuil', debutSec: 0, dureeSec: 1200 }
+  const etapes: Etape[] = [
+    { w: 140, libelle: 'Mise en route', debutSec: 0, dureeSec: 600 },
+    { ...seuil, debutSec: 600 }, { ...z2, debutSec: 1800 },
+    { ...seuil, debutSec: 1980 }, { ...z2, debutSec: 3180 },
+    { ...seuil, debutSec: 3360 },
+    { w: 140, libelle: 'Retour au calme', debutSec: 4560, dureeSec: 300 },
+  ]
+  const w = simuler(etapes, 0)
+  // Le cœur monte pendant les 2 premières minutes de chaque bloc (ignorées), puis 144 / 150 / 150 : les 3 blocs comptent
+  const debut = (t: number) => [600, 1980, 3360].some((d) => t >= d && t < d + 120)
+  const fc = w.map((x, t) => (x < 170 ? 130 : debut(t) ? 120 : t < 1800 ? 144 : 150))
+  const c = controlerSeance({ etapes, famille: 'z2', w1Hz: w, fc1Hz: fc, cpW: 235 })!
+  // 1re moitié : bloc 1 (144) et moitié du bloc 2 (150), soit 146 en moyenne ; 2de : 150 → 1 − 146 / 150 = 2,7 %
+  expect(c.deriveSv1).toBe(2.7)
+})

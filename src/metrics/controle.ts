@@ -40,6 +40,11 @@ export interface Controle {
   blocsParTours?: number
   /** Dérive du cœur (%) sur les seuls blocs de Z2 mis bout à bout, 1re moitié contre 2de (11/12/2026) */
   deriveZ2?: number
+  /**
+   * Dérive du cœur (%) sur tous les blocs au 1er seuil mis bout à bout, 1re moitié contre 2de (méthode de Friel,
+   * 30/12/2026, demande de Titouan : avant, seuls le 1er et le dernier bloc étaient comparés)
+   */
+  deriveSv1?: number
   /** Secondes de blocs prévus jamais faits (séance arrêtée avant) */
   nonFaitSec?: number
 }
@@ -480,6 +485,7 @@ export function controlerSeance(o: {
   // Z2 : temps au-dessus du 1er seuil sur les parties Z2 (puissance lissée sur 30 s ; seulement avec le fichier)
   let auDessusSeuil1: number | undefined
   let deriveZ2: number | undefined
+  let deriveSv1: number | undefined
   if ((famille === 'z2' || famille === 'z2-long') && w1Hz.length && !test) {
     if (k !== undefined) off = (o.tours!.slice(0, k).reduce((a, t) => a + t.dureeSec, 0))
     const z2 = plat.filter((e) => e.libelle.startsWith('Z2'))
@@ -516,11 +522,24 @@ export function controlerSeance(o: {
       const d = decouplage(wZ2.map((_, i) => i), fcZ2, wZ2)
       if (d !== undefined) deriveZ2 = Math.round(d * 10) / 10
     }
+    // Blocs au 1er seuil (au moins 2, de 5 min ou plus) : mis bout à bout sans leurs 2 premières minutes (le cœur y
+    // monte encore, à chaque reprise), coupés en deux moitiés
+    const sv1 = plat.filter((e) => !e.libelle.startsWith('Z2') && e.wMin && e.wMax && e.dureeSec >= DERIVE_BLOC_MIN_SEC && !/sprint|à fond/i.test(e.libelle))
+    if (FC?.length && sv1.length >= 2 && !aFond) {
+      const wS: number[] = [], fcS: number[] = []
+      for (const e of sv1) {
+        const w = fenetre(e.debutSec + 120, e.dureeSec - 120, W), f = fenetre(e.debutSec + 120, e.dureeSec - 120, FC)
+        const n = Math.min(w.length, f.length)
+        wS.push(...w.slice(0, n)); fcS.push(...f.slice(0, n))
+      }
+      const d = wS.length >= 10 * 60 ? decouplage(wS.map((_, i) => i), fcS, wS) : undefined
+      if (d !== undefined) deriveSv1 = Math.round(d * 10) / 10
+    }
   }
   if (W !== w1Hz) arretSec = w1Hz.length - W.length
   return {
     lignes, ...(auDessusSeuil1 !== undefined ? { auDessusSeuil1 } : {}), ...(k !== undefined ? { parTours: true } : parBloc.size ? { blocsParTours: parBloc.size } : {}),
-    ...(arretSec >= ARRET_MIN_SEC ? { arretSec } : {}), ...(deriveZ2 !== undefined ? { deriveZ2 } : {}),
+    ...(arretSec >= ARRET_MIN_SEC ? { arretSec } : {}), ...(deriveZ2 !== undefined ? { deriveZ2 } : {}), ...(deriveSv1 !== undefined ? { deriveSv1 } : {}),
     ...(nonFaitSec ? { nonFaitSec } : {}),
   }
 }
