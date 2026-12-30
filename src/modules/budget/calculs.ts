@@ -342,10 +342,10 @@ export const estRevenuAttendu = (a: Abonnement, d: Pick<Donnees, 'categories'>) 
  * À venir ce mois-ci (pas encore confirmés) : dépenses régulières (abonnements, y compris celles du mois précédent
  * jamais confirmées) et revenus réguliers attendus. Les revenus attendus à partir du 25 servent au mois suivant : pas comptés ici.
  */
-export function aVenir(d: Donnees, jour: string) {
+export function aVenir(d: Donnees, jour: string, sansRetards = false) {
   const l = abonnementsAVenir(d, jour)
   const revenus = l.filter((a) => estRevenuAttendu(a, d) && a.jour < JOUR_REVENU_MOIS_SUIVANT)
-  const tous = [...abonnementsEnRetard(d, jour), ...l].filter((a) => !estRevenuAttendu(a, d))
+  const tous = [...(sansRetards ? [] : abonnementsEnRetard(d, jour)), ...l].filter((a) => !estRevenuAttendu(a, d))
   // Virements réguliers (14/12/2026) : à part des abonnements ; seuls ceux qui quittent le courant ou les espèces pèsent sur le reste à vivre
   const disponible = (id?: string) => ['courant', 'especes'].includes(d.comptes.find((c) => c.id === id)?.type ?? '')
   // Un abonnement ne sort que du compte courant (14/12/2026) : un ancien réglé sur un livret ne pèse pas sur le reste à vivre
@@ -442,9 +442,29 @@ export function resteAVivre(d: Donnees, jour: string) {
   const abonnements = sommeAbonnements(v.depenses)
   const virements = sommeAbonnements(v.virements)
   const revenusAttendus = sommeAbonnements(v.revenus)
+  // Paie déjà reçue pour le mois suivant (30/12/2026, Titouan : « dès que le salaire arrive […] il y en a de nouveau
+  // le mois prochain ») : elle doit payer tout ce mois-là, donc ses abonnements, virements, charges fixes et revenus
+  // attendus comptent déjà, jusqu'à sa paie suivante (au plus tôt le 25).
+  const suivant = decalerMois(mois, 1)
+  const paie = d.mouvements.some((m) => m.type === 'revenu' && moisDe(m.date) === mois && m.date <= jour
+    && racine(m.categorieId, d.categories) === 'salaire' && moisServi(m, d) === suivant)
+  // Seulement ce qui tombe avant la paie suivante (au plus tôt le 25, 30/12/2026) : le reste, elle le paiera
+  const avantPaie = (l: Abonnement[]) => l.filter((a) => a.jour < JOUR_REVENU_MOIS_SUIVANT)
+  const v2 = paie ? aVenir(d, premierJour(suivant), true) : undefined
+  const ensuite = v2 ? { depenses: avantPaie(v2.depenses), virements: avantPaie(v2.virements), revenus: v2.revenus, fixes: detailFixesRestantes(d, suivant) } : undefined
+  const enPlus = ensuite ? {
+    fixes: ensuite.fixes.reduce((s, x) => s + x.montant, 0),
+    abonnements: sommeAbonnements(ensuite.depenses), virements: sommeAbonnements(ensuite.virements), revenus: sommeAbonnements(ensuite.revenus),
+  } : { fixes: 0, abonnements: 0, virements: 0, revenus: 0 }
   return {
-    courant, especes, fixesRestantes, abonnements, virements, revenusAttendus,
-    reste: courant + especes - fixesRestantes - abonnements - virements + revenusAttendus,
+    courant, especes,
+    fixesRestantes: fixesRestantes + enPlus.fixes,
+    abonnements: abonnements + enPlus.abonnements,
+    virements: virements + enPlus.virements,
+    revenusAttendus: revenusAttendus + enPlus.revenus,
+    reste: courant + especes - fixesRestantes - abonnements - virements + revenusAttendus - enPlus.fixes - enPlus.abonnements - enPlus.virements + enPlus.revenus,
+    /** Mois jusqu'à la fin duquel va le reste à vivre (paie du mois suivant reçue), avec ce qui y est prévu */
+    ...(ensuite ? { jusqua: suivant, ensuite } : {}),
   }
 }
 

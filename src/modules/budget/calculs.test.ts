@@ -252,6 +252,19 @@ describe('audit Budget 11/2026', () => {
     expect(resumeMois(d, '2026-12').revenus).toBe(80000)
   })
 
+  it('reste à vivre : paie du mois suivant reçue → les abonnements et virements de ce mois-là sont retirés aussi (30/12/2026)', () => {
+    const tel = { id: 'tel', nom: 'Téléphone', montant: 1200, categorieId: 'courses', compteId: 'courant', jour: 4, actif: true, depuis: '2026-11-01' }
+    const spotify = { id: 'sp', nom: 'Spotify', montant: 1199, categorieId: 'courses', compteId: 'courant', jour: 30, actif: true, depuis: '2026-11-01', }
+    const d: Donnees = { ...base, abonnements: [tel, spotify], etatsAbonnements: Object.fromEntries(['sp', 'tel'].flatMap((id) => ['2026-11', '2026-12'].map((m) => [`${id}|${m}`, { statut: 'paye' as const }]))) }
+    expect(resteAVivre(d, '2026-12-23').reste).toBe(100000)
+    const paye: Donnees = { ...d, mouvements: [mvt({ type: 'revenu', montant: 80000, date: '2026-12-22', compteId: 'courant', categorieId: 'salaire' })] }
+    const r = resteAVivre(paye, '2026-12-23')
+    expect(r.jusqua).toBe('2027-01')
+    // Spotify du 30 janvier : après la paie de janvier, pas compté
+    expect(r.abonnements).toBe(1200)
+    expect(r.reste).toBe(180000 - 1200)
+  })
+
   it('abonnements : celui du 30 pas confirmé est redemandé le mois suivant ; une saisie à la main le règle', async () => {
     const { abonnementsAVerifier, aVenir } = await import('./calculs')
     const spotify = { id: 'sp', nom: 'Spotify', montant: 1199, categorieId: 'abonnements-spotify', compteId: 'courant', jour: 30, actif: true, depuis: '2026-11-01' }
