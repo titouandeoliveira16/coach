@@ -10,7 +10,7 @@ import { Bilan } from '../Bilan'
 import { AVerifier, nbAVerifier } from '../AVerifier'
 import { Controle } from '../Controle'
 import {
-  aVenir, controleAFaire, couleurJauge, debutSuivi, decalerMois, depensesParCategorie, detailFixesRestantes, echeance, joursDansMois, moisDe, nomMois,
+  controleAFaire, couleurJauge, debutSuivi, decalerMois, depensesParCategorie, detailFixesRestantes, echeance, joursDansMois, moisDe, nomMois,
   plafondDe, premierJour, resteAVivre, resumeMois, verseEpargneDuMois,
 } from '../calculs'
 import { useBudget, useReglagesBudget } from '../donnees'
@@ -69,7 +69,7 @@ export function Mois() {
   const enRetard = enCours && !!aJour && ecartJours(aJour, jour) >= JOURS_SANS_SAISIE
   const aFaire = bilanAMontrer || controle || aVerifier > 0 || aReleverCeMois.length > 0 || aRattacher.length > 0 || enRetard
 
-  const v = enCours ? aVenir(d, jour) : undefined
+  const v = reste?.ceMois
   const section = 'border-t border-bordure pt-3 first:border-t-0 first:pt-0'
 
   return (
@@ -80,7 +80,7 @@ export function Mois() {
         <Carte className={voirReste ? 'border-accent!' : ''}>
           <p className="text-sm text-texte-2">
             {reste.jusqua ? `Reste à vivre jusqu'à ta paie de ${nomMois(reste.jusqua).split(' ')[0]}` : 'Reste à vivre ce mois-ci'}
-            <Aide titre="Reste à vivre" texte="L'argent que tu as vraiment aujourd'hui (compte courant + espèces), moins ce qui doit encore sortir ce mois-ci (charges fixes pas encore payées, abonnements pas encore passés, virements réguliers vers un livret ou un compte joint), plus les revenus réguliers attendus avant le 25. Dès que ton salaire du mois suivant est arrivé, il doit payer tout ce mois-là : ses abonnements, virements réguliers et charges fixes sont retirés aussi, jusqu'à ta paie suivante (au plus tôt le 25) : le chiffre va jusqu'à cette paie. Un salaire reçu en fin de mois pour le mois suivant reste compté ici : c'est ton vrai solde (dans les bilans, il compte pour le mois suivant). Ce que tu mets de côté sur un livret sort tout de suite de ton compte, donc du reste à vivre." />
+            <Aide titre="Reste à vivre" texte="L'argent que tu as vraiment aujourd'hui (compte courant + espèces), moins ce qui doit encore sortir ce mois-ci (charges fixes pas encore payées, abonnements pas encore passés, virements réguliers vers un livret ou un compte joint), plus les revenus réguliers attendus avant le 25. Dès que ton salaire du mois suivant est arrivé, il doit payer tout ce mois-là : ses abonnements, virements réguliers et charges fixes sont retirés aussi, jusqu'à ta paie suivante (au plus tôt le 25) : le chiffre va jusqu'à cette paie. Ce qui tombe à partir du 25 n'est compté que quand cette paie arrive, ou le jour où ça doit sortir. Un salaire reçu en fin de mois pour le mois suivant reste compté ici : c'est ton vrai solde (dans les bilans, il compte pour le mois suivant). Ce que tu mets de côté sur un livret sort tout de suite de ton compte, donc du reste à vivre." />
           </p>
           <p className="chiffre text-[min(3rem,12vw)] leading-tight whitespace-nowrap" style={{ color: reste.reste < 0 ? ETAT.rouge : undefined }}>{formatEuros(reste.reste)}</p>
           <p className="mt-1 text-sm text-texte-3">

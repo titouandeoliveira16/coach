@@ -265,6 +265,29 @@ describe('audit Budget 11/2026', () => {
     expect(r.reste).toBe(180000 - 1200)
   })
 
+  it('reste à vivre : le mois commencé, ce qui tombe après la paie attendue n\'est pas retiré (31/12/2026)', () => {
+    const ab = (id: string, jour: number, montant: number) => ({ id, nom: id, montant, categorieId: 'courses', compteId: 'courant', jour, actif: true, depuis: '2026-12-31' })
+    const paye = mvt({ type: 'revenu', montant: 80000, date: '2026-12-22', compteId: 'courant', categorieId: 'salaire' })
+    const d: Donnees = { ...base, abonnements: [ab('tel', 4, 1200), ab('sp', 30, 2000)], etatsAbonnements: {}, mouvements: [paye] }
+    const veille = resteAVivre(d, '2026-12-31'), premier = resteAVivre(d, '2027-01-01')
+    expect(premier.reste).toBe(180000 - 1200)
+    expect(premier.reste).toBe(veille.reste)
+    expect(premier.jusqua).toBe('2027-01')
+    // Date passée sans paie : dû quand même
+    expect(resteAVivre(d, '2027-01-30').abonnements).toBe(3200)
+    // Paie de janvier arrivée : tout janvier, plus février avant le 25
+    const apres = resteAVivre({ ...d, mouvements: [paye, mvt({ type: 'revenu', montant: 80000, date: '2027-01-28', compteId: 'courant', categorieId: 'salaire' })] }, '2027-01-28')
+    expect(apres).toMatchObject({ jusqua: '2027-02', abonnements: 1200 + 2000 + 1200 })
+    // En retard de décembre : une seule fois, celle de fin janvier attend la paie
+    const tard = { ...d, abonnements: [{ ...ab('sp', 30, 2000), depuis: '2026-12-01' }] }
+    expect(resteAVivre(tard, '2027-01-02').abonnements).toBe(2000)
+    // Deux mois de retard : les deux comptés
+    expect(resteAVivre({ ...tard, abonnements: [{ ...ab('sp', 30, 2000), depuis: '2026-11-01' }] }, '2027-01-02').abonnements).toBe(4000)
+    // Payé en début de mois (le 5) : cette paie couvre aussi la fin du mois
+    const debut = { ...d, mouvements: [mvt({ type: 'revenu', montant: 80000, date: '2027-01-05', compteId: 'courant', categorieId: 'salaire' })] }
+    expect(resteAVivre(debut, '2027-01-06').abonnements).toBe(3200)
+  })
+
   it('abonnements : celui du 30 pas confirmé est redemandé le mois suivant ; une saisie à la main le règle', async () => {
     const { abonnementsAVerifier, aVenir } = await import('./calculs')
     const spotify = { id: 'sp', nom: 'Spotify', montant: 1199, categorieId: 'abonnements-spotify', compteId: 'courant', jour: 30, actif: true, depuis: '2026-11-01' }

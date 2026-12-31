@@ -341,11 +341,12 @@ export const estRevenuAttendu = (a: Abonnement, d: Pick<Donnees, 'categories'>) 
 /**
  * À venir ce mois-ci (pas encore confirmés) : dépenses régulières (abonnements, y compris celles du mois précédent
  * jamais confirmées) et revenus réguliers attendus. Les revenus attendus à partir du 25 servent au mois suivant : pas comptés ici.
+ * `garder` : tri des sorties de ce mois-ci (les retards des mois d'avant restent toujours dus).
  */
-export function aVenir(d: Donnees, jour: string, sansRetards = false) {
+export function aVenir(d: Donnees, jour: string, sansRetards = false, garder: (a: Abonnement) => boolean = () => true) {
   const l = abonnementsAVenir(d, jour)
   const revenus = l.filter((a) => estRevenuAttendu(a, d) && a.jour < JOUR_REVENU_MOIS_SUIVANT)
-  const tous = [...(sansRetards ? [] : abonnementsEnRetard(d, jour)), ...l].filter((a) => !estRevenuAttendu(a, d))
+  const tous = [...(sansRetards ? [] : abonnementsEnRetard(d, jour)), ...l.filter(garder)].filter((a) => !estRevenuAttendu(a, d))
   // Virements réguliers (14/12/2026) : à part des abonnements ; seuls ceux qui quittent le courant ou les espèces pèsent sur le reste à vivre
   const disponible = (id?: string) => ['courant', 'especes'].includes(d.comptes.find((c) => c.id === id)?.type ?? '')
   // Un abonnement ne sort que du compte courant (14/12/2026) : un ancien réglé sur un livret ne pèse pas sur le reste à vivre
@@ -438,16 +439,21 @@ export function resteAVivre(d: Donnees, jour: string) {
   const courant = solde('courant')
   const especes = solde('especes')
   const fixesRestantes = fixesRestantesDuMois(d, mois)
-  const v = aVenir(d, jour)
+  const suivant = decalerMois(mois, 1)
+  const salairePour = (m: Mouvement, servi: string) => m.type === 'revenu' && m.date <= jour
+    && racine(m.categorieId, d.categories) === 'salaire' && moisServi(m, d) === servi
+  const paie = d.mouvements.some((m) => moisDe(m.date) === mois && salairePour(m, suivant))
+  // Mois commencé avec la paie reçue le mois d'avant, la suivante pas encore arrivée (31/12/2026, Titouan : « les
+  // pédales, Zwift… faut pas retirer maintenant ») : ce qui tombe à partir du 25 sera payé par elle, pas compté tant
+  // que sa date n'est pas passée. Même chiffre le 31 et le 1er.
+  const attendPaie = !paie && d.mouvements.some((m) => moisDe(m.date) < mois && salairePour(m, mois))
+  const v = aVenir(d, jour, false, (a) => !attendPaie || a.jour < JOUR_REVENU_MOIS_SUIVANT || echeance(a, mois) <= jour)
   const abonnements = sommeAbonnements(v.depenses)
   const virements = sommeAbonnements(v.virements)
   const revenusAttendus = sommeAbonnements(v.revenus)
   // Paie déjà reçue pour le mois suivant (30/12/2026, Titouan : « dès que le salaire arrive […] il y en a de nouveau
   // le mois prochain ») : elle doit payer tout ce mois-là, donc ses abonnements, virements, charges fixes et revenus
   // attendus comptent déjà, jusqu'à sa paie suivante (au plus tôt le 25).
-  const suivant = decalerMois(mois, 1)
-  const paie = d.mouvements.some((m) => m.type === 'revenu' && moisDe(m.date) === mois && m.date <= jour
-    && racine(m.categorieId, d.categories) === 'salaire' && moisServi(m, d) === suivant)
   // Seulement ce qui tombe avant la paie suivante (au plus tôt le 25, 30/12/2026) : le reste, elle le paiera
   const avantPaie = (l: Abonnement[]) => l.filter((a) => a.jour < JOUR_REVENU_MOIS_SUIVANT)
   const v2 = paie ? aVenir(d, premierJour(suivant), true) : undefined
@@ -463,8 +469,11 @@ export function resteAVivre(d: Donnees, jour: string) {
     virements: virements + enPlus.virements,
     revenusAttendus: revenusAttendus + enPlus.revenus,
     reste: courant + especes - fixesRestantes - abonnements - virements + revenusAttendus - enPlus.fixes - enPlus.abonnements - enPlus.virements + enPlus.revenus,
-    /** Mois jusqu'à la fin duquel va le reste à vivre (paie du mois suivant reçue), avec ce qui y est prévu */
-    ...(ensuite ? { jusqua: suivant, ensuite } : {}),
+    /** Compté ce mois-ci, ligne par ligne */
+    ceMois: v,
+    /** Mois de la paie jusqu'à laquelle va le reste à vivre ; `ensuite` : ce qui est prévu le mois suivant avant elle */
+    jusqua: paie ? suivant : attendPaie ? mois : undefined,
+    ensuite,
   }
 }
 
