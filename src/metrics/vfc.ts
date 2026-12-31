@@ -111,3 +111,37 @@ export function decaler(date: string, n: number) {
   d.setUTCDate(d.getUTCDate() + n)
   return d.toISOString().slice(0, 10)
 }
+
+/** Une valeur de la nuit qui sort tellement de ton habitude qu'elle ressemble à une erreur de mesure. */
+export interface ValeurDouteuse {
+  cle: 'vfcMs' | 'fcRepos'
+  valeur: number
+  /** Ta moyenne des 60 jours d'avant */
+  habitude: number
+}
+
+/** Seuils de la question « c'est bien la bonne ? » (31/12/2026, choix de Titouan) : VFC sous 60 % ou au-dessus de 160 % de
+ * ta moyenne, pouls au repos à plus de 15 bpm au-dessus. Une vraie baisse existe (maladie, très mauvaise nuit) : la
+ * valeur compte tant que tu ne dis pas que c'est une erreur. */
+export const SEUILS_DOUTE = { vfcBas: 0.6, vfcHaut: 1.6, fcEcart: 15 } as const
+
+/** Valeurs du jour à vérifier (mesures déjà nettoyées des erreurs signalées), comparées aux 60 jours d'avant. */
+export function valeursDouteuses(mesures: { date: string; vfcMs?: number; fcRepos?: number }[], date: string): ValeurDouteuse[] {
+  const jour = mesures.find((m) => m.date === date)
+  if (!jour) return []
+  const avant = mesures.filter((m) => m.date < date && m.date >= decaler(date, -JOURS_BASE))
+  const res: ValeurDouteuse[] = []
+  const vfc = avant.map((m) => m.vfcMs).filter((v): v is number => v !== undefined)
+  const v = jour.vfcMs
+  if (v !== undefined && vfc.length >= JOURS_MIN_BASE) {
+    const h = moyenne(vfc)!
+    if (v < SEUILS_DOUTE.vfcBas * h || v > SEUILS_DOUTE.vfcHaut * h) res.push({ cle: 'vfcMs', valeur: v, habitude: Math.round(h) })
+  }
+  const fc = avant.map((m) => m.fcRepos).filter((x): x is number => x !== undefined)
+  const f = jour.fcRepos
+  if (f !== undefined && fc.length >= JOURS_MIN_BASE) {
+    const h = moyenne(fc)!
+    if (f > h + SEUILS_DOUTE.fcEcart) res.push({ cle: 'fcRepos', valeur: f, habitude: Math.round(h) })
+  }
+  return res
+}

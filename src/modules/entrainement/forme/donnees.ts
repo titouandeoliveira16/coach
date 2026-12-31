@@ -18,9 +18,14 @@ export function scoreRessenti(m: MesureMatin): number | undefined {
   return notes.length ? notes.reduce<number>((a, b) => a + b, 0) / notes.length : undefined
 }
 
-/** Mesure telle que les calculs doivent la voir : sans les données de la nuit si elle est marquée « sans montre ». */
-export const mesureUtile = (m: MesureMatin): MesureMatin =>
-  m.sansMontre ? { ...m, vfcMs: undefined, fcRepos: undefined, sommeilH: undefined } : m
+/** Mesure telle que les calculs doivent la voir : sans les données de la nuit si elle est marquée « sans montre », sans
+ * une valeur marquée « erreur de mesure » (tant qu'elle n'a pas changé). */
+export const mesureUtile = (m: MesureMatin): MesureMatin => {
+  if (m.sansMontre) return { ...m, vfcMs: undefined, fcRepos: undefined, sommeilH: undefined }
+  const e = m.erreur
+  if (!e) return m
+  return { ...m, ...(e.vfcMs !== undefined && e.vfcMs === m.vfcMs ? { vfcMs: undefined } : {}), ...(e.fcRepos !== undefined && e.fcRepos === m.fcRepos ? { fcRepos: undefined } : {}) }
+}
 
 /** Enregistre (ou remplace) la mesure d'un jour. */
 export const enregistrerMesure = (m: Omit<MesureMatin, 'modifieLe'>) =>

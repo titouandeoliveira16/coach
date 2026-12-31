@@ -41,6 +41,10 @@ export interface MesureMatin {
   importes?: ('vfcMs' | 'fcRepos' | 'sommeilH')[]
   /** Nuit sans montre (ou portée en partie) : VFC, FC de repos et sommeil de cette nuit sont ignorés */
   sansMontre?: boolean
+  /** Valeur de la montre jugée « erreur de mesure » (question des valeurs aberrantes, 31/12/2026) : ignorée tant qu'elle n'a pas changé */
+  erreur?: { vfcMs?: number; fcRepos?: number }
+  /** Valeur aberrante confirmée « c'est la bonne » : comptée, plus de question */
+  confirme?: { vfcMs?: number; fcRepos?: number }
   modifieLe: string
 }
 

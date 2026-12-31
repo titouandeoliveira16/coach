@@ -1,6 +1,7 @@
 import { retablirPrevue } from '../plan/donnees'
 import { duree } from '../../../core/format'
 import { NoteSansMontre, useSansMontre } from './NoteSansMontre'
+import { QuestionMesure } from './QuestionMesure'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { HeartPulse } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -209,6 +210,7 @@ export function CarteAujourdhui({ onModifierMatin, apresForme, remplir = false }
             </div>}
           </div>
         )}
+        {!sansMontre && <QuestionMesure />}
         <NoteSansMontre />
         {malade && <p className="mt-2 text-xs text-texte-3">Noté pour aujourd'hui : la journée est marquée indisponible.</p>}
         {troisJours && (
