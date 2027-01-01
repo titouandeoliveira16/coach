@@ -6,8 +6,7 @@ import { ChampHeures } from '../../../core/ui/ChampHeures'
 import { ChampNombre } from '../../../core/ui/ChampNombre'
 import { ChoixNote, COULEURS_NOTE } from '../../../core/ui/ChoixNote'
 import { aujourdhui } from '../../../core/dates'
-import { formatNombre } from '../../../core/format'
-import { useProfil } from '../../../core/profil'
+import { formatNombre, lireNombre } from '../../../core/format'
 import type { MesureMatin } from '../types'
 import { QUESTIONS, enregistrerMesure } from './donnees'
 import { useSansMontre } from './NoteSansMontre'
@@ -54,8 +53,8 @@ export function SaisieMatin({ existante, onTermine }: { existante?: MesureMatin;
   const [chiffresRecus] = useState(() => m.vfcMs !== undefined && m.fcRepos !== undefined && m.sommeilH !== undefined)
   const enCours = QUESTIONS.find((q) => q.cle === edite) ?? QUESTIONS.find((q) => m[q.cle] === undefined)
   const repondues = QUESTIONS.filter((q) => m[q.cle] !== undefined && q !== enCours)
-  // Pesée : dernière étape, déjà faite si le poids du jour (ou « pas de pesée ») est enregistré
-  const [profil] = useProfil()
+  // Pesée : dernière étape, déjà faite si le poids du jour (ou « pas de pesée ») est enregistré. Refaite le 1/1/2027
+  // (retour de Titouan) : case vide (le dernier poids écrit en dessous), « Valider » enregistre tout le matin d'un coup
   const peseeBase = useLiveQuery(async () => {
     const [derniere] = await peseesValides()
     const sans = (await lireSansPesee()).includes(aujourdhui())
@@ -63,11 +62,19 @@ export function SaisieMatin({ existante, onTermine }: { existante?: MesureMatin;
   })
   const [pesee, setPesee] = useState<number | 'sans'>()
   const peseeActuelle = pesee ?? (peseeBase?.sans ? 'sans' : peseeBase?.duJour)
-  const [kg, setKg] = useState<number>()
-  const kgPropose = kg ?? peseeBase?.dernier ?? profil.poidsKg
+  const [kgTexte, setKgTexte] = useState<string>()
+  const texteKg = kgTexte ?? (typeof peseeActuelle === 'number' ? formatNombre(peseeActuelle, 1) : '')
+  const kgLu = lireNombre(texteKg)
+  const kgValide = kgLu !== undefined && kgLu >= 30 && kgLu <= 250 ? Math.round(kgLu * 10) / 10 : undefined
   const peseeEnCours = !enCours && peseeBase !== undefined && (edite === 'poids' || peseeActuelle === undefined)
   const nEtapes = QUESTIONS.length + 1
   const fini = !enCours && !peseeEnCours
+  const enregistrerTout = async (p: number | 'sans' | undefined = pesee) => {
+    await enregistrerMesure(m)
+    if (typeof p === 'number' && p !== peseeBase?.duJour) await enregistrerPesee(aujourdhui(), p)
+    if (p === 'sans' && !peseeBase?.sans) await marquerSansPesee(aujourdhui(), true)
+    onTermine()
+  }
   const heures = (h: number) => `${Math.floor(h)} h ${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
 
   return (
@@ -113,13 +120,21 @@ export function SaisieMatin({ existante, onTermine }: { existante?: MesureMatin;
         {peseeEnCours && (
           <>
             <p className="pt-1 text-xs text-texte-3">Question {nEtapes} sur {nEtapes} · le matin, à jeun</p>
-            <ChampNombre libelle="Poids" unite="kg" min={30} max={250} valeur={kgPropose} onValider={setKg} />
-            <div className="mt-1 flex gap-2">
-              <button type="button" disabled={!kgPropose} onClick={() => { setPesee(kgPropose); setEdite(undefined) }}
-                className="presse min-h-11 flex-1 rounded-xl bg-surface-2 text-sm font-semibold disabled:opacity-40">
-                {kgPropose ? `C'est ${formatNombre(kgPropose, 1)} kg` : 'Poids'}
+            <label className="flex items-center justify-between gap-3 py-1.5">
+              <span className="text-texte-2">Poids</span>
+              <span className="flex items-center gap-2">
+                <input inputMode="decimal" value={texteKg} onChange={(e) => setKgTexte(e.target.value)} aria-label="Poids du jour en kg"
+                  className="w-24 rounded-lg border border-bordure bg-surface-2 px-3 py-2 text-right text-lg font-semibold outline-none focus:border-accent" />
+                <span className="w-10 text-sm text-texte-3">kg</span>
+              </span>
+            </label>
+            {peseeBase?.dernier !== undefined && peseeActuelle === undefined && <p className="text-right text-xs text-texte-3">Dernière pesée : {formatNombre(peseeBase.dernier, 1)} kg</p>}
+            <div className="mt-2 flex gap-2">
+              <button type="button" disabled={kgValide === undefined} onClick={() => { setPesee(kgValide); void enregistrerTout(kgValide) }}
+                className="presse min-h-11 flex-1 rounded-xl bg-accent text-sm font-semibold text-encre disabled:opacity-40">
+                Valider
               </button>
-              <button type="button" onClick={() => { setPesee('sans'); setEdite(undefined) }}
+              <button type="button" onClick={() => { setPesee('sans'); void enregistrerTout('sans') }}
                 className="presse min-h-11 flex-1 rounded-xl border border-bordure text-sm font-semibold text-texte-2">
                 Pas de pesée
               </button>
@@ -130,15 +145,10 @@ export function SaisieMatin({ existante, onTermine }: { existante?: MesureMatin;
 
       {/* Sans aucune note, « Enregistrer sans finir » ramenait au même formulaire (audit du 16/12/2026) : il n'apparaît
           qu'avec au moins une réponse */}
-      {(fini || QUESTIONS.some((q) => m[q.cle] !== undefined)) && <Bouton
+      {(fini || (!peseeEnCours && QUESTIONS.some((q) => m[q.cle] !== undefined))) && <Bouton
         className="mt-3"
         variante={fini ? undefined : 'secondaire'}
-        onClick={async () => {
-          await enregistrerMesure(m)
-          if (typeof pesee === 'number' && pesee !== peseeBase?.duJour) await enregistrerPesee(aujourdhui(), pesee)
-          if (pesee === 'sans' && !peseeBase?.sans) await marquerSansPesee(aujourdhui(), true)
-          onTermine()
-        }}
+        onClick={() => void enregistrerTout()}
       >
         {fini ? 'Enregistrer' : 'Enregistrer sans finir'}
       </Bouton>}
