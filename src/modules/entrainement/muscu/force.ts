@@ -395,14 +395,15 @@ export const forceEstimee = (charge: number, reps: number[], charges?: (number |
 
 /**
  * Évolution d'un exercice depuis la fois d'avant, en % : force estimée de la meilleure série si l'exercice est chargé,
- * sinon total des répétitions. undefined la 1re fois (ou sans charge connue).
+ * sinon répétitions (ou secondes) par série. undefined la 1re fois (ou sans charge connue).
  */
 type Fois = { charge?: number; charges?: (number | null)[]; reps: number[] }
 export function evolutionExo(f: Fois, avant: Fois | undefined, sansCharge?: boolean) {
   if (!avant || !f.reps.length || !avant.reps.length) return undefined
   if (sansCharge) {
-    const a = avant.reps.reduce((t, r) => t + r, 0)
-    return a ? Math.round(((f.reps.reduce((t, r) => t + r, 0) - a) / a) * 100) : undefined
+    // Par série (1/1/2027) : une série de moins n'est pas un recul
+    const a = avant.reps.reduce((t, r) => t + r, 0) / avant.reps.length
+    return a ? Math.round(((f.reps.reduce((t, r) => t + r, 0) / f.reps.length - a) / a) * 100) : undefined
   }
   if (!f.charge || !avant.charge) return undefined
   const a = forceEstimee(avant.charge, avant.reps, avant.charges)
@@ -411,7 +412,7 @@ export function evolutionExo(f: Fois, avant: Fois | undefined, sansCharge?: bool
 
 /**
  * Écart avec la fois d'avant, sans estimation (27/12/2026) : la charge si elle a changé (« +1 kg »), sinon les répétitions
- * de toutes les séries (« +3 rép. », au gainage « +15 s »), sinon « = ». signe : 1 en progrès, −1 en recul, 0 pareil.
+ * de toutes les séries (« +3 rép. »), par série au gainage (« +5 s ») ou si le nombre de séries change, sinon « = ». signe : 1 en progrès, −1 en recul, 0 pareil.
  */
 export function ecartExo(f: Fois, avant: Fois | undefined, exo: { sansCharge?: boolean; secondes?: boolean }): { texte: string; signe: number } | undefined {
   if (!avant || !f.reps.length || !avant.reps.length) return undefined
@@ -421,8 +422,14 @@ export function ecartExo(f: Fois, avant: Fois | undefined, exo: { sansCharge?: b
     const d = f.charge - avant.charge
     return { texte: `${d > 0 ? '+' : '−'}${nb(Math.abs(d))} kg`, signe: Math.sign(d) }
   }
-  const d = somme(f.reps) - somme(avant.reps)
-  return d ? { texte: `${d > 0 ? '+' : '−'}${Math.abs(d)}${exo.secondes ? ' s' : ' rép.'}`, signe: Math.sign(d) } : { texte: '=', signe: 0 }
+  // Gainage, ou nombre de séries différent (1/1/2027, retour de Tom : 2 × 50 s après 3 × 45 s s'affichait « −35 s ») :
+  // on compare ce qui est fait par série, pas le total
+  const parSerie = exo.secondes || f.reps.length !== avant.reps.length
+  const d = parSerie
+    ? Math.round(somme(f.reps) / f.reps.length - somme(avant.reps) / avant.reps.length)
+    : somme(f.reps) - somme(avant.reps)
+  const unite = exo.secondes ? ' s' : parSerie ? ' rép./série' : ' rép.'
+  return d ? { texte: `${d > 0 ? '+' : '−'}${Math.abs(d)}${unite}`, signe: Math.sign(d) } : { texte: '=', signe: 0 }
 }
 
 /** Une série de la séance en cours : charge tapée (sinon proposée), répétitions, réserve, cochée ou non. */
