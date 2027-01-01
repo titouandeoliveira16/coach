@@ -5,7 +5,8 @@ import { tempsLimite } from '../../../metrics/col'
 import { deplier, type Etape } from '../../../metrics/programme'
 import { useReglagesEntrainement } from '../reglagesEntrainement'
 import { CP_DEFAUT } from './envois'
-import { ligneRepetition } from './lignesDeroule'
+import { decouperSeance, dureeCourte, ligneRepetition, lignesPartie, type LigneSimple } from './lignesDeroule'
+import type { ReactNode } from 'react'
 
 const horloge = (sec: number) => {
   const h = Math.floor(sec / 3600)
@@ -13,7 +14,6 @@ const horloge = (sec: number) => {
   const s = sec % 60
   return h ? `${h}h${String(m).padStart(2, '0')}` : `${m}'${s ? String(s).padStart(2, '0') : '00'}`
 }
-const duree = (sec: number) => (sec >= 60 ? `${Math.floor(sec / 60)}'${sec % 60 ? String(sec % 60).padStart(2, '0') : ''}` : `${sec}"`)
 
 /** Profil de la séance comme sur Zwift : une barre par étape, hauteur = watts, couleur = ta zone (Réglages → Zones). */
 export function Profil({ etapes, cpW, extensible = false }: { etapes: Etape[]; cpW?: number; extensible?: boolean }) {
@@ -26,12 +26,15 @@ export function Profil({ etapes, cpW, extensible = false }: { etapes: Etape[]; c
   const wMax = Math.max(...blocs.map((e) => e.w ?? 0), cpW ? cpW * 1.3 : 0) || 1
   const largeurs = blocs.map((e) => (e.dureeSec / total) * 1000)
   const departs = largeurs.map((_, i) => largeurs.slice(0, i).reduce((a, w) => a + w, 0))
+  // Le cœur de la séance ressort, le reste est plus pâle (1/1/2027)
+  const d = decouperSeance(etapes)
+  const pale = (e: Etape) => !!d && (e.debutSec < d.debutCoeur || e.debutSec >= d.finCoeur)
   return (
     <>
       <svg viewBox="0 0 1000 60" preserveAspectRatio="none" className={`monte-svg mt-2 block w-full rounded-lg bg-surface-2 ${extensible ? 'h-auto min-h-8 flex-1' : 'h-14'}`} aria-hidden>
         {blocs.map((e, i) => {
           const h = e.w ? Math.max(0.12, e.w / wMax) * 56 : aFond(e) ? 56 : 20
-          return <rect key={i} x={departs[i]} y={60 - h} width={Math.max(largeurs[i] - 1, aFond(e) ? 6 : 1)} height={h} rx="3" fill={couleur(e, cpW, zones)} style={{ animationDelay: `${Math.min(i * 12, 500)}ms` }} />
+          return <rect key={i} x={departs[i]} y={60 - h} width={Math.max(largeurs[i] - 1, aFond(e) ? 6 : 1)} height={h} rx="3" fill={couleur(e, cpW, zones)} opacity={pale(e) ? 0.45 : 1} style={{ animationDelay: `${Math.min(i * 12, 500)}ms` }} />
         })}
       </svg>
       {/* Légende des zones présentes (la couleur n'est jamais seule) */}
@@ -48,6 +51,8 @@ export function Profil({ etapes, cpW, extensible = false }: { etapes: Etape[]; c
 
 // Une étape sans watts n'est « à fond » que si elle le dit (sprint) : sinon gris neutre (16/11/2026 : une séance au seuil
 // sans watts s'affichait toute « à fond »)
+const estZ2Simple = (e: Etape) => e.libelle === 'Z2' || /^Z2/.test(e.controle ?? '')
+const sousDe1 = (e: Etape) => e.repetition?.etapes[0] ?? e
 const aFond = (e: Pick<Etape, 'w' | 'libelle'>) => !e.w && /fond|sprint/i.test(e.libelle ?? '')
 const couleur = (e: Pick<Etape, 'w' | 'libelle'>, cpW?: number, zones?: { wMax?: number }[]) => (e.w && cpW ? couleurW(e.w, cpW, zones) : aFond(e) ? couleurPctCP(undefined) : '#8b949e')
 
@@ -77,35 +82,87 @@ export function Deroule({ etapes, sansProfil = false }: { etapes: Etape[]; sansP
           </p>
         )
       })()}
-      <ol className="mt-2 divide-y divide-bordure overflow-hidden rounded-xl bg-surface-2 text-sm">
-        {etapes.map((e, i) => {
-          // Série répétée dite simplement (7/12/2026) : « 4 sprints de 8″ à fond », la récup dessous ; couleur et watts
-          // de l'effort, jamais de la récup
-          const ligne = e.repetition ? ligneRepetition(e) : undefined
-          const cible = ligne?.effort ?? e
-          // Temps limite à ces watts (modèle CP + W′) : à quel point la répétition approche de l'échec
-          const tte = cible.w && r.wPrimeKj ? tempsLimite(cible.w, cpW, r.wPrimeKj) : undefined
+      {(() => {
+        const d = decouperSeance(etapes)
+        const col = (e: { w?: number; libelle: string }) => couleur(e, cpW, r.zonesVelo)
+        const watts = (c: { w?: number; wMin?: number; wMax?: number; libelle: string }, wFin?: number) =>
+          wFin !== undefined && c.w !== undefined ? `${Math.min(c.w, wFin)}→${Math.max(c.w, wFin)} W` : c.wMin && c.wMax ? `${c.wMin}-${c.wMax} W` : c.w ? `${c.w} W` : aFond(c) ? 'à fond' : ''
+        // Détails d'un effort : repère de cadence, temps limite à ces watts (modèle CP + W′)
+        const details = (c: { w?: number; dureeSec: number; cadence?: string }, aide: boolean): ReactNode => {
+          const tte = c.w && r.wPrimeKj ? tempsLimite(c.w, cpW, r.wPrimeKj) : undefined
+          return (<>
+            {c.cadence && <span className="block text-xs text-texte-3">↻ repère {c.cadence} tr/min</span>}
+            {tte !== undefined && tte > c.dureeSec && tte <= 1200 && (
+              <span className="block text-xs text-texte-3">⏱ à ces watts, tu tiendrais environ {tte >= 90 ? `${Math.round(tte / 60)} min` : `${Math.round(tte)} s`} à fond{aide && <Aide titre="Temps limite" texte={AIDES.tte} />}</span>
+            )}
+          </>)
+        }
+        // Une ligne d'échauffement ou de fin : « Z2 · 24′ », les pauses souples dessous, les watts à droite
+        const ligne = (l: LigneSimple, k: number) => {
+          const rep = l.etape?.repetition ? ligneRepetition(l.etape) : undefined
+          const c = rep?.effort ?? l
           return (
-            <li key={i} className="flex gap-2 border-l-4 px-2.5 py-2" style={{ borderLeftColor: e.dureeSec > 0 ? couleur(cible, cpW, r.zonesVelo) : 'transparent' }}>
-              <span className="w-11 shrink-0 tabular-nums text-texte-3">{horloge(e.debutSec)}</span>
+            <li key={k} className="flex items-baseline gap-2 py-1">
               <span className="min-w-0 flex-1">
-                {ligne ? <b className="font-semibold">{ligne.titre}</b> : e.libelle}
-                {e.dureeSec > 0 && !ligne && <span className="text-texte-3"> · {duree(e.dureeSec)}</span>}
-                {ligne?.sous && <span className="block text-xs text-texte-3">{ligne.sous}</span>}
-                {e.libelle.startsWith('Souffle') && <Aide titre="Échauffement" texte={AIDES.echauffement} />}
-                {cible.cadence && <span className="block text-xs text-texte-3">↻ repère {cible.cadence} tr/min</span>}
-                {tte !== undefined && tte > (cible.dureeSec ?? 0) && tte <= 1200 && (
-                  <span className="block text-xs text-texte-3">
-                    ⏱ à ces watts, tu tiendrais environ {tte >= 90 ? `${Math.round(tte / 60)} min` : `${Math.round(tte)} s`} à fond
-                    {i === etapes.findIndex((x) => (x.repetition?.etapes[0] ?? x).w === cible.w) && <Aide titre="Temps limite" texte={AIDES.tte} />}
-                  </span>
-                )}
+                {rep ? rep.titre : l.libelle}<span className="text-texte-3"> · {dureeCourte(l.dureeSec)}</span>
+                {l.libelle.startsWith('Souffle') && <Aide titre="Échauffement" texte={AIDES.echauffement} />}
+                {(rep?.sous ?? l.souples) && <span className="block text-xs text-texte-3">{rep?.sous ?? l.souples}</span>}
               </span>
-              {e.dureeSec > 0 && <span className="shrink-0 font-semibold tabular-nums" style={{ color: couleur(cible, cpW, r.zonesVelo) }}>{cible.wMin && cible.wMax ? `${cible.wMin}-${cible.wMax} W` : cible.w ? `${cible.w} W` : aFond(cible) ? 'à fond' : ''}</span>}
+              <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums" style={{ color: col(c) }}>{rep && /à fond$/.test(rep.titre) ? '' : watts(c, l.wFin)}</span>
             </li>
           )
-        })}
-      </ol>
+        }
+        const partie = (titre: string, e: Etape[]) => {
+          const lignes = lignesPartie(e, horloge)
+          if (!lignes.length) return null
+          const total = e.reduce((t, x) => t + x.dureeSec, 0)
+          return (
+            <div className="px-3 py-2.5">
+              {titre && <p className="text-xs font-bold uppercase tracking-wider text-texte-3">{titre} · {dureeCourte(total)}</p>}
+              <ul className="mt-0.5">{lignes.map(ligne)}</ul>
+            </div>
+          )
+        }
+        if (!d) return <div className="mt-2 rounded-xl bg-surface-2 text-sm">{partie('', etapes)}</div>
+        // Cœur : chaque série d'efforts en gros, ses watts, sa récup ; l'heure de départ de chaque bloc s'ils sont peu
+        // nombreux et longs (≥ 3′)
+        const reps = d.coeur.filter((e) => e.repetition).map((e) => ({ e, l: ligneRepetition(e) }))
+        const seul = d.coeur.length === 1 && reps.length === 1
+        const effort = reps[0]?.l.effort ?? d.coeur.map((e) => sousDe1(e)).reduce((a, b) => ((b.w ?? 0) > (a.w ?? 0) ? b : a))
+        const departs = deplier(d.coeur).filter((x) => x.dureeSec >= 180 && (reps.length ? reps.some(({ l }) => l.effort.libelle === x.libelle && l.effort.w === x.w) : x.w === effort.w))
+        const teinte = col(effort)
+        return (
+          <div className="mt-2 rounded-xl bg-surface-2 text-sm">
+            {partie('Échauffement', d.avant)}
+            <div className="mx-1.5 rounded-xl border-[1.5px] px-3 py-2.5" style={{ borderColor: `${teinte}8c`, background: `${teinte}1a` }}>
+              <p className="text-xs font-bold uppercase tracking-wider" style={{ color: teinte }}>Cœur de séance · {dureeCourte(d.finCoeur - d.debutCoeur)}</p>
+              {d.coeur.map((e, k) => {
+                const rep = e.repetition ? ligneRepetition(e) : undefined
+                const c = rep?.effort ?? e
+                if (!rep && (estZ2Simple(e) || /^souple/i.test(e.libelle))) return <p key={k} className="text-xs text-texte-3">{e.libelle} · {dureeCourte(e.dureeSec)}</p>
+                return (
+                  <div key={k} className={k ? 'mt-1.5' : 'mt-1'}>
+                    <p className="flex items-baseline gap-2">
+                      <b className={seul ? 'text-[26px] font-extrabold leading-tight' : 'text-base'} style={rep && /à fond$/.test(rep.titre) ? { color: col(c) } : undefined}>{rep ? rep.titre : `${e.libelle} · ${dureeCourte(e.dureeSec)}`}</b>
+                      {!(rep && /à fond$/.test(rep.titre)) && <span className={`whitespace-nowrap font-bold tabular-nums ${seul ? 'text-[17px]' : ''}`} style={{ color: col(c) }}>{watts(c)}</span>}
+                    </p>
+                    {rep?.sous && <span className="block text-[13px] text-texte-2">{rep.sous}</span>}
+                    {details(c, k === d.coeur.findIndex((x) => x.repetition || !estZ2Simple(x)))}
+                  </div>
+                )
+              })}
+              {departs.length >= 2 && departs.length <= 6 && (
+                <div className="mt-2 flex gap-1.5">
+                  {departs.map((x, k) => (
+                    <div key={k} className="flex-1 rounded-lg bg-surface py-1 text-center text-xs text-texte-3">Bloc {k + 1}<b className="block text-[15px] tabular-nums text-texte">{Math.floor(x.debutSec / 3600)} h {String(Math.floor((x.debutSec % 3600) / 60)).padStart(2, '0')}</b></div>
+                  ))}
+                </div>
+              )}
+            </div>
+            {partie('Fin', d.apres)}
+          </div>
+        )
+      })()}
     </>
   )
 }
