@@ -189,6 +189,8 @@ async function ecrireSeance(entetes: Record<string, string>, data: Record<string
   })
   const corps = await r.json().catch(() => ({}))
   const id = corps?.code === 0 ? corps?.data?.workoutId : undefined
+  // Refus d'iGPSPORT gardé dans les journaux du serveur (2/1/2027) : pour comprendre un envoi qui échoue
+  if (id === undefined || id === null) console.warn('igpsport refus', r.status, JSON.stringify(corps).slice(0, 300), data.id ? 'maj' : 'nouveau')
   return id !== undefined && id !== null ? String(id) : undefined
 }
 
