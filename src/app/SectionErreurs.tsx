@@ -3,7 +3,7 @@ import { dernieresErreurs, marquerErreursVues, type ErreurServeur } from '../cor
 import { useSynchro } from '../core/synchro'
 import { Repliable } from '../core/ui/Repliable'
 
-const quand = (d: string) => new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const quand = (d: string) => new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
 /**
  * Coach seulement : erreurs de l'appli sur tous les comptes (le serveur ne les montre qu'aux coachs). Tu en es aussi

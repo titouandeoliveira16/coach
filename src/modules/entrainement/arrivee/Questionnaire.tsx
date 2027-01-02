@@ -207,7 +207,7 @@ function Champ({ q, valeur, onRepondre }: { q: Question; valeur: Valeur | undefi
       <>
         <div className="grid gap-1.5">
           {NOMS_JOURS.map((nom, j) => (
-            <div key={nom} className="grid grid-cols-[2.4rem_1fr] items-center gap-2">
+            <div key={nom} className="grid grid-cols-[4.6rem_1fr] items-center gap-2">
               <b className="text-sm">{nom}</b>
               <div className="grid grid-cols-5 rounded-[10px] bg-surface-2 p-0.5 text-center text-xs">
                 {DUREES_JOUR.map((m) => (

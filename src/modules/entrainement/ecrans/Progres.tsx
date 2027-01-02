@@ -60,7 +60,7 @@ export function Progres() {
           hausse={dernierTest && avantDernier && Math.abs(dernierTest.w - avantDernier.w) >= 3 ? dernierTest.w > avantDernier.w : undefined} />
         <button type="button" onClick={() => setTestsOuverts(!testsOuverts)} className={`entree rounded-[14px] border-[1.5px] bg-surface p-3 text-left ${testsOuverts ? 'border-accent' : 'border-transparent'}`}>
           <p className="text-[13px] font-semibold text-texte-2">Prochain test</p>
-          <p className="chiffre mt-0.5 text-2xl">{prochain ? depuisJour(prochain).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '–'}</p>
+          <p className="chiffre mt-0.5 text-2xl">{prochain ? depuisJour(prochain).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '–'}</p>
           <p className="text-xs text-texte-3">{prochain ? "3′ + 12′" : 'aucun prévu'}</p>
           <p className="text-xs font-semibold text-accent">{listeTests.length ? `${listeTests.length} test${listeTests.length > 1 ? 's' : ''} prévu${listeTests.length > 1 ? 's' : ''} ${testsOuverts ? '▴' : '›'}` : 'les courses servent de test'}</p>
         </button>
@@ -200,7 +200,7 @@ function PetitesVictoires({ t, nu = false }: { t: Donnees; nu?: boolean }) {
     <>
       <ul className="space-y-2 text-sm text-texte-2">
         {t.regularite && (
-          <li>Régularité (4 sem.) : <b className="text-texte">{t.regularite.faites}/{t.regularite.prevues}</b> séances prévues faites.</li>
+          <li>Régularité (4 semaines) : <b className="text-texte">{t.regularite.faites}/{t.regularite.prevues}</b> séances prévues faites.</li>
         )}
         {z2a && z2b && (
           <li>

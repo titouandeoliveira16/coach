@@ -132,7 +132,7 @@ export function CarteNutrition({ ouverte: ouverteParent, onBasculer }: {
         const tropVite = b.tendance < -0.01 * b.kg
         return (
           <p className={`mt-1 text-sm ${tropVite ? 'text-attention' : 'text-texte-2'}`}>
-            Poids : <b>{b.tendance > 0 ? '+' : ''}{formatNombre(b.tendance, 1)} kg/sem.</b> <span className="text-texte-3">(sur 4 semaines)</span>
+            Poids : <b>{b.tendance > 0 ? '+' : ''}{formatNombre(b.tendance, 1)} kg par semaine</b> <span className="text-texte-3">(sur 4 semaines)</span>
             {b.objectif === 'perte' && ` (visé ≈ ${formatNombre(-0.005 * b.kg, 1)})`}
             {tropVite && ' · trop rapide : mange un peu plus pour garder tes muscles et tes performances'}
           </p>
@@ -143,7 +143,7 @@ export function CarteNutrition({ ouverte: ouverteParent, onBasculer }: {
         <div className="mt-3 rounded-xl bg-surface-2 p-3 text-sm">
           <p>
             {aEtaler[0] === jour ? "Aujourd'hui" : 'Hier'} : +{formatNombre(aEtaler[1]! - aEtaler[2]!)} kcal par rapport à ton besoin. Rien de grave, c'est la moyenne de la semaine qui compte.
-            Étaler {formatNombre(Math.min(aEtaler[1]! - aEtaler[2]!, 1000))} kcal sur tes prochains jours faciles (−{ETALEMENT_MAX_JOUR} max par jour, jamais un jour de séance dure) ?
+            Étaler {formatNombre(Math.min(aEtaler[1]! - aEtaler[2]!, 1000))} kcal sur tes prochains jours faciles (−{ETALEMENT_MAX_JOUR} au maximum par jour, jamais un jour de séance dure) ?
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <button type="button" className="min-h-11 rounded-lg bg-accent font-semibold text-encre"

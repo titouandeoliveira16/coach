@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { aujourdhui, decalerJour, depuisJour, ecartJours } from '../../../core/dates'
+import { aujourdhui, decalerJour, ecartJours } from '../../../core/dates'
 import { db } from '../../../core/db'
 import { formatNombre } from '../../../core/format'
 import { Feuille } from '../../../core/ui/Feuille'
@@ -19,7 +19,6 @@ import { peseesValides } from './pesees'
 type Cle = 'recuperation' | 'ressenti' | 'pouls' | 'nuit' | 'poids'
 const VERT = 'var(--color-bon)', ORANGE = 'var(--color-attention)', VIOLET = 'var(--color-sommeil)', GRIS = 'var(--color-texte-2)'
 const court = (h: number) => enHeures(h).replace(' h 00', ' h')
-const jourCourt = (d: string) => depuisJour(d).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')
 const moyenne = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : undefined)
 
 export function TuilesForme({ a, onPoids }: { a: Analyse; onPoids?: () => void }) {
@@ -157,7 +156,7 @@ function Courbe({ points, couleur, bande, fmt, debut, jours }: { points: { date:
       {points.map((p, i) => (
         <g key={p.date}>
           <circle cx={x(i)} cy={y(p.v)} r={i === n - 1 ? 4.5 : n > 14 ? 1.8 : 3} fill={couleur} />
-          {etiquette(i) && <text x={x(i)} y={H - 5} textAnchor="middle" fontSize="10" fill="var(--color-texte-3)">{n <= 7 ? jourCourt(p.date) : Number(p.date.slice(8))}</text>}
+          {etiquette(i) && <text x={x(i)} y={H - 5} textAnchor="middle" fontSize="10" fill="var(--color-texte-3)">{Number(p.date.slice(8))}</text>}
         </g>
       ))}
       <text x={x(n - 1)} y={y(points[n - 1].v) - 9} textAnchor="middle" fontSize="11" fontWeight="800" fill="var(--color-texte)">{fmt(points[n - 1].v)}</text>
@@ -179,7 +178,7 @@ function BarresNuit({ points, couleur }: { points: { date: string; v: number; no
               <rect x={xx} y={y(p.v)} width={w} height={H - 22 - y(p.v)} rx={Math.min(4, w / 2)} fill={couleur} opacity={i === n - 1 ? 1 : 0.6} />
               {/* Ressenti du sommeil (note du matin sur 5), écrit dans le haut de la barre */}
               {n <= 7 && p.note !== undefined && <text x={xx + w / 2} y={y(p.v) + 14} textAnchor="middle" fontSize="11" fontWeight="800" fill="var(--color-fond)">{p.note}</text>}
-              {(n <= 7 || i % 7 === 0 || i === n - 1) && <text x={xx + w / 2} y={H - 5} textAnchor="middle" fontSize="10" fill="var(--color-texte-3)">{n <= 7 ? jourCourt(p.date) : Number(p.date.slice(8))}</text>}
+              {(n <= 7 || i % 7 === 0 || i === n - 1) && <text x={xx + w / 2} y={H - 5} textAnchor="middle" fontSize="10" fill="var(--color-texte-3)">{Number(p.date.slice(8))}</text>}
             </g>
           )
         })}

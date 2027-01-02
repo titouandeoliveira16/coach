@@ -30,7 +30,7 @@ export function ControleSeance({ s }: { s: Seance & { controle: Controle } }) {
         {c.lignes.map((l, i) => <Ligne key={i} l={l} plage={avecPlage} bpm={avecBpm ? bpm(l) ?? null : undefined} />)}
       </div>
       {(c.auDessusSeuil1 ?? 0) >= MAX_AU_DESSUS_SEUIL1 && (
-        <p className="pt-1 text-sm text-attention">Au-dessus du 1er seuil : {Math.round(c.auDessusSeuil1! / 60)} min (5 max)</p>
+        <p className="pt-1 text-sm text-attention">Au-dessus du 1er seuil : {Math.round(c.auDessusSeuil1! / 60)} min (5 au maximum)</p>
       )}
     </div>
   )

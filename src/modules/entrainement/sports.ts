@@ -3,7 +3,7 @@ import type { Sport } from './types'
 /** Sports saisissables, dans l'ordre d'affichage. */
 export const SPORTS: Sport[] = ['velo', 'course', 'natation', 'renfo']
 
-export const NOMS_SPORTS: Record<Sport, string> = { velo: 'Vélo', course: 'Course', natation: 'Natation', renfo: 'Renfo', autre: 'Autre' }
+export const NOMS_SPORTS: Record<Sport, string> = { velo: 'Vélo', course: 'Course', natation: 'Natation', renfo: 'Renforcement', autre: 'Autre' }
 
 /** Type d'activité Intervals.icu (ou Strava) → sport de l'appli. */
 export function sportDepuisType(type: string): Sport {

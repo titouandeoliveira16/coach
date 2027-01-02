@@ -217,10 +217,10 @@ function detailsSignal(e: EntreeSignal, alertes: Alerte[], calibration: boolean,
   else if (e.sansMontre) info('⌚', 'Nuit sans montre : on se fie aux nuits d’avant')
   else if (e.vfc.lnJour === undefined) info('⌚', 'Mesure de la nuit pas (encore) arrivée : on se fie aux nuits d’avant')
   if (a('vfc')) alerte('💓', 'Récupération plus basse que d’habitude sur la semaine', ['recuperation', 'Plus basse'])
-  else if (a('vfc-1j')) info('💓', 'Récupération un peu basse depuis ce matin (pour info : orange si ça dure 2 jours)', ['recuperation', 'Un peu basse'])
+  else if (a('vfc-1j')) info('💓', 'Récupération un peu basse depuis ce matin (pour information : orange si ça dure 2 jours)', ['recuperation', 'Un peu basse'])
   else if (calibration) info('💓', 'Récupération : l’appli apprend encore ta normale', ['recuperation', 'En calibration'])
   else if (e.vfc.ln7 !== undefined) ok('💓', 'Récupération normale', ['recuperation', 'Normale'])
-  if (a('cv')) info('〰️', 'Récupération irrégulière cette semaine (pour info)')
+  if (a('cv')) info('〰️', 'Récupération irrégulière cette semaine (pour information)')
 
   // Pouls au repos
   if (a('fc-repos')) alerte('❤️', 'Pouls au repos plus haut que d’habitude', ['pouls', 'Plus haut'])
@@ -232,10 +232,10 @@ function detailsSignal(e: EntreeSignal, alertes: Alerte[], calibration: boolean,
   // 26/11/2026 (relecture du feu) : une mauvaise nuit notée compte dans la couleur ; elle est toujours affichée (avant, elle
   // disparaissait derrière le manque de sommeil de la semaine ou le repère des 7 heures)
   const mauvaiseNuit = e.sommeil !== undefined && e.sommeil <= s.sommeilMax
-  if (nuitCourte && a('nuit')) info('😴', 'Nuit courte (pour info : une nuit seule ne change pas ta séance)', ['sommeil', 'Nuit courte'])
+  if (nuitCourte && a('nuit')) info('😴', 'Nuit courte (pour information : une nuit seule ne change pas ta séance)', ['sommeil', 'Nuit courte'])
   else if (nuitCourte) alerte('😴', veilleCourte ? '2e nuit courte de suite' : dette ? 'Nuit courte, et manque de sommeil sur la semaine' : 'Nuit courte, avec un autre signal hors zone', ['sommeil', 'Nuit courte'])
   else if (mauvaiseNuit) alerte('😴', dette ? 'Mauvaise nuit d’après toi, et manque de sommeil sur la semaine' : 'Mauvaise nuit d’après toi', ['sommeil', 'Mauvaise nuit'])
-  else if (dette) info('😴', 'Manque de sommeil sur la semaine (pour info : la couleur suit ta nuit)', ['sommeil', 'En retard'])
+  else if (dette) info('😴', 'Manque de sommeil sur la semaine (pour information : la couleur suit ta nuit)', ['sommeil', 'En retard'])
   // Conseil (le feu ne change pas) : sieste courte en début d'après-midi (Mesas 2023, Lastella 2021)
   if (nuitCourte || dette) info('💤', CONSEIL_SIESTE)
   // Repère conseillé (sans effet sur la couleur) : on s'habitue à manquer de sommeil sans le sentir (Van Dongen 2003)
@@ -248,8 +248,8 @@ function detailsSignal(e: EntreeSignal, alertes: Alerte[], calibration: boolean,
   else ok('🙂', 'Bon ressenti ce matin', ['ressenti', 'Bon'])
 
   // Charge d'entraînement : pour info seulement (relecture du 17/11/2026)
-  if (a('pic')) info('🏋️', 'Hausse brutale de ta charge d’entraînement (pour info)', ['charge', 'Hausse brutale'])
-  if (a('tsb')) info('🏋️', 'Fatigue d’entraînement accumulée (pour info)', ['charge', 'Fatigue'])
+  if (a('pic')) info('🏋️', 'Hausse brutale de ta charge d’entraînement (pour information)', ['charge', 'Hausse brutale'])
+  if (a('tsb')) info('🏋️', 'Fatigue d’entraînement accumulée (pour information)', ['charge', 'Fatigue'])
   if (!a('pic') && !a('tsb') && (e.tsb !== undefined || e.ratioPic !== undefined)) ok('🏋️', 'Charge d’entraînement bien dosée', ['charge', 'Bien dosée'])
   return d
 }

@@ -135,7 +135,7 @@ export function FormulaireSeance() {
           {(s.sport === 'velo' || s.sport === 'course') && <ChampNombre libelle="Dénivelé +" unite="m" decimales={0} valeur={s.deniveleM} onValider={(deniveleM) => changer({ deniveleM })} />}
           {s.sport === 'velo' ? (
             <>
-              <ChampNombre libelle="Puissance moy." unite="W" decimales={0} valeur={s.puissanceMoyW} onValider={(puissanceMoyW) => changer({ puissanceMoyW, kj: undefined })} />
+              <ChampNombre libelle="Puissance moyenne" unite="W" decimales={0} valeur={s.puissanceMoyW} onValider={(puissanceMoyW) => changer({ puissanceMoyW, kj: undefined })} />
               <ChampNombre libelle="Travail" unite="kJ" decimales={0} valeur={s.kj ?? apercu.kj} onValider={(kj) => changer({ kj })} />
               {s.distanceKm && s.dureeSec > 0 && (
                 <Ligne libelle="Vitesse moyenne" valeur={`${formatNombre(vitesseKmh(s.distanceKm, s.dureeSec), 1)} km/h`} />

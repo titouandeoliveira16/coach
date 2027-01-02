@@ -9,7 +9,7 @@ const JOURS_MALADE_MIN = 3
 export const JOURS_REPRISE = 3
 
 /**
- * Reprise après au moins 3 jours malade : les 3 jours suivants, pas d'intensité et Z2 courte (45 min max).
+ * Reprise après au moins 3 jours malade : les 3 jours suivants, pas d'intensité et Z2 courte (45 min au maximum).
  * Renvoie le numéro du jour de reprise (1 à 3), ou null.
  */
 export async function repriseApresMaladie(jour: string): Promise<number | null> {

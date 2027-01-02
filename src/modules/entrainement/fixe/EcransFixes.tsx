@@ -23,12 +23,14 @@ const BLOCS_FIXES: Record<string, string> = {
   base: '1er seuil (SV1)', tire: '2e seuil tiré (SV2)', pousse: '2e seuil poussé (SV2)', vo2: 'VO2max', spe: 'Spécifique course', spe2: 'Spécifique course',
   aff: 'Affûtage', recup: 'Récupération', test: 'Test CP', xco: 'XCO',
 }
-const TYPES: Record<string, string> = { allegee: 'Allégée', affutage: 'Affûtage', course: 'Course', recuperation: 'Récup' }
-const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
+const TYPES: Record<string, string> = { allegee: 'Allégée', affutage: 'Affûtage', course: 'Course', recuperation: 'Récupération' }
+const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
 const lundiDe = (d: string) => decalerJour(d, -((new Date(`${d}T12:00:00`).getDay() + 6) % 7))
 /** « 2 × 8 × 10″ » ne se coupe pas au milieu (audit visuel du 22/12/2026) */
 const insecable = (t: string) => t.replace(/(\d) × (?=\d)/g, '$1\u00a0×\u00a0')
-const court = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+/** Date d'axe de graphique, en chiffres (« 28/12 ») : les mois en entier se chevauchaient (2/1/2027) */
+const axe = (d: string) => `${Number(d.slice(8))}/${Number(d.slice(5, 7))}`
+const court = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
 
 /** Saison fixe du compte (undefined : lecture en cours ; null : pas de saison fixe). */
 export function useSaisonFixe() {
@@ -123,7 +125,8 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
       {s ? s.jours.map((j, n) => {
         const date = decalerJour(lundi, n)
         const estAuj = date === auj
-        const nomJ = `${JOURS[n]} ${Number(date.slice(8))}`
+        // Jour en entier sur une ligne, sa date dessous (2/1/2027 : « Mercredi 30 » se coupait n'importe où)
+        const nomJ = <><span className="block">{JOURS[n]}</span><b className="block text-[13px] text-texte-2">{Number(date.slice(8))}</b></>
         // Ce jour-là : les séances réellement prévues à cette date (déplacées ici comprises), pas seulement celles
         // écrites dans la saison (7/12/2026 : une séance déplacée vers un jour de repos disparaissait de la semaine)
         const ici = (prevues ?? []).filter((p) => p.date === date && p.statut !== 'abandonnee' && p.statut !== 'reportee')
@@ -132,7 +135,7 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
         // Jour « fait » écrit dans la saison (avant l'appli) : pas de séance prévue derrière
         if (j.t === 'fait' && !ici.length) return (
           <div key={date} className="flex items-center gap-2.5 rounded-xl bg-surface px-3 py-2">
-            <span className="w-12 shrink-0 text-xs text-texte-3">{nomJ}</span>
+            <span className="w-16 shrink-0 text-xs leading-tight text-texte-3">{nomJ}</span>
             <span className="min-w-0 flex-1 line-clamp-2 text-sm leading-snug font-semibold">{insecable(j.titre.replace(/ \(fait\)$/, ''))}</span>
             <span className="shrink-0 text-xs font-semibold text-bon">faite ✓</span>
           </div>
@@ -144,7 +147,7 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
           const annulee = annulees.length > 0
           return (
             <div key={date} className={`flex items-center gap-2.5 rounded-xl px-3 py-1.5 ${estAuj ? 'bg-accent/10' : ''}`}>
-              <span className="w-12 shrink-0 text-xs text-texte-3">{nomJ}</span>
+              <span className="w-16 shrink-0 text-xs leading-tight text-texte-3">{nomJ}</span>
               <span className="text-sm text-texte-3">
                 {/* Séance de la saison passée sans trace (audit du 13/12/2026) : son titre « pas faite », pas un faux repos */}
                 {j.t === 'repos' ? j.titre : !partie && !annulee && date < auj ? <>{j.titre} · pas faite</> : 'Repos'}
@@ -169,7 +172,7 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
             return (
               <button key={p.id} type="button" onClick={() => setChoisie(p)}
                 className={`presse flex w-full items-center gap-2.5 rounded-xl border-l-[3px] px-3 py-2 text-left ${estAuj ? 'border-accent bg-accent/10' : 'border-transparent bg-surface'}`}>
-                <span className="w-12 shrink-0 text-xs text-texte-3">{nomJ}</span>
+                <span className="w-16 shrink-0 text-xs leading-tight text-texte-3">{nomJ}</span>
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 block text-sm leading-snug font-semibold">{insecable(p.titre.replace(/ \(fait\)$/, '').replace(sousMuscu.length ? / \+ muscu\b.*$/i : /$^/, ''))}</span>
                   {jf && jf.seg.length > 0 && jf.t !== 'muscu' && jf.t !== 'fait' && p.sport === 'velo' && <MiniProfil j={jf} cpRef={saison.cpRef} cpW={cpW} zones={r.zonesVelo} />}
@@ -221,7 +224,7 @@ const CATS = [['int', 'Intensité', 'var(--color-z5)'], ['z2', 'Endurance Z2', '
 
 /** Couleurs des blocs (frise) : validées pour le daltonisme (palette de la page saison, 2/12/2026). */
 const COULEURS_BLOCS: Record<string, string> = { base: 'var(--color-z2)', tire: '#f47230', pousse: '#00b894', vo2: '#f2a600', spe: '#ee7fac', spe2: '#ee7fac', aff: '#6a4ce2', recup: 'var(--color-z1)', test: 'var(--color-z1)', xco: '#00a8a8' }
-const COURT_BLOCS: Record<string, string> = { base: '1er seuil', tire: 'Tiré', pousse: 'Poussé', vo2: 'VO2', spe: 'Spé', spe2: 'Spé', aff: 'Aff', recup: '', test: 'Test', xco: 'XCO' }
+const COURT_BLOCS: Record<string, string> = { base: '1er seuil', tire: 'Tiré', pousse: 'Poussé', vo2: 'VO2', spe: 'Spécifique', spe2: 'Spécifique', aff: 'Affûtage', recup: '', test: 'Test', xco: 'XCO' }
 /** Ouvre la Semaine sur un lundi donné (depuis la Saison) */
 const EVT_SEMAINE = 'cycle-aller-semaine'
 
@@ -267,7 +270,7 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
               <p className="line-clamp-2 text-[17px] leading-snug font-bold">🏁 {prochaine.nom}</p>
             </div>
             <div className="shrink-0 text-right">
-              <b className="block text-[26px] leading-tight font-extrabold tabular-nums">{dans === 0 ? 'Aujourd’hui' : dans < 21 ? `${dans} j` : `${Math.round(dans / 7)} sem.`}</b>
+              <b className="block text-[26px] leading-tight font-extrabold tabular-nums">{dans === 0 ? 'Aujourd’hui' : dans < 21 ? `${dans} j` : `${Math.round(dans / 7)} semaines`}</b>
               <span className="text-[13px] text-texte-3">{longue(prochaine.jour)}</span>
             </div>
           </div>
@@ -316,7 +319,7 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
                   base += v
                   return <rect key={c} x={x} y={y1} width={w} height={Math.max(0, y0 - y1 - 1)} rx="1.5" fill={couleur} opacity={actuelle >= 0 && i < actuelle ? 0.5 : 1} />
                 })}
-                {i % 4 === 0 && x + w / 2 < W - 16 && <text x={x + w / 2} y={H - 4} textAnchor="middle" fontSize="10.5" fill="var(--color-texte-3)">{court(s.lundi)}</text>}
+                {i % 4 === 0 && x + w / 2 < W - 16 && <text x={x + w / 2} y={H - 4} textAnchor="middle" fontSize="10.5" fill="var(--color-texte-3)">{axe(s.lundi)}</text>}
               </g>
             )
           })}
@@ -328,7 +331,7 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
               <b className="text-base">S{choisie + 1} · {nomBloc(saison, choisie)}{blocSel ? ` · semaine ${choisie - blocSel.de + 1} sur ${blocSel.a - blocSel.de + 1}` : ''}</b>
               <span className="text-accent">›</span>
             </span>
-            <span className="mt-0.5 block text-sm text-texte-2">{court(sel.lundi)} – {court(decalerJour(sel.lundi, 6))} · {duree(sel.min ?? 0)} · {formatNombre(Math.round((sel.kj ?? 0) * k))} kJ · {sel.facile} % facile{TYPES[sel.type] && !nomBloc(saison, choisie).toLowerCase().includes(TYPES[sel.type].slice(0, 4).toLowerCase()) ? ` · ${TYPES[sel.type]}` : ''}</span>
+            <span className="mt-0.5 block text-sm text-texte-2"><span className="block">{court(sel.lundi)} – {court(decalerJour(sel.lundi, 6))}</span>{duree(sel.min ?? 0)} · {formatNombre(Math.round((sel.kj ?? 0) * k))} kJ · {sel.facile} % facile{TYPES[sel.type] && !nomBloc(saison, choisie).toLowerCase().includes(TYPES[sel.type].slice(0, 4).toLowerCase()) ? ` · ${TYPES[sel.type]}` : ''}</span>
             <span className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[13px] text-texte-2">
               {CATS.filter(([c]) => sel.cat?.[c]).map(([c, l, couleur]) => <span key={c} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: couleur }} />{l} {formatNombre(Math.round((sel.cat?.[c] ?? 0) * k))}</span>)}
             </span>
@@ -362,7 +365,7 @@ function KjParSemaine({ saison, k }: { saison: SaisonFixe; k: number }) {
   const garde = lundis.slice(debut)
   return (
     <Carte titre="kJ par semaine">
-      <GraphiqueBarres etiquettes={garde.map((l) => (l === lundiDe(auj) ? 'Cette sem.' : court(l)))} toutesEtiquettes valeurBarre={kjCourt}
+      <GraphiqueBarres etiquettes={garde.map((l) => axe(l))} toutesEtiquettes valeurBarre={kjCourt}
         format={(n) => `${formatNombre(Math.round(n))} kJ`} formatAxe={(n) => (n === 0 ? "0" : n % 1000 === 0 ? `${n / 1000}k` : kjCourt(n))}
         series={[{ nom: 'Fait', couleur: 'var(--color-accent)', valeurs: faits.slice(debut) }]}
         repere={{ nom: 'Prévu', valeurs: garde.map(prevu) }} />

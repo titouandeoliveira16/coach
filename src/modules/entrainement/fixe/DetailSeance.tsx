@@ -143,7 +143,7 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
           <Bouton variante="secondaire" onClick={() => setMode('modifier')}>Modifier</Bouton>
           {supprimerOk ? (
             <div className="rounded-xl border border-mauvais/50 p-3 text-sm">
-              <p>Supprimer la séance pour de bon (ex. ajoutée par erreur) ? Elle disparaît de ta semaine.</p>
+              <p>Supprimer la séance pour de bon (par exemple ajoutée par erreur) ? Elle disparaît de ta semaine.</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <button type="button" className="rounded-lg border border-bordure py-2 font-semibold" onClick={() => setSupprimerOk(false)}>Non</button>
                 {/* Séance de la saison : gardée « abandonnée » pour ne pas revenir à la prochaine ouverture (audit du 16/12/2026) */}
@@ -157,7 +157,7 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
         </div>
       ) : mode === 'jour' ? (
         <div className="mt-4 space-y-2">
-          <p className="text-texte-2">Vers quel jour ? Si une séance y est déjà prévue, tu peux échanger les deux, ou les garder le même jour (ex. renfo le jour d'une endurance).</p>
+          <p className="text-texte-2">Vers quel jour ? Si une séance y est déjà prévue, tu peux échanger les deux, ou les garder le même jour (par exemple du renforcement le jour d'une endurance).</p>
           {/* Jamais un jour déjà passé (audit du 18/11/2026) */}
           {jours.filter((d) => d >= aujourdhui()).map((d) => {
             const la = prevues.filter((x) => x.date === d && x.statut === 'prevue' && x.id !== p.id)

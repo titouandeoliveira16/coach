@@ -23,7 +23,7 @@ export function decalerJour(jour: string, n: number): string {
 export const ecartJours = (a: string, b: string) =>
   Math.round((depuisJour(b).getTime() - depuisJour(a).getTime()) / 86_400_000)
 
-/** "2026-10-23" → "ven. 23" */
+/** "2026-10-23" → "vendredi 23" (mots entiers, 2/1/2027) */
 export const jourCourt = (jour: string) =>
-  depuisJour(jour).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })
+  depuisJour(jour).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })
 

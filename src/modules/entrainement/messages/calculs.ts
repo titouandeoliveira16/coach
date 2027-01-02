@@ -77,7 +77,7 @@ export function accuse(messages: Message[], moi: string, aujourdhui: string): { 
   if (!dernier) return undefined
   if (!dernier.lu_le) return { id: dernier.id, texte: 'Envoyé' }
   const jour = jourLocal(dernier.lu_le)
-  const texte = jour === aujourdhui ? `Lu à ${heure(dernier.lu_le)}` : jour === decalerJour(aujourdhui, -1) ? 'Lu hier' : `Lu le ${new Date(dernier.lu_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`
+  const texte = jour === aujourdhui ? `Lu à ${heure(dernier.lu_le)}` : jour === decalerJour(aujourdhui, -1) ? 'Lu hier' : `Lu le ${new Date(dernier.lu_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`
   return { id: dernier.id, texte }
 }
 

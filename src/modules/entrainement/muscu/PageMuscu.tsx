@@ -261,7 +261,7 @@ export function PageMuscu() {
                   {derniere && <p className="text-[13px] text-texte-2">La dernière fois : {!e.sansCharge && derniere.charge !== undefined ? `${formatNombre(derniere.charge, 1)} kg · ` : ''}{derniere.reps.join('-')}{e.secondes ? ' s' : ''}{derniere.reserve?.at(-1) != null ? ` · réserve ${derniere.reserve.at(-1) === 3 ? '3+' : derniere.reserve.at(-1)}` : ''}</p>}
                   {!e.sansCharge && (approches[e.id] || force.exos[e.id]?.approche || !!echauffementDe(e, chargeSerie(e, 0), e.id === exos[0]?.id).length) && (
                     <div className="mt-1.5">
-                      <p className="text-[13px] text-texte-2">Échauffement{e.unilateral ? ' (par jambe)' : ''} · repos court entre ces séries</p>
+                      <p className="text-[13px] text-texte-2">Échauffement : séries d'approche{e.unilateral ? ' (par jambe)' : ''}, repos court entre elles</p>
                       <LignesApproche lignes={approcheDe(e, e.id === exos[0]?.id)} changer={(f) => majApproche(e, e.id === exos[0]?.id, f)} />
                     </div>
                   )}
@@ -271,10 +271,10 @@ export function PageMuscu() {
                       {/* Charge ajustée sur la série d'avant (20/12/2026) : dit pourquoi, la charge reste modifiable */}
                       {!x.faites[i] && seriesE(e).find((j) => !x.faites[j]) === i && !e.sansCharge && ajustee(e, i).raison && <p className="mt-2 pl-[3.25rem] text-xs font-semibold text-muscu">{ajustee(e, i).raison}</p>}
                       <div className="mt-2 flex items-center gap-1.5">
-                        <span className="w-[3.25rem] shrink-0 text-[13px] text-texte-2">Série {i + 1}</span>
+                        <span className="w-[4.6rem] shrink-0 text-[13px] text-texte-2">Série {i + 1}</span>
                         <input type="number" inputMode="numeric" aria-label={`Répétitions série ${i + 1}`} value={x.reps[i] ?? ''} placeholder={String(cible(e))} onChange={(ev) => maj(e.id, (y) => ({ ...y, reps: { ...y.reps, [i]: ev.target.value ? Number(ev.target.value) : undefined } }))}
                           className="h-10 w-12 rounded-lg border border-bordure bg-surface-2 px-2 text-right text-base" />
-                        <span className="text-[13px] text-texte-3">{e.secondes ? 's' : 'rép.'}</span>
+                        <span className="text-[13px] text-texte-3">{e.secondes ? 's' : 'répétitions'}</span>
                         {!e.sansCharge && <>
                           <input type="number" inputMode="decimal" aria-label={`Charge série ${i + 1}`} value={x.kg[i] ?? ''} placeholder={chargeSerie(e, i) !== undefined ? String(chargeSerie(e, i)).replace('.', ',') : '?'} onChange={(ev) => changerKg(e, i, ev.target.value ? Number(ev.target.value.replace(',', '.')) : undefined)}
                             className="ml-1 h-10 w-16 rounded-lg border border-bordure bg-surface-2 px-2 text-right text-base" />
@@ -372,9 +372,9 @@ function LignesApproche({ lignes, changer }: { lignes: Approche; changer: (f: (a
     <div className="mt-1">
       {lignes.map((x, i) => (
         <div key={i} className="mt-1.5 flex items-center gap-1.5">
-          <span className="w-[3.25rem] shrink-0 text-[13px] text-texte-3">Éch. {i + 1}</span>
+          <span className="w-[4.6rem] shrink-0 text-[13px] text-texte-3">Approche {i + 1}</span>
           <input type="number" inputMode="numeric" aria-label={`Répétitions échauffement ${i + 1}`} value={x.reps ?? ''} onChange={(ev) => changer((a) => a.map((y, j) => (j === i ? { ...y, reps: nombre(ev.target.value) } : y)))} className={`${champ} w-14`} />
-          <span className="text-[13px] text-texte-3">rép.</span>
+          <span className="text-[13px] text-texte-3">répétitions</span>
           <input type="number" inputMode="decimal" aria-label={`Charge échauffement ${i + 1}`} value={x.kg ?? ''} onChange={(ev) => changer((a) => a.map((y, j) => (j === i ? { ...y, kg: nombre(ev.target.value) } : y)))} className={`${champ} ml-1 w-16`} />
           <span className="text-[13px] text-texte-3">kg</span>
           <button type="button" aria-label={`Retirer l'échauffement ${i + 1}`} onClick={() => changer((a) => a.filter((_, j) => j !== i))} className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg text-texte-3">×</button>

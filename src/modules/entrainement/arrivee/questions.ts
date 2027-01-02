@@ -13,7 +13,7 @@ export type Reponses = Record<string, Valeur | undefined>
 
 export const JE_NE_SAIS_PAS = 'Je ne sais pas'
 export const DUREES_JOUR = [0, 60, 90, 120, 999] as const
-export const NOMS_JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
+export const NOMS_JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
 const JOURS_LONGS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
 
 export interface Question {
@@ -61,7 +61,7 @@ export const ETAPES: Etape[] = [
       { cle: 'heures', libelle: 'Tes heures de vélo par semaine, ces 3 derniers mois', type: 'choix', options: ['Moins de 3 h', '3 à 5 h', '5 à 8 h', '8 à 12 h', 'Plus de 12 h'], pastille: (v) => `${v} par semaine` },
       { cle: 'plusLongue', libelle: 'Ta plus longue sortie ces 2 derniers mois ?', type: 'choix', options: ['Moins d’1 h 30', '1 h 30 à 2 h 30', '2 h 30 à 3 h 30', 'Plus de 3 h 30'], nsp: true, pastille: (v) => `Plus longue : ${String(v).toLowerCase()}` },
       { cle: 'plan', libelle: 'As-tu déjà suivi un plan avec des intervalles pendant au moins 6 semaines ?', type: 'choix', options: ['Oui', 'Non'], pastille: (v) => (v === 'Oui' ? 'Déjà suivi un plan' : 'Jamais de plan') },
-      { cle: 'autresSports', libelle: 'D’autres sports en ce moment ?', aide: 'Lesquels, et combien d’heures par semaine (ex. : course à pied, 2 h).', type: 'texte', facultatif: true, pastille: (v) => String(v) },
+      { cle: 'autresSports', libelle: 'D’autres sports en ce moment ?', aide: 'Lesquels, et combien d’heures par semaine (par exemple : course à pied, 2 h).', type: 'texte', facultatif: true, pastille: (v) => String(v) },
       { cle: 'arret', libelle: 'As-tu arrêté le vélo ces dernières semaines ?', type: 'choix', options: ['Non', 'Moins de 2 semaines', '2 à 6 semaines', 'Plus de 6 semaines'], pastille: (v) => (v === 'Non' ? 'Pas d’arrêt' : `Arrêt : ${String(v).toLowerCase()}`) },
     ],
   },
@@ -73,7 +73,7 @@ export const ETAPES: Etape[] = [
       { cle: 'cpQuand', libelle: 'Il date de quand ?', type: 'choix', options: ['Moins de 2 mois', '2 à 6 mois', 'Plus de 6 mois'], si: (r) => typeof r.cp === 'number', pastille: (v) => `Il y a ${String(v).toLowerCase()}` },
       { cle: 'fcMax', libelle: 'Ta FC max', aide: 'Ton pouls le plus haut, à fond.', type: 'nombre', unite: 'bpm', min: 140, max: 230, nsp: true, pastille: (v) => (v === JE_NE_SAIS_PAS ? 'FC max inconnue' : `FC max ${v}`) },
       { cle: 'fcRepos', libelle: 'Ton pouls au repos, le matin', type: 'nombre', unite: 'bpm', min: 30, max: 100, nsp: true, pastille: (v) => (v === JE_NE_SAIS_PAS ? 'Pouls au repos inconnu' : `Repos ${v}`) },
-      { cle: 'records', libelle: 'Tes records, si tu les connais', aide: 'Sur 5″, 1′, 5′ et 20′ (ex. : 900 / 450 / 300 / 250 W). Sinon, Intervals.icu les donnera.', type: 'texte', facultatif: true, pastille: (v) => `Records ${v}` },
+      { cle: 'records', libelle: 'Tes records, si tu les connais', aide: 'Sur 5″, 1′, 5′ et 20′ (par exemple : 900 / 450 / 300 / 250 W). Sinon, Intervals.icu les donnera.', type: 'texte', facultatif: true, pastille: (v) => `Records ${v}` },
     ],
   },
   {
@@ -98,7 +98,7 @@ export const ETAPES: Etape[] = [
   {
     titre: 'Tes objectifs',
     questions: [
-      { cle: 'course', libelle: 'Ta course principale', aide: 'Son nom (ex. : Les 3 Ballons, une course FFC…).', type: 'texte', pastille: (v) => String(v) },
+      { cle: 'course', libelle: 'Ta course principale', aide: 'Son nom (par exemple : Les 3 Ballons, une course FFC…).', type: 'texte', pastille: (v) => String(v) },
       { cle: 'courseDate', libelle: 'Sa date', type: 'date', pastille: (v) => dateCourte(String(v)) },
       { cle: 'courseType', libelle: 'C’est…', type: 'choix', options: ['Une course FFC sur route', 'Une cyclosportive', 'Une course de VTT', 'Un contre-la-montre', 'Autre chose'], pastille: (v) => String(v).replace(/^(Une|Un) /, '') },
       { cle: 'courseKm', libelle: 'Sa distance', type: 'nombre', unite: 'km', min: 5, max: 400, nsp: true, pastille: (v) => (v === JE_NE_SAIS_PAS ? 'Distance ?' : `${v} km`) },
@@ -186,7 +186,7 @@ export function age(naissance: string, jour = new Date().toISOString().slice(0, 
   return ja - a - (jm < m || (jm === m && jj < j) ? 1 : 0)
 }
 
-const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 export function dateCourte(d: string) {
   const [a, m, j] = d.split('-').map(Number)
   return `${j} ${MOIS[m - 1]} ${a}`
@@ -247,7 +247,7 @@ export function preparerEnvoi(r: Reponses, autre: string, envoyeLe: string): Que
   }
 }
 
-/** « Lun non · Mar 1 h 30 · … · Dim plus (longue) » */
+/** « Lundi non · Mardi 1 h 30 · … · Dim plus (longue) » */
 export const detailJours = (j: Jours) =>
   j.min.map((m, i) => `${NOMS_JOURS[i]} ${libelleDuree(m).toLowerCase()}${i === j.longue ? ' (longue)' : ''}`).join(' · ') + ` — ${resumeJours(j)}`
 

@@ -8,7 +8,7 @@ import { useNutritionEffort } from '../reglages/ProfilSportif'
 
 const COULEURS = { ok: 'var(--color-bon)', moy: 'var(--color-attention)', mal: 'var(--color-mauvais)' }
 const NOMS = { ok: 'aucun souci', moy: 'un peu gêné', mal: 'mal au ventre' }
-const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 const moisDe = (d: string) => MOIS[Number(d.slice(5, 7)) - 1]
 
 /** Progrès (6/12/2026) : g/h pris sur les sorties à cible horaire, couleur = ventre, marches = palier. */

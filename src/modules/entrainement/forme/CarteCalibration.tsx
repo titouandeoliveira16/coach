@@ -13,7 +13,7 @@ export function CarteCalibration() {
     <Carte titre="Ton maintien mesuré">
       <p className="text-sm text-texte-2">
         Sur {c.jours} jours : tu as mangé <b className="text-texte">{formatNombre(c.kcalMoyen)} kcal/j</b> en moyenne et ton poids a évolué de{' '}
-        <b className="text-texte">{c.tendance > 0 ? '+' : ''}{formatNombre(c.tendance, 2)} kg/sem.</b>
+        <b className="text-texte">{c.tendance > 0 ? '+' : ''}{formatNombre(c.tendance, 2)} kg par semaine</b>
       </p>
       <p className="mt-1">
         Ton maintien réel ≈ <b>{formatNombre(c.mesure)} kcal</b> (la formule disait {formatNombre(c.formule)}).

@@ -44,7 +44,7 @@ export async function changerDeJour(p: SeancePrevue, vers: string, ensemble = fa
     const renfo = p.sport === 'renfo' || la.some((x) => x.sport === 'renfo')
     return [
       `${p.titre} passe au ${nom(vers)}, avec ${la.map((x) => x.titre).join(' et ')} : 2 séances ce jour-là.`,
-      ...(renfo ? ['Fais le renfo au moins 3 h après (ou avant) l’autre séance : dans la même séance, l’explosivité progresse moins (Schumann 2022).'] : []),
+      ...(renfo ? ['Fais le renforcement au moins 3 h après (ou avant) l’autre séance : dans la même séance, l’explosivité progresse moins (Schumann 2022).'] : []),
       ...(deuxDures ? ['Attention : deux séances dures le même jour, c’est beaucoup. Garde-le exceptionnel.'] : []),
     ]
   }

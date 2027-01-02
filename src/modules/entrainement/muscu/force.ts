@@ -275,7 +275,7 @@ export function progression(exo: ExoForce, avant: EtatExo | undefined, faite: Fa
     }
     const n = Math.max(faite.cible, Math.min(faite.max, fait + crans))
     if (n === fait && n === faite.cible) return garde('tu étais au bout')
-    return { etat: { ...base, repsCible: n }, texte: `${texteKg(charge)} × ${n}${n > fait ? ` (+${n - fait} rép.${crans === 2 ? ' : il te restait de la marge' : ''})` : ''}` }
+    return { etat: { ...base, repsCible: n }, texte: `${texteKg(charge)} × ${n}${n > fait ? ` (+${n - fait} répétition${n - fait > 1 ? 's' : ''}${crans === 2 ? ' : il te restait de la marge' : ''})` : ''}` }
   }
   if (reussie && !faite.max) {
     if (faite.garder) return garde('ta course approche')
@@ -412,7 +412,7 @@ export function evolutionExo(f: Fois, avant: Fois | undefined, sansCharge?: bool
 
 /**
  * Écart avec la fois d'avant, sans estimation (27/12/2026) : la charge si elle a changé (« +1 kg »), sinon les répétitions
- * de toutes les séries (« +3 rép. »), par série au gainage (« +5 s ») ou si le nombre de séries change, sinon « = ». signe : 1 en progrès, −1 en recul, 0 pareil.
+ * de toutes les séries (« +3 répétitions »), par série au gainage (« +5 s ») ou si le nombre de séries change, sinon « = ». signe : 1 en progrès, −1 en recul, 0 pareil.
  */
 export function ecartExo(f: Fois, avant: Fois | undefined, exo: { sansCharge?: boolean; secondes?: boolean }): { texte: string; signe: number } | undefined {
   if (!avant || !f.reps.length || !avant.reps.length) return undefined
@@ -428,7 +428,7 @@ export function ecartExo(f: Fois, avant: Fois | undefined, exo: { sansCharge?: b
   const d = parSerie
     ? Math.round(somme(f.reps) / f.reps.length - somme(avant.reps) / avant.reps.length)
     : somme(f.reps) - somme(avant.reps)
-  const unite = exo.secondes ? ' s' : parSerie ? ' rép./série' : ' rép.'
+  const unite = exo.secondes ? ' s' : ` répétition${Math.abs(d) > 1 ? 's' : ''}${parSerie ? ' par série' : ''}`
   return d ? { texte: `${d > 0 ? '+' : '−'}${Math.abs(d)}${unite}`, signe: Math.sign(d) } : { texte: '=', signe: 0 }
 }
 

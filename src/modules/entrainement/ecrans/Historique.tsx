@@ -59,7 +59,7 @@ export function Historique() {
           <section key={lundi}>
             <div className="mb-1.5 flex items-baseline justify-between px-1">
               <h2 className="text-sm font-semibold text-texte-2">
-                Semaine du {depuisJour(lundi).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
+                Semaine du {depuisJour(lundi).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}
               </h2>
               <p className="text-xs text-texte-3">
                 {formatDuree(duree)}{kj > 0 && ` · ${formatNombre(kj)} kJ`}
@@ -92,7 +92,7 @@ function CarteSeance({ s }: { s: Seance }) {
           {s.source !== 'manuel' && <span className="ml-1.5 text-xs font-normal text-texte-3">{s.source === 'fit' ? '.FIT' : 'Intervals'}</span>}
         </span>
         <span className="block text-sm text-texte-3">
-          <span className="capitalize">{depuisJour(s.date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })}</span> · {details.join(' · ')}
+          <span className="capitalize">{depuisJour(s.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}</span> · {details.join(' · ')}
         </span>
       </span>
       <span className="text-right">

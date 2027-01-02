@@ -202,7 +202,7 @@ function grouper(entree: Etape[]): Etape[] {
     const totalSec = sous.reduce((t, e) => t + e.dureeSec, 0) * (fois - 1) + sous.slice(0, part || L).reduce((t, e) => t + e.dureeSec, 0)
     out.push({
       debutSec: 0, dureeSec: totalSec, w: sous[0].w,
-      libelle: `${fois} × (${sous.map((s) => `${temps(s.dureeSec)} ${s.w ? `à ${s.w} W` : 'à fond'}`).join(' + ')})${part ? ', sans la dernière récup' : ''}`,
+      libelle: `${fois} × (${sous.map((s) => `${temps(s.dureeSec)} ${s.w ? `à ${s.w} W` : 'à fond'}`).join(' + ')})${part ? ', sans la dernière récupération' : ''}`,
       repetition: { fois, etapes: sous.map(({ dureeSec, libelle, w, wMin, wMax }) => ({ dureeSec, libelle, ...(w ? { w } : {}), ...(wMin ? { wMin, wMax } : {}) })), ...(part ? { derniere: part } : {}) },
     })
     i = suite

@@ -70,7 +70,7 @@ export function SectionIntervals() {
           </p>
           <input placeholder="Clé API (Settings → Developer Settings)" value={cle} onChange={(e) => setCle(e.target.value)}
             autoComplete="off" autoCapitalize="off" spellCheck={false} className={champ} />
-          <input placeholder="ID athlète, ex. i123456 (facultatif)" value={athlete} onChange={(e) => setAthlete(e.target.value)}
+          <input placeholder="ID athlète, par exemple i123456 (facultatif)" value={athlete} onChange={(e) => setAthlete(e.target.value)}
             autoComplete="off" autoCapitalize="off" spellCheck={false} className={champ} />
           <Bouton disabled={occupe || cle.trim().length < 10} onClick={() => agir(async () => {
             const r = await relierIntervals(cle.trim(), athlete.trim() || undefined)

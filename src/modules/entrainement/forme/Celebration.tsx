@@ -65,7 +65,7 @@ export function CarteVictoire() {
 export function ListeVictoires() {
   const liste = useLiveQuery(() => victoiresRecentes(30))
   if (!liste?.length) return null
-  const jm = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  const jm = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
   return (
     <ul className="mb-3 space-y-2">
       {liste.slice(0, 8).map((v) => (

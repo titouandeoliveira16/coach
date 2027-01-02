@@ -14,8 +14,10 @@ import { bilansMuscu, meilleureSerie, recordReel, seanceAvant, tonnage, valeurFo
 export type { FoisExo }
 
 export const exoParId = (id: string): ExoForce | undefined => TOUS_EXOS.find((e) => e.id === id)
-/** « 8-8-8 rép. » ou « 40-40-40 s » (gainage) */
-export const texteReps = (reps: number[], secondes?: boolean) => `${reps.join('-')}${secondes ? ' s' : ' rép.'}`
+/** « 8-8-8 répétitions » ou « 40-40-40 s » (gainage) */
+export const texteReps = (reps: number[], secondes?: boolean) => `${reps.join('-')}${secondes ? ' s' : reps.length === 1 && reps[0] <= 1 ? ' répétition' : ' répétitions'}`
+/** « 1 répétition », « 12 répétitions » */
+export const rep = (n: number | string) => `${n} répétition${Number(String(n).replace(',', '.')) >= 2 ? 's' : ''}`
 
 /** Historique des charges par exercice (3/12/2026), du plus ancien au plus récent, à partir des séances faites. */
 function historiqueMuscu(prevues: SeancePrevue[]): Map<string, FoisExo[]> {
@@ -32,7 +34,7 @@ function historiqueMuscu(prevues: SeancePrevue[]): Map<string, FoisExo[]> {
 
 export const useHistoriqueMuscu = () => useLiveQuery(async () => historiqueMuscu(await db.prevues.filter((p) => !!p.muscuFaite).toArray()))
 
-export const jourCourt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+export const jourCourt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
 export const kg = (x?: number) => (x === undefined ? '–' : `${formatNombre(x, x % 1 ? 1 : 0)} kg`)
 
 /** Petite courbe (une valeur par séance). */
@@ -54,7 +56,7 @@ function MiniCourbe({ valeurs }: { valeurs: number[] }) {
   )
 }
 
-/** Valeur suivie affichée : « 73 kg » (force estimée) ou « 45 s » / « 12 rép. » sans charge. */
+/** Valeur suivie affichée : « 73 kg » (force estimée) ou « 45 s » / « 12 répétitions » sans charge. */
 /** Couleur de l'écart avec la fois d'avant : vert en progrès, orange en recul */
 export const couleurEcart = (signe: number | undefined) => (signe === undefined ? 'var(--color-texte-3)' : signe > 0 ? 'var(--color-bon)' : signe < 0 ? 'var(--color-attention)' : 'var(--color-texte-2)')
 /**
@@ -75,8 +77,8 @@ export function LigneTonnage({ faite, date, historique }: { faite: { id: string;
 }
 
 /** Texte d'un record réel : « 75 kg × 5 » (« × 5 par jambe ») */
-export const texteSerie = (x: { kg: number; reps: number }, exo: ExoForce) => (exo.sansCharge ? `${x.reps}${exo.secondes ? ' s' : ' rép.'}` : `${formatNombre(x.kg, 1)} kg × ${x.reps}`)
-export const texteValeur = (v: number, exo: ExoForce) => (exo.sansCharge ? `${formatNombre(v)}${exo.secondes ? ' s' : ' rép.'}` : kg(Math.round(v)))
+export const texteSerie = (x: { kg: number; reps: number }, exo: ExoForce) => (exo.sansCharge ? (exo.secondes ? `${x.reps} s` : rep(x.reps)) : `${formatNombre(x.kg, 1)} kg × ${x.reps}`)
+export const texteValeur = (v: number, exo: ExoForce) => (exo.sansCharge ? (exo.secondes ? `${formatNombre(v)} s` : rep(formatNombre(v))) : kg(Math.round(v)))
 
 /**
  * Ta force au squat par rapport à ton poids (5/12/2026) : force estimée du squat ÷ poids du jour, et la même chose il y

@@ -40,13 +40,13 @@ describe('échauffement et évolution (5/12/2026)', () => {
     expect(evolutionExo({ charge: 60, reps: [10] }, undefined)).toBeUndefined()
     // Sans estimation (27/12/2026) : la charge, sinon les répétitions
     expect(ecartExo({ charge: 13, reps: [6, 6, 6] }, { charge: 12, reps: [8, 8, 8] }, {})).toEqual({ texte: '+1 kg', signe: 1 })
-    expect(ecartExo({ charge: 12, reps: [8, 8, 7] }, { charge: 12, reps: [7, 7, 7] }, {})).toEqual({ texte: '+2 rép.', signe: 1 })
+    expect(ecartExo({ charge: 12, reps: [8, 8, 7] }, { charge: 12, reps: [7, 7, 7] }, {})).toEqual({ texte: '+2 répétitions', signe: 1 })
     expect(ecartExo({ charge: 12, reps: [7, 7, 7] }, { charge: 12, reps: [7, 7, 7] }, {})).toEqual({ texte: '=', signe: 0 })
     expect(ecartExo({ reps: [45, 45] }, { reps: [40, 40] }, { sansCharge: true, secondes: true })?.texte).toBe('+5 s')
     // Tom, 31/12/2026 : 2 × 50 s après 3 × 45 s, c'est un progrès
     expect(ecartExo({ reps: [50, 50] }, { reps: [45, 45, 45] }, { sansCharge: true, secondes: true })).toEqual({ texte: '+5 s', signe: 1 })
     expect(ecartExo({ charge: 12, reps: [8, 8] }, { charge: 12, reps: [8, 8, 8] }, {})).toEqual({ texte: '=', signe: 0 })
-    expect(ecartExo({ charge: 12, reps: [8, 8] }, { charge: 12, reps: [7, 7, 7] }, {})).toEqual({ texte: '+1 rép./série', signe: 1 })
+    expect(ecartExo({ charge: 12, reps: [8, 8] }, { charge: 12, reps: [7, 7, 7] }, {})).toEqual({ texte: '+1 répétition par série', signe: 1 })
   })
 })
 

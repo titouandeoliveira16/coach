@@ -13,7 +13,8 @@ const NOMS = ['1 s', '2 s', '5 s', '10 s', '20 s', '30 s', '1 min', '2 min', '5 
 // 22/12/2026 (Titouan) : les 6 durées de ses repères et de son test : 1″, 10″, 30″, 1′, 3′, 12′
 const CLES = [1, 10, 30, 60, 180, 720]
 const nomDuree = (d: number) => (d < 60 ? `${d} s` : d < 3600 ? `${d / 60} min` : `${d / 3600} h`)
-const date = (j: string) => depuisJour(j).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: '2-digit' })
+// L'année seulement pour une date de plus de 10 mois (2/1/2027 : « 21 décembre 26 » se lisait mal)
+const date = (j: string) => depuisJour(j).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(j < decalerJour(aujourdhui(), -300) ? { year: 'numeric' } : {}) })
 
 interface Effort {
   w: number
@@ -62,7 +63,7 @@ export function CourbePuissance({ pied }: { pied?: ReactNode } = {}) {
               <p className="chiffre text-lg">{rec ? `${formatNombre(rec.w)} W` : '–'}</p>
               <p className="text-[11px] text-texte-3">{rec ? date(rec.date) : ' '}</p>
               {/* Record battu ces 6 dernières semaines : ▲ en vert */}
-              {rec && rec6 && rec6.w >= rec.w ? <p className="text-[11px] font-semibold text-bon">▲ 6 sem.</p> : <p className="text-[11px] text-texte-3">{rec6 ? `6 sem. : ${formatNombre(rec6.w)}` : '6 sem. : –'}</p>}
+              {rec && rec6 && rec6.w >= rec.w ? <p className="text-[11px] font-semibold text-bon">▲ 6 semaines</p> : <p className="text-[11px] text-texte-3">{rec6 ? `6 semaines : ${formatNombre(rec6.w)}` : '6 semaines : –'}</p>}
             </div>
           )
         })}

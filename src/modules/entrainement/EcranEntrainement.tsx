@@ -87,7 +87,7 @@ function AvecOnglets() {
   }, [cleSaison, fixe])
   if (fixe === undefined) return null
   if (lienEleve && !questionnaire.envoyeLe) return <Questionnaire lien={lienEleve} />
-  const date = new Date(`${aujourdhui()}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
+  const date = new Date(`${aujourdhui()}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
   return (
     <>
       <EnTete titre={onglet?.libelle ?? 'Entraînement'} aDroite={<BoutonsHaut chemin="/entrainement" date={onglet?.vers === '/entrainement/aujourdhui' ? date : undefined} />}>
