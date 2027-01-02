@@ -316,6 +316,8 @@ export interface ReglagesForce {
   experience?: 'jamais' | 'un-peu' | 'regulier'
   /** Tes haltères vont de … kg en … kg (1, 2 ou 2,5) : le pas des exercices aux haltères */
   pasHalteres?: number
+  /** Poids de ta barre (2/1/2027), pour les disques de chaque côté ; 20 kg par défaut */
+  barreKg?: number
   /** Bilans de 6 semaines déjà vus (numéro du dernier) */
   bilanVu?: number
 }

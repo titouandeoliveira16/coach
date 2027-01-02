@@ -2,7 +2,7 @@ import { decalerJour } from '../../../core/dates'
 import { forceEstimee, type ExoForce, type PeriodeForce } from './force'
 
 /** Une fois où l'exercice a été fait : date, charge (et une par série si elle a changé), répétitions, réserve. */
-export interface FoisExo { date: string; charge?: number; charges?: (number | null)[]; reps: number[]; reserve?: (number | null)[] }
+export interface FoisExo { date: string; charge?: number; charges?: (number | null)[]; reps: number[]; reserve?: (number | null)[]; approches?: { reps: number; kg: number }[] }
 
 /**
  * Valeur suivie d'un exercice (5/12/2026) : force estimée (ce que tu soulèverais une fois, Epley) si l'exercice est
@@ -19,10 +19,11 @@ export const seriesFaites = (f: Pick<FoisExo, 'charge' | 'charges' | 'reps'>) =>
 
 /**
  * Tonnage d'une séance (27/12/2026, demande de Titouan) : charge × répétitions de chaque série de travail, les deux
- * jambes comptées sur les exercices à une jambe ; échauffement et exercices au poids du corps à part.
+ * jambes comptées sur les exercices à une jambe ; les approches cochées comptent aussi (2/1/2027, par souci de
+ * standardisation) ; exercices au poids du corps à part.
  */
-export function tonnage(faite: Pick<FoisExo, 'charge' | 'charges' | 'reps'>[] , exos: ({ sansCharge?: boolean; unilateral?: boolean } | undefined)[]) {
-  return Math.round(faite.reduce((t, f, i) => (exos[i] && !exos[i]!.sansCharge ? t + seriesFaites(f).reduce((u, x) => u + x.kg * x.reps, 0) * (exos[i]!.unilateral ? 2 : 1) : t), 0))
+export function tonnage(faite: Pick<FoisExo, 'charge' | 'charges' | 'reps' | 'approches'>[] , exos: ({ sansCharge?: boolean; unilateral?: boolean } | undefined)[]) {
+  return Math.round(faite.reduce((t, f, i) => (exos[i] && !exos[i]!.sansCharge ? t + [...seriesFaites(f), ...(f.approches ?? [])].reduce((u, x) => u + x.kg * x.reps, 0) * (exos[i]!.unilateral ? 2 : 1) : t), 0))
 }
 
 /** La séance de muscu d'avant (sa date et ses exercices), retrouvée dans l'historique par exercice */

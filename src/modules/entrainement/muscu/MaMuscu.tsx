@@ -66,7 +66,7 @@ function Courbe({ fois, exo }: { fois: FoisExo[]; exo: ExoForce }) {
   )
 }
 
-/** Choix du pas des haltères (1, 2 ou 2,5 kg) : la charge monte de ce pas. */
+/** Choix du pas des haltères (1, 2 ou 2,5 kg) et du poids de la barre. */
 function PasHalteres() {
   const [force, modifier] = useReglage<ReglagesForce>('force', FORCE_DEFAUT)
   const pas = force.pasHalteres ?? 2
@@ -79,6 +79,13 @@ function PasHalteres() {
         ))}
       </div>
       <p className="mt-1.5 text-xs text-texte-3">La barre monte toujours de 2,5 kg.</p>
+      {/* Poids de la barre (2/1/2027) : pour les disques à mettre de chaque côté */}
+      <p className="mt-3 text-[15px] font-semibold">Ta barre pèse</p>
+      <div className="mt-2 flex gap-2">
+        {[10, 15, 20].map((v) => (
+          <button key={v} type="button" onClick={() => modifier({ barreKg: v })} className={`rounded-full border px-3 py-1.5 text-sm ${(force.barreKg ?? 20) === v ? 'border-muscu bg-muscu font-semibold text-encre' : 'border-bordure text-texte-2'}`}>{v} kg</button>
+        ))}
+      </div>
     </section>
   )
 }

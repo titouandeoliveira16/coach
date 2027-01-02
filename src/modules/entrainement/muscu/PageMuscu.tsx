@@ -9,6 +9,7 @@ import { useReglage } from '../../../core/reglages'
 import { enregistrer } from '../../../core/stockage'
 import { enregistrerSeance } from '../seances/donnees'
 import { chargeAjustee, chargeProposee, echauffementDe, etapesDe, exosDe, FORCE_DEFAUT, jambesLourdes, NOMS_PERIODES, preventionDe, progression, reposEntreSeries, repsDe, repsMaxDe, repsVisees, rpeMuscu, seriesDe, type ExoForce, type ReglagesForce, type SeanceForce } from './force'
+import { Disques } from './Disques'
 import { Picto } from './Picto'
 import { FinMuscu, useHistoriqueMuscu, VideoForme } from './SuiviMuscu'
 
@@ -24,7 +25,7 @@ const RESERVES = [0, 1, 2, 3]
  * Séance en cours gardée sur le téléphone (20/12/2026 : fermer l'appli, ou une mise à jour qui s'installe en arrière-plan,
  * remettait toute la séance à zéro) : charges, répétitions, réserves, séries cochées, échauffement et heure de début.
  */
-type Approche = { reps?: number; kg?: number }[]
+type Approche = { reps?: number; kg?: number; faite?: boolean }[]
 type EnCours = { saisies: Record<string, Saisie>; echauffe: boolean; debut?: string; approches?: Record<string, Approche> }
 const cleEnCours = (id?: string) => `muscu-en-cours:${id}`
 function lireEnCours(id?: string): EnCours | undefined {
@@ -51,6 +52,8 @@ export function PageMuscu() {
   const [finRepos, setFinRepos] = useState<number>()
   // Exercice dont la série vient d'être cochée : son repos se règle à −30 s / +30 s et reste retenu (27/12/2026)
   const [exoRepos, setExoRepos] = useState<string>()
+  // Repos court après une série d'approche (1 min), sans le réglage de l'exercice
+  const [reposCourt, setReposCourt] = useState(false)
   const [maintenant, setMaintenant] = useState(() => Date.now())
   useEffect(() => {
     if (!finRepos) return
@@ -146,6 +149,8 @@ export function PageMuscu() {
       ...(new Set(charges).size > 1 ? { charges } : {}),
       reps: faites.map((i) => x.reps[i] ?? cible(e)),
       ...(faites.some((i) => x.reserve[i] !== undefined) ? { reserve: faites.map((i) => x.reserve[i] ?? null) } : {}),
+      // Approches cochées (2/1/2027) : gardées pour le tonnage, pas pour la progression
+      ...(() => { const a = (approches[e.id] ?? []).filter((y) => y.faite && y.reps && y.kg).map((y) => ({ reps: y.reps!, kg: y.kg! })); return a.length ? { approches: a } : {} })(),
     }
   })
   const progressionDe = (e: ExoForce, f: ReturnType<typeof faiteDe>[number]) => progression(e, etatDe(e), {
@@ -156,7 +161,7 @@ export function PageMuscu() {
     const faite = !(saisies[e.id] ?? VIDE).faites[i]
     maj(e.id, (y) => ({ ...y, faites: { ...y.faites, [i]: faite } }))
     if (!faite) return
-    setMaintenant(Date.now()); setExoRepos(e.id); setFinRepos(Date.now() + reposDe(e.id) * 1000)
+    setMaintenant(Date.now()); setExoRepos(e.id); setReposCourt(false); setFinRepos(Date.now() + reposDe(e.id) * 1000)
     // Exercice fini (20/12/2026) : il reste ouvert pour noter la réserve de la dernière série ; « Exercice suivant »
     // ouvre le suivant (avant, il s'ouvrait tout seul et la réserve de la dernière série ne pouvait plus être notée)
   }
@@ -263,10 +268,19 @@ export function PageMuscu() {
                   {!e.sansCharge && (approches[e.id] || force.exos[e.id]?.approche || !!echauffementDe(e, chargeSerie(e, 0), e.id === exos[0]?.id).length) && (
                     <div className="mt-1.5">
                       <p className="text-[13px] text-texte-2">Échauffement : séries d'approche{e.unilateral ? ' (par jambe)' : ''}, repos court entre elles</p>
-                      <LignesApproche lignes={approcheDe(e, e.id === exos[0]?.id)} changer={(f) => majApproche(e, e.id === exos[0]?.id, f)} />
+                      <LignesApproche lignes={approcheDe(e, e.id === exos[0]?.id)} changer={(f) => majApproche(e, e.id === exos[0]?.id, f)}
+                        apresCoche={() => { setMaintenant(Date.now()); setExoRepos(e.id); setReposCourt(true); setFinRepos(Date.now() + 60_000) }} />
                     </div>
                   )}
                   {!e.sansCharge && !ch && <p className="mt-1 text-xs text-texte-3">1re fois : trouve la charge que tu peux soulever {cible(e)} fois en gardant {s.liste && s.legere && /3-4/.test(s.consigne ?? '') ? '3 ou 4' : '2'} répétitions en réserve.</p>}
+                  {/* Disques de chaque côté pour la prochaine série, approches comprises (2/1/2027, demande de Titouan) */}
+                  {!e.sansCharge && e.materiel.includes('barre') && (() => {
+                    const ap = approcheDe(e, e.id === exos[0]?.id)
+                    const ia = ap.findIndex((y) => !y.faite && y.kg)
+                    const is = seriesE(e).find((j) => !x.faites[j])
+                    const [titre, kg] = ia >= 0 ? [`Approche ${ia + 1}`, ap[ia].kg] : is !== undefined ? [`Série ${is + 1}`, chargeSerie(e, is)] : [undefined, undefined]
+                    return titre && kg ? <Disques total={kg} barre={force.barreKg ?? 20} titre={titre} /> : null
+                  })()}
                   {seriesE(e).map((i) => (
                     <div key={i}>
                       {/* Charge ajustée sur la série d'avant (20/12/2026) : dit pourquoi, la charge reste modifiable */}
@@ -348,13 +362,13 @@ export function PageMuscu() {
             <span className="text-[15px]">Repos <b className="text-2xl tabular-nums text-muscu">{Math.floor(resteRepos / 60)}:{String(resteRepos % 60).padStart(2, '0')}</b></span>
           ) : <span className="text-[15px] font-bold text-bon">C’est reparti</span>}
           <span className="flex items-center gap-1.5">
-            {resteRepos > 0 && exoRepos && <>
+            {resteRepos > 0 && exoRepos && !reposCourt && <>
               <button type="button" onClick={() => changerRepos(-30)} aria-label="30 secondes de repos en moins" className="h-9 rounded-lg bg-surface-2 px-2.5 text-sm font-semibold">−30 s</button>
               <button type="button" onClick={() => changerRepos(30)} aria-label="30 secondes de repos en plus" className="h-9 rounded-lg bg-surface-2 px-2.5 text-sm font-semibold">+30 s</button>
             </>}
             <button type="button" onClick={() => setFinRepos(undefined)} className="h-9 px-1.5 text-sm font-semibold text-texte-2">{resteRepos > 0 ? 'Passer' : 'OK'}</button>
           </span>
-          {resteRepos > 0 && exoRepos && <p className="basis-full text-xs text-texte-3">Repos {exos.find((x) => x.id === exoRepos)?.nom.toLowerCase() ?? ''} : {Math.floor(reposDe(exoRepos) / 60)}:{String(reposDe(exoRepos) % 60).padStart(2, '0')}, retenu pour la prochaine fois</p>}
+          {resteRepos > 0 && exoRepos && !reposCourt && <p className="basis-full text-xs text-texte-3">Repos {exos.find((x) => x.id === exoRepos)?.nom.toLowerCase() ?? ''} : {Math.floor(reposDe(exoRepos) / 60)}:{String(reposDe(exoRepos) % 60).padStart(2, '0')}, retenu pour la prochaine fois</p>}
           <p className="basis-full text-[13px] text-texte-2">Ensuite : {ensuite}</p>
         </div>
       )}
@@ -366,7 +380,7 @@ export function PageMuscu() {
  * Séries d'échauffement ou d'approche (27/12/2026, demande de Titouan) : répétitions et charge à taper, une série de plus
  * ou de moins. Elles ne comptent pas dans la progression ; l'appli les repropose la fois suivante.
  */
-function LignesApproche({ lignes, changer }: { lignes: Approche; changer: (f: (a: Approche) => Approche) => void }) {
+function LignesApproche({ lignes, changer, apresCoche }: { lignes: Approche; changer: (f: (a: Approche) => Approche) => void; apresCoche: () => void }) {
   const champ = 'h-9 rounded-lg border border-bordure bg-surface-2 px-2 text-right text-base'
   const nombre = (v: string) => (v ? Number(v.replace(',', '.')) : undefined)
   return (
@@ -374,14 +388,18 @@ function LignesApproche({ lignes, changer }: { lignes: Approche; changer: (f: (a
       {lignes.map((x, i) => (
         <div key={i} className="mt-1.5 flex items-center gap-1.5">
           <span className="w-[4.6rem] shrink-0 text-[13px] text-texte-3">Approche {i + 1}</span>
-          <input type="number" inputMode="numeric" aria-label={`Répétitions échauffement ${i + 1}`} value={x.reps ?? ''} onChange={(ev) => changer((a) => a.map((y, j) => (j === i ? { ...y, reps: nombre(ev.target.value) } : y)))} className={`${champ} w-14`} />
+          <input type="number" inputMode="numeric" aria-label={`Répétitions échauffement ${i + 1}`} value={x.reps ?? ''} onChange={(ev) => changer((a) => a.map((y, j) => (j === i ? { ...y, reps: nombre(ev.target.value) } : y)))} className={`${champ} w-[3.25rem]`} />
           <span className="text-[13px] text-texte-3">répétitions</span>
           <input type="number" inputMode="decimal" aria-label={`Charge échauffement ${i + 1}`} value={x.kg ?? ''} onChange={(ev) => changer((a) => a.map((y, j) => (j === i ? { ...y, kg: nombre(ev.target.value) } : y)))} className={`${champ} ml-1 w-16`} />
           <span className="text-[13px] text-texte-3">kg</span>
-          <button type="button" aria-label={`Retirer l'échauffement ${i + 1}`} onClick={() => changer((a) => a.filter((_, j) => j !== i))} className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg text-texte-3">×</button>
+          <button type="button" aria-label={`Approche ${i + 1} faite`} onClick={() => { changer((a) => a.map((y, j) => (j === i ? { ...y, faite: !y.faite } : y))); if (!x.faite) apresCoche() }}
+            className={`ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-extrabold ${x.faite ? 'bg-bon text-encre' : 'border-[1.5px] border-bordure text-texte-3'}`}>✓</button>
         </div>
       ))}
-      <button type="button" onClick={() => changer((a) => [...a, { reps: a.at(-1)?.reps, kg: a.at(-1)?.kg }])} className="mt-1.5 h-9 rounded-lg bg-surface-2 px-3 text-[13px] font-semibold text-muscu">+ une série</button>
+      <div className="mt-1.5 flex gap-2">
+        <button type="button" onClick={() => changer((a) => [...a, { reps: a.at(-1)?.reps, kg: a.at(-1)?.kg }])} className="h-9 rounded-lg bg-surface-2 px-3 text-[13px] font-semibold text-muscu">+ une approche</button>
+        {lignes.length > 0 && <button type="button" onClick={() => changer((a) => a.slice(0, -1))} className="h-9 rounded-lg bg-surface-2 px-3 text-[13px] font-semibold text-texte-2">− une approche</button>}
+      </div>
     </div>
   )
 }

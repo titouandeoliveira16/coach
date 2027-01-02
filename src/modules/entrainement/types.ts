@@ -300,7 +300,7 @@ export interface SeancePrevue {
   /** Muscu reliée à l'Entraînement (13/11/2026) : période, séries, répétitions, lieu */
   muscu?: import('./muscu/force').SeanceForce
   /** Muscu faite : charges et répétitions, exercice par exercice */
-  muscuFaite?: { id: string; charge?: number; charges?: (number | null)[]; reps: number[]; reserve?: (number | null)[] }[]
+  muscuFaite?: { id: string; charge?: number; charges?: (number | null)[]; reps: number[]; reserve?: (number | null)[]; approches?: { reps: number; kg: number }[] }[]
 }
 
 /** Un jour d'indisponibilité. */

@@ -27,7 +27,7 @@ function historiqueMuscu(prevues: SeancePrevue[]): Map<string, FoisExo[]> {
     if (p.statut !== 'faite' || !p.muscuFaite) continue
     for (const f of p.muscuFaite) {
       if (!f.reps.length) continue
-      res.set(f.id, [...(res.get(f.id) ?? []), { date: p.date, charge: f.charge, reps: f.reps, ...(f.charges ? { charges: f.charges } : {}), ...(f.reserve ? { reserve: f.reserve } : {}) }])
+      res.set(f.id, [...(res.get(f.id) ?? []), { date: p.date, charge: f.charge, reps: f.reps, ...(f.charges ? { charges: f.charges } : {}), ...(f.reserve ? { reserve: f.reserve } : {}), ...(f.approches ? { approches: f.approches } : {}) }])
     }
   }
   return res
@@ -63,7 +63,7 @@ export const couleurEcart = (signe: number | undefined) => (signe === undefined 
 /**
  * Tonnage de la séance et écart en % avec la séance d'avant (27/12/2026, demande de Titouan) : un repère du travail fait.
  */
-export function LigneTonnage({ faite, date, historique }: { faite: { id: string; charge?: number; charges?: (number | null)[]; reps: number[] }[]; date: string; historique: Map<string, FoisExo[]> | undefined }) {
+export function LigneTonnage({ faite, date, historique }: { faite: { id: string; charge?: number; charges?: (number | null)[]; reps: number[]; approches?: { reps: number; kg: number }[] }[]; date: string; historique: Map<string, FoisExo[]> | undefined }) {
   const t = tonnage(faite, faite.map((f) => exoParId(f.id)))
   if (!t) return null
   const av = seanceAvant(historique, date)
