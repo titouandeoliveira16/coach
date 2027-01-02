@@ -157,6 +157,23 @@ export function sontDoublons(a: Pick<Seance, 'id' | 'debut' | 'dureeSec' | 'spor
   return commun >= 0.5 * Math.min(pa[1] - pa[0], pb[1] - pb[0])
 }
 
+/**
+ * Même enregistrement envoyé deux fois (2/1/2027, Tom : la sortie de jeudi renvoyée par Zwift vendredi soir, avec une
+ * autre heure de départ) : même sport, même durée (±1 %, 30 s au moins), mêmes kJ et même distance (±1 %).
+ */
+export function memeEnregistrement(a: Pick<Seance, 'sport' | 'dureeSec' | 'kj' | 'distanceKm'>, b: typeof a) {
+  if (a.sport !== b.sport || !a.kj || !b.kj || !a.dureeSec || !b.dureeSec) return false
+  const proche = (x: number, y: number, tol: number) => Math.abs(x - y) <= tol
+  return proche(a.dureeSec, b.dureeSec, Math.max(30, 0.01 * a.dureeSec)) && proche(a.kj, b.kj, Math.max(2, 0.01 * a.kj))
+    && (a.distanceKm === undefined || b.distanceKm === undefined || proche(a.distanceKm, b.distanceKm, Math.max(0.2, 0.01 * a.distanceKm)))
+}
+
+/** La séance déjà enregistrée (dans les 3 jours d'avant ou d'après) dont celle-ci n'est qu'un renvoi. */
+export async function trouverRenvoi(s: Pick<Seance, 'id' | 'date' | 'sport' | 'dureeSec' | 'kj' | 'distanceKm'>) {
+  const proches = await db.seances.where('date').between(decalerJour(s.date, -3), decalerJour(s.date, 3), true, true).toArray()
+  return proches.find((x) => x.id !== s.id && memeEnregistrement(s, x))
+}
+
 export async function trouverDoublon(s: Pick<Seance, 'id' | 'date' | 'debut' | 'dureeSec' | 'sport' | 'idExterne' | 'autresIds'>) {
   const proches = await db.seances.where('date').between(decalerJour(s.date, -1), decalerJour(s.date, 1), true, true).toArray()
   return proches.find((x) => sontDoublons(s, x))

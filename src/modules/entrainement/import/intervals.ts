@@ -8,7 +8,7 @@ import { aujourdhui, decalerJour, versJour } from '../../../core/dates'
 import type { Profil } from '../../../core/profil'
 import { enregistrer } from '../../../core/stockage'
 import { CLE_PUBLIQUE, URL_SUPABASE, supabase } from '../../../core/supabase'
-import { chargerContexte, completerMetriques, aGarder, enregistrerSeance, fusionner, nettoyerDoublons, trouverDoublon } from '../seances/donnees'
+import { chargerContexte, completerMetriques, aGarder, enregistrerSeance, fusionner, nettoyerDoublons, trouverDoublon, trouverRenvoi } from '../seances/donnees'
 import { sportDepuisType } from '../sports'
 import type { MesureMatin, Seance, SeancePrevue } from '../types'
 import { meilleursEfforts, reechantillonner1Hz } from '../../../metrics/puissance'
@@ -197,6 +197,13 @@ async function importerActivites(depuis: string, surProgression?: (n: number) =>
       // Doublon (saisie manuelle, .FIT, ou même sortie vue par la montre et le compteur) :
       // on garde la version la plus riche et ton ressenti
       s = completerMetriques(s, c)
+      // Renvoi d'une sortie déjà reçue (autre identifiant, autre heure) : on la range derrière la première, sans la
+      // compter une 2e fois ni la prendre pour la séance du lendemain
+      const renvoi = await trouverRenvoi(s)
+      if (renvoi) {
+        await enregistrer(db.seances, { ...renvoi, autresIds: [...new Set([...(renvoi.autresIds ?? []), a.id])] })
+        continue
+      }
       const doublon = await trouverDoublon(s)
       if (doublon) {
         const [gardee, autre] = aGarder(s, doublon)
