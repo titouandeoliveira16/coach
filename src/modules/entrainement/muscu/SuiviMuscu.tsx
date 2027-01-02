@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { Video } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { aujourdhui, decalerJour } from '../../../core/dates'
@@ -220,7 +221,7 @@ export function VideoForme({ autre }: { autre?: ReactNode }) {
     <div className="mt-2">
       <div className="flex gap-2">
         <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-[13px] font-semibold text-texte-2">
-          🎥 Filmer
+          <Video className="mr-1.5 inline h-4 w-4 align-[-3px]" strokeWidth={1.8} aria-hidden />Filmer
           <input type="file" accept="video/*" capture="environment" className="hidden" onChange={(ev) => setVideo(ev.target.files?.[0])} />
         </label>
         {autre}
@@ -292,7 +293,7 @@ export function CarteBilanMuscu() {
   if (!b || b.n <= (force.bilanVu ?? 0)) return null
   return (
     <section className="entree rounded-[14px] border-[1.5px] border-muscu bg-surface p-4">
-      <p className="text-[17px] font-bold">💪 Bilan de tes 6 semaines de muscu</p>
+      <p className="text-[17px] font-bold">Bilan de tes 6 semaines de muscu</p>
       <p className="text-[13px] text-texte-2">{titreBilan(b)}</p>
       <DetailBilan b={b} />
       <p className="mt-2 text-xs text-texte-3">Force estimée : ce que tu soulèverais une seule fois. Gainage : ta meilleure série.</p>

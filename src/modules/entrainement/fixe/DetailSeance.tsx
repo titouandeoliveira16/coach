@@ -1,4 +1,5 @@
 import { duree } from '../../../core/format'
+import { MessageCircle } from 'lucide-react'
 import { IconeSport } from '../IconeSport'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
@@ -127,7 +128,7 @@ export function DetailSeance({ p, jours, prevues, onFermer, onMessage }: {
               </div>
             ))}
           {entraineur && (
-            <Bouton variante="secondaire" onClick={() => { onFermer(); navigate(CHEMIN_MESSAGES, { state: { seance: { date: p.date, titre: p.titre } } }) }}>💬 En parler à mon entraîneur</Bouton>
+            <Bouton variante="secondaire" onClick={() => { onFermer(); navigate(CHEMIN_MESSAGES, { state: { seance: { date: p.date, titre: p.titre } } }) }}><MessageCircle className="mr-1.5 inline h-4 w-4 align-[-3px]" strokeWidth={2} aria-hidden />En parler à mon entraîneur</Bouton>
           )}
           {/* Fiche allégée (audit du 16/12/2026) : un seul bouton pour déplacer ou annuler, le reste derrière « ⋯ » */}
           {p.statut === 'prevue' && <Bouton variante="secondaire" onClick={() => setMode('annuler')}>↔ Changer de jour ou annuler</Bouton>}

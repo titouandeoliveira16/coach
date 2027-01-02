@@ -117,13 +117,13 @@ export function Deroule({ etapes, sansProfil = false }: { etapes: Etape[]; sansP
           if (!lignes.length) return null
           const total = e.reduce((t, x) => t + x.dureeSec, 0)
           return (
-            <div className="px-3 py-2.5">
-              {titre && <p className="text-xs font-bold uppercase tracking-wider text-texte-3">{titre} · {dureeCourte(total)}</p>}
+            <div className="py-2">
+              {titre && <p className="text-[13px] font-bold text-texte-2">{titre} · {dureeCourte(total)}</p>}
               <ul className="mt-0.5">{lignes.map(ligne)}</ul>
             </div>
           )
         }
-        if (!d) return <div className="mt-2 rounded-xl bg-surface-2 text-sm">{partie('', etapes)}</div>
+        if (!d) return <div className="mt-1 text-sm">{partie('', etapes)}</div>
         // Cœur : chaque série d'efforts en gros, ses watts, sa récup ; l'heure de départ de chaque bloc s'ils sont peu
         // nombreux et longs (≥ 3′)
         const reps = d.coeur.filter((e) => e.repetition).map((e) => ({ e, l: ligneRepetition(e) }))
@@ -131,11 +131,12 @@ export function Deroule({ etapes, sansProfil = false }: { etapes: Etape[]; sansP
         const effort = reps[0]?.l.effort ?? d.coeur.map((e) => sousDe1(e)).reduce((a, b) => ((b.w ?? 0) > (a.w ?? 0) ? b : a))
         const departs = deplier(d.coeur).filter((x) => x.dureeSec >= 180 && (reps.length ? reps.some(({ l }) => l.effort.libelle === x.libelle && l.effort.w === x.w) : x.w === effort.w))
         const teinte = col(effort)
+        // Plus de fond gris autour (audit du 2/1/2027 : carte dans une carte) : seul le cœur reste encadré
         return (
-          <div className="mt-2 rounded-xl bg-surface-2 text-sm">
+          <div className="mt-1 text-sm">
             {partie('Échauffement', d.avant)}
-            <div className="mx-1.5 rounded-xl border-[1.5px] px-3 py-2.5" style={{ borderColor: `${teinte}8c`, background: `${teinte}1a` }}>
-              <p className="text-xs font-bold uppercase tracking-wider" style={{ color: teinte }}>Cœur de séance · {dureeCourte(d.finCoeur - d.debutCoeur)}</p>
+            <div className="-mx-1 rounded-xl border-[1.5px] px-3 py-2.5" style={{ borderColor: `${teinte}8c`, background: `${teinte}1a` }}>
+              <p className="text-[13px] font-bold" style={{ color: teinte }}>Cœur de séance · {dureeCourte(d.finCoeur - d.debutCoeur)}</p>
               {d.coeur.map((e, k) => {
                 const rep = e.repetition ? ligneRepetition(e) : undefined
                 const c = rep?.effort ?? e

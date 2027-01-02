@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { Lock } from 'lucide-react'
 import { Carte } from '../core/ui/Carte'
 import { activerVerrou, deverrouiller, faceIdDisponible, lireVerrou, retirerVerrou, verrouActif } from '../core/verrou'
 
@@ -39,7 +40,7 @@ export function Verrou({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-center p-6">
       <Carte>
-        <p className="text-center text-4xl" aria-hidden>🔒</p>
+        <Lock className="mx-auto h-10 w-10 text-texte-2" strokeWidth={1.8} aria-hidden />
         <p className="mt-2 text-center text-lg font-semibold">Budget verrouillé</p>
         <button type="button" onClick={ouvrir} className="mt-4 min-h-12 w-full rounded-xl bg-accent py-3 font-semibold text-encre">Ouvrir avec Face ID</button>
         {erreur && <p role="alert" className="mt-2 text-center text-sm text-mauvais">{erreur}</p>}

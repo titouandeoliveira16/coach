@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { ClipboardCheck } from 'lucide-react'
 import { Feuille } from '../../../core/ui/Feuille'
 import { ficheCourte, type QuestionnaireEnvoye } from './questions'
 
 /** Questionnaire reçu, dans les messages (maquette 10 du 13/12/2026) : fiche courte, points à surveiller, puis tout. */
 export function FicheQuestionnaire({ q, nom, mien }: { q: QuestionnaireEnvoye; nom: string; mien: boolean }) {
   const [tout, setTout] = useState(false)
-  if (mien) return <p className="text-[15px] font-semibold">📋 Questionnaire envoyé à ton entraîneur ✓</p>
+  if (mien) return <p className="flex items-center gap-1.5 text-[15px] font-semibold"><ClipboardCheck className="h-5 w-5 shrink-0" strokeWidth={1.8} aria-hidden />Questionnaire envoyé à ton entraîneur</p>
   return (
     <div className="w-[min(78vw,20rem)]">
       <b className="block text-base">Questionnaire de {nom}</b>

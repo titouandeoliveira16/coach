@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { IconeReglages } from '../../core/ui/icones'
 import { EnTete } from '../../core/ui/EnTete'
 
 /** Une rubrique repliable. */
@@ -30,7 +31,7 @@ export function ModeEmploi() {
         <Rubrique titre="L'idée en 30 secondes" ouverte>
           <p>Ta <b className="text-texte">saison vélo</b> est écrite à la main par ton entraîneur, jusqu'à ton objectif. L'appli te la montre jour par jour et adapte la séance du jour à ta forme du matin.</p>
           <p>Ton travail : <b className="text-texte">30 secondes le matin</b>, et noter ton ressenti après chaque séance.</p>
-          <p>L'appli s'ouvre sur <b className="text-texte">Aujourd'hui</b>. Les onglets sont en bas, les réglages en haut à droite (⚙️).</p>
+          <p>L'appli s'ouvre sur <b className="text-texte">Aujourd'hui</b>. Les onglets sont en bas, les réglages en haut à droite (<IconeReglages className="inline h-4 w-4 align-[-2px]" />).</p>
         </Rubrique>
 
         <Rubrique titre="Chaque matin : Aujourd'hui">

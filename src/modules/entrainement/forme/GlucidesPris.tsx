@@ -60,7 +60,7 @@ export function GlucidesPris({ s }: { s: Seance }) {
           <span className="text-texte-2">Glucides</span>
           <span className="whitespace-nowrap tabular-nums"><b>{prise.pris} g</b> sur {prise.prevus}{prise.gph && prise.pris ? ` · ${Math.round(prise.pris / heures)} g/h` : ''}</span>
         </button>
-        <p className="mt-1.5 rounded-r-lg border-l-[3px] px-3 py-2 text-sm leading-snug" style={{ borderColor: v.couleur, background: `color-mix(in srgb, ${v.couleur} 10%, transparent)` }}>
+        <p className="mt-1.5 rounded-lg px-3 py-2 text-sm leading-snug" style={{ background: `color-mix(in srgb, ${v.couleur} 10%, transparent)` }}>
           <b style={{ color: v.couleur }}>{v.titre}</b>{v.texte && ` ${v.texte}`}
           {(prise.gph !== undefined || cas === 'mal') && <> Prochaine sortie longue : {prochaine(c.palier, palier)}.</>}
           <Aide titre="Ton ventre" texte={AIDES.ventre} />

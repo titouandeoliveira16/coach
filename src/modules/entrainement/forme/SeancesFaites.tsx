@@ -172,7 +172,7 @@ function SeanceFaite({ s }: { s: Seance }) {
             </div>
           )}
           {info?.alerte && (
-            <p className="mt-2 rounded-r-lg border-l-[3px] border-attention bg-attention/10 px-3 py-2 text-sm">
+            <p className="mt-2 rounded-lg bg-attention/10 px-3 py-2 text-sm">
               <b className="text-attention">1er seuil peut-être un peu haut.</b> Contacte ton entraîneur.
               <Aide titre="Dérive du pouls" texte={AIDES.alerteDerive} />
             </p>
@@ -217,8 +217,8 @@ function SeanceFaite({ s }: { s: Seance }) {
   )
 }
 
-/** Petit titre de zone de la carte (maquette C) : capitales discrètes. */
-const TITRE_ZONE = 'mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-texte-3'
+/** Petit titre de zone de la carte, en minuscules et en gras (audit du 2/1/2027). */
+const TITRE_ZONE = 'mb-2 text-[13px] font-bold text-texte-2'
 
 /** Repères sous la barre du ressenti : sous 0, 3, 5 et 10, chacun centré sous son chiffre. */
 const LEGENDE_RPE: [number, string][] = [[0, 'repos'], [3, 'modéré'], [5, 'dur'], [10, 'max']]

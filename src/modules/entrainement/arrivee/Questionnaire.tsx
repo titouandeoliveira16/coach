@@ -92,7 +92,7 @@ export function Questionnaire({ lien }: { lien: Lien }) {
         setErreur(undefined)
         try {
           const le = new Date().toISOString()
-          await envoyerQuestionnaire(lien, `📋 Mon questionnaire est rempli : mes réponses sont dans la fiche.`, preparerEnvoi(r, etat.autre ?? '', le))
+          await envoyerQuestionnaire(lien, `Mon questionnaire est rempli : mes réponses sont dans la fiche.`, preparerEnvoi(r, etat.autre ?? '', le))
           await modifier({ envoyeLe: le, reponses: r })
           await remplirProfil(r)
         } catch (e) {

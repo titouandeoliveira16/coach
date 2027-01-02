@@ -24,7 +24,7 @@ describe('petits moments de victoire', () => {
     expect(v.find((x) => x.type === 'record')!.texte).toContain('+11 W')
     expect(v.some((x) => x.id === 'seance-b')).toBe(false)
     const c = await celebrationDuJour()
-    expect(c?.type).toBe('seance')
+    expect(['record', 'test']).toContain(c?.type) // une vraie réussite passe avant la séance tenue
     await marquerVue(c!)
     expect(await celebrationDuJour()).toBeNull()
     vi.useRealTimers()

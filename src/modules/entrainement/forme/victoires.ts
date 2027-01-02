@@ -91,8 +91,8 @@ export async function celebrationDuJour(): Promise<Victoire | null> {
   const vues = await lireVues()
   if (vues.jour === jour) return null
   const recentes = (await victoiresRecentes(3, jour)).filter((x) => !vues.ids.includes(x.id))
-  // La séance tenue passe en premier
-  return recentes.find((x) => x.type === 'seance') ?? recentes[0] ?? null
+  // Un record ou un test en hausse passe en premier (c'est lui qui a droit aux confettis), puis la séance tenue
+  return recentes.find((x) => x.type === 'record' || x.type === 'test') ?? recentes.find((x) => x.type === 'seance') ?? recentes[0] ?? null
 }
 
 export async function marquerVue(v: Victoire) {

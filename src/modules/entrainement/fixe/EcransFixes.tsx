@@ -1,4 +1,5 @@
 import { retablirPrevue } from '../plan/donnees'
+import { Flag } from 'lucide-react'
 import { chargerContexte, kjDe } from '../seances/donnees'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -171,7 +172,7 @@ export function SemaineFixe({ saison }: { saison: SaisonFixe }) {
             const faite = p.statut === 'faite'
             return (
               <button key={p.id} type="button" onClick={() => setChoisie(p)}
-                className={`presse flex w-full items-center gap-2.5 rounded-xl border-l-[3px] px-3 py-2 text-left ${estAuj ? 'border-accent bg-accent/10' : 'border-transparent bg-surface'}`}>
+                className={`presse flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left ${estAuj ? 'bg-accent/15' : 'bg-surface'}`}>
                 <span className="w-16 shrink-0 text-xs leading-tight text-texte-3">{nomJ}</span>
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 block text-sm leading-snug font-semibold">{insecable(p.titre.replace(/ \(fait\)$/, '').replace(sousMuscu.length ? / \+ muscu\b.*$/i : /$^/, ''))}</span>
@@ -267,7 +268,7 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
           <div className="mt-1.5 flex items-end justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[13px] text-texte-3">Prochaine course</p>
-              <p className="line-clamp-2 text-[17px] leading-snug font-bold">🏁 {prochaine.nom}</p>
+              <p className="line-clamp-2 text-[17px] leading-snug font-bold"><Flag className="mr-1 inline h-4 w-4 align-[-2px]" strokeWidth={2.2} aria-hidden />{prochaine.nom}</p>
             </div>
             <div className="shrink-0 text-right">
               <b className="block text-[26px] leading-tight font-extrabold tabular-nums">{dans === 0 ? 'Aujourd’hui' : dans < 21 ? `${dans} j` : `${Math.round(dans / 7)} semaines`}</b>
@@ -296,7 +297,7 @@ export function SaisonFixeEcran({ saison }: { saison: SaisonFixe }) {
             <span className="shrink-0 text-[13px] text-texte-3">semaine {actuelle - enCours.de + 1} sur {enCours.a - enCours.de + 1}</span>
           </p>
         )}
-        {suivante && <p className="mt-2.5 border-t border-bordure pt-2 text-[13px] text-texte-3">Puis : 🏁 {suivante.nom} le {longue(suivante.jour)}</p>}
+        {suivante && <p className="mt-2.5 border-t border-bordure pt-2 text-[13px] text-texte-3">Puis : <Flag className="inline h-3.5 w-3.5 align-[-2px]" strokeWidth={2} aria-hidden /> {suivante.nom} le {longue(suivante.jour)}</p>}
       </Carte>
       <Carte>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[13px] text-texte-2">

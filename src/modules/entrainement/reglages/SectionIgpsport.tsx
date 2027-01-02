@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { TriangleAlert } from 'lucide-react'
 import { depuis, pluriel } from '../../../core/format'
 import { useSynchro } from '../../../core/synchro'
 import { Bouton } from '../../../core/ui/Bouton'
@@ -36,7 +37,7 @@ export function SectionIgpsport() {
     r.erreur ?? `✓ ${pluriel(r.envoyees, 'sortie envoyée', 'sorties envoyées')}${r.reste ? ` · encore ${r.reste} dans ton historique : elles arrivent toutes seules, par paquets, toutes les 15 min` : ''}.`
 
   const resume = !session ? 'Connecte-toi à ton compte'
-    : etat?.relie ? (etat.erreur ? <span className="text-attention">⚠︎ {etat.erreur}</span>
+    : etat?.relie ? (etat.erreur ? <span className="text-attention"><TriangleAlert className="mr-1 inline h-4 w-4 align-[-3px]" strokeWidth={2} aria-hidden />{etat.erreur}</span>
       : <span className="text-nutrition">✓ Relié{etat.derniereSynchro ? ` · ${depuis(etat.derniereSynchro)}` : ''}{etat.reste ? ` · historique : encore ${etat.reste}` : ''}</span>)
     : etat ? 'Pas relié' : ''
 

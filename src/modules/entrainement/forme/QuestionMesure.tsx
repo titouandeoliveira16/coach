@@ -37,6 +37,6 @@ export function QuestionMesure() {
 }
 
 function texte(d: ValeurDouteuse) {
-  if (d.cle === 'fcRepos') return `💓 Ton pouls au repos est très haut ce matin (${d.valeur} bpm, contre ${d.habitude} d'habitude).`
-  return `💓 Ta VFC est très ${d.valeur < d.habitude ? 'basse' : 'haute'} ce matin (${d.valeur} ms, contre ${d.habitude} d'habitude).`
+  if (d.cle === 'fcRepos') return `Ton pouls au repos est très haut ce matin (${d.valeur} bpm, contre ${d.habitude} d'habitude).`
+  return `Ta VFC est très ${d.valeur < d.habitude ? 'basse' : 'haute'} ce matin (${d.valeur} ms, contre ${d.habitude} d'habitude).`
 }

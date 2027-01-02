@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { Watch } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { aujourdhui, decalerJour } from '../../../core/dates'
@@ -331,12 +332,12 @@ export function PageMuscu() {
         <p className="mt-4 rounded-xl bg-surface px-3 py-3 text-center text-sm text-texte-2">Séance prévue le {new Date(`${p.date}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} : tu pourras la commencer ce jour-là.</p>
       ) : !fin ? (
         <>
-        <p className="mt-4 text-center text-[13px] text-texte-2">⌚ Montre lancée en activité <b className="text-texte">Musculation</b> ? Sinon la séance ne compte pas dans ta charge.</p>
+        <p className="mt-4 text-center text-[13px] text-texte-2"><Watch className="mr-1 inline h-4 w-4 align-[-3px]" strokeWidth={1.8} aria-hidden />Montre lancée en activité <b className="text-texte">Musculation</b> ? Sinon la séance ne compte pas dans ta charge.</p>
         <button type="button" onClick={() => setFin(true)} className="mt-2 min-h-12 w-full rounded-xl bg-muscu text-base font-bold text-encre">Terminer la séance</button>
         </>
       ) : (
         <div className="mt-4 rounded-2xl bg-surface p-3">
-          <p className="text-lg font-extrabold">Séance terminée 💪</p>
+          <p className="text-lg font-extrabold">Séance terminée</p>
           <FinMuscu lignes={faiteDe().map((f) => { const e = exos.find((x) => x.id === f.id)!; return { f, exo: e, suite: f.reps.length ? progressionDe(e, f).texte : '' } })} date={p.date} historique={historique} />
           <button type="button" onClick={terminer} className="mt-3 min-h-12 w-full rounded-xl bg-muscu text-base font-bold text-encre">Enregistrer</button>
         </div>
