@@ -8,7 +8,7 @@ import { formatNombre } from '../../../core/format'
 import { useReglage } from '../../../core/reglages'
 import { enregistrer } from '../../../core/stockage'
 import { enregistrerSeance } from '../seances/donnees'
-import { chargeAjustee, chargeProposee, echauffementDe, etapesDe, exosDe, FORCE_DEFAUT, jambesLourdes, NOMS_PERIODES, preventionDe, progression, reposEntreSeries, repsDe, repsMaxDe, repsVisees, rpeMuscu, seriesDe, type ExoForce, type ReglagesForce, type SeanceForce } from './force'
+import { estHalteres, chargeAjustee, chargeProposee, echauffementDe, etapesDe, exosDe, FORCE_DEFAUT, jambesLourdes, NOMS_PERIODES, preventionDe, progression, reposEntreSeries, repsDe, repsMaxDe, repsVisees, rpeMuscu, seriesDe, type ExoForce, type ReglagesForce, type SeanceForce } from './force'
 import { Disques } from './Disques'
 import { Picto } from './Picto'
 import { FinMuscu, useHistoriqueMuscu, VideoForme } from './SuiviMuscu'
@@ -116,7 +116,7 @@ export function PageMuscu() {
     if (approches[e.id]) return approches[e.id]
     const ch = chargeSerie(e, 0)
     const der = force.exos[e.id]?.approche
-    const pas = Math.max(2.5, e.pas || 1)
+    const pas = estHalteres(e) && e.pas ? e.pas : Math.max(2.5, e.pas || 1)
     if (der?.length && ch) return der.map((x) => ({ reps: x.reps, kg: x.part ? Math.max(pas, Math.round((x.part * ch) / pas) * pas) : undefined }))
     return echauffementDe(e, ch, premierExo)
   }
@@ -274,12 +274,13 @@ export function PageMuscu() {
                   )}
                   {!e.sansCharge && !ch && <p className="mt-1 text-xs text-texte-3">1re fois : trouve la charge que tu peux soulever {cible(e)} fois en gardant {s.liste && s.legere && /3-4/.test(s.consigne ?? '') ? '3 ou 4' : '2'} répétitions en réserve.</p>}
                   {/* Disques de chaque côté pour la prochaine série, approches comprises (2/1/2027, demande de Titouan) */}
-                  {!e.sansCharge && e.materiel.includes('barre') && (() => {
+                  {!e.sansCharge && (e.materiel.includes('barre') || estHalteres(e)) && (() => {
                     const ap = approcheDe(e, e.id === exos[0]?.id)
                     const ia = ap.findIndex((y) => !y.faite && y.kg)
                     const is = seriesE(e).find((j) => !x.faites[j])
                     const [titre, kg] = ia >= 0 ? [`Approche ${ia + 1}`, ap[ia].kg] : is !== undefined ? [`Série ${is + 1}`, chargeSerie(e, is)] : [undefined, undefined]
-                    return titre && kg ? <Disques total={kg} barre={force.barreKg ?? 20} titre={titre} /> : null
+                    const h = !e.materiel.includes('barre')
+                    return titre && kg ? <Disques total={kg} barre={h ? force.poigneeKg ?? 2 : force.barreKg ?? 20} titre={titre} haltere={h} /> : null
                   })()}
                   {seriesE(e).map((i) => (
                     <div key={i}>

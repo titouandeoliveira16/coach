@@ -151,7 +151,7 @@ const EXOS_SUIVIS: ExoForce[] = [
 ]
 export const TOUS_EXOS = [...EXOS.salle, ...EXOS.maison, ...EXOS_SUIVIS]
 /** Exercice aux haltères (pas la barre) : son pas suit le réglage « haltères de … kg en … kg ». */
-const estHalteres = (e: ExoForce) => !e.sansCharge && e.materiel.includes('haltère') && !e.materiel.includes('barre')
+export const estHalteres = (e: ExoForce) => !e.sansCharge && !!e.materiel?.includes('haltère') && !e.materiel.includes('barre')
 /** Séries et répétitions d'un exercice : les siennes (saison écrite à la main), sinon celles de la séance. */
 export const seriesDe = (s: Pick<SeanceForce, 'series' | 'liste'>, id: string) => s.liste?.find((x) => x.id === id)?.series ?? s.series
 export const repsDe = (s: Pick<SeanceForce, 'reps' | 'liste'>, id: string) => s.liste?.find((x) => x.id === id)?.reps ?? s.reps
@@ -318,6 +318,8 @@ export interface ReglagesForce {
   pasHalteres?: number
   /** Poids de ta barre (2/1/2027), pour les disques de chaque côté ; 20 kg par défaut */
   barreKg?: number
+  /** Poids de la poignée de tes haltères réglables (2/1/2027) ; 2 kg par défaut */
+  poigneeKg?: number
   /** Bilans de 6 semaines déjà vus (numéro du dernier) */
   bilanVu?: number
 }
@@ -367,8 +369,8 @@ export const dureeForce = (s: SeanceForce) =>
  */
 export function echauffementDe(exo: ExoForce, charge: number | undefined, premier: boolean): { reps: number; kg: number }[] {
   if (exo.sansCharge || !charge) return []
-  // Toujours au 2,5 kg (27/12/2026, demande de Titouan : les disques de la salle), même aux haltères
-  const pas = Math.max(2.5, exo.pas || 1)
+  // Au 2,5 kg à la barre (27/12/2026, les disques de la salle) ; aux haltères, leur pas (2/1/2027 : de 2 en 2 à la maison)
+  const pas = estHalteres(exo) && exo.pas ? exo.pas : Math.max(2.5, exo.pas || 1)
   const kg = (x: number) => Math.max(pas, Math.round((charge * x) / pas) * pas)
   // Montée en gamme, des répétitions qui baissent quand la charge monte (30/12/2026, façon de Titouan) : au 1er exercice
   // 15 à vide (barre seule, 20 kg), 12, 10 puis 8 ; aux suivants, déjà chauds, 12 puis 8. Charges légères (70 % au plus)

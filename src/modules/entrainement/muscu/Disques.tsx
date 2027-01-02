@@ -1,9 +1,9 @@
 import { formatNombre } from '../../../core/format'
-import { disquesParCote } from './disques'
+import { disquesParCote, DISQUES, DISQUES_HALTERE } from './disques'
 
-/** La barre vue de face, un côté : les disques à glisser, dans l'ordre, et leur poids en clair. */
-export function Disques({ total, barre, titre }: { total: number; barre: number; titre: string }) {
-  const { disques, reste } = disquesParCote(total, barre)
+/** La barre (ou un haltère, la moitié de sa poignée) vue de face, un côté : les disques à glisser, dans l'ordre, et leur poids en clair. */
+export function Disques({ total, barre, titre, haltere }: { total: number; barre: number; titre: string; haltere?: boolean }) {
+  const { disques, reste } = disquesParCote(total, barre, haltere ? DISQUES_HALTERE : DISQUES)
   const H = 58
   return (
     <div className="mt-2 flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2">
@@ -18,11 +18,11 @@ export function Disques({ total, barre, titre }: { total: number; barre: number;
         }, { x: 29, el: [] }).el}
       </svg>
       <span className="min-w-0 flex-1 text-[13px] leading-snug text-texte-2">
-        <span className="block">{titre} · <b className="text-texte">{formatNombre(total, 2)} kg</b></span>
+        <span className="block">{titre} · <b className="text-texte">{formatNombre(total, 2)} kg</b>{haltere ? ' par haltère' : ''}</span>
         <span className="block">
           {disques.length
             ? <>De chaque côté : <b className="text-texte">{disques.map((d) => formatNombre(d.kg, 2)).join(' + ')}</b></>
-            : 'Barre seule'}
+            : haltere ? 'Poignée seule' : 'Barre seule'}
           {reste > 0 ? ` (+${formatNombre(reste, 2)} kg impossible)` : ''}
         </span>
       </span>

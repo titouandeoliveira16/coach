@@ -86,6 +86,12 @@ function PasHalteres() {
           <button key={v} type="button" onClick={() => modifier({ barreKg: v })} className={`rounded-full border px-3 py-1.5 text-sm ${(force.barreKg ?? 20) === v ? 'border-muscu bg-muscu font-semibold text-encre' : 'border-bordure text-texte-2'}`}>{v} kg</button>
         ))}
       </div>
+      <p className="mt-3 text-[15px] font-semibold">La poignée de tes haltères pèse</p>
+      <div className="mt-2 flex gap-2">
+        {[1.5, 2, 2.5, 3].map((v) => (
+          <button key={v} type="button" onClick={() => modifier({ poigneeKg: v })} className={`rounded-full border px-3 py-1.5 text-sm ${(force.poigneeKg ?? 2) === v ? 'border-muscu bg-muscu font-semibold text-encre' : 'border-bordure text-texte-2'}`}>{formatNombre(v, 1)} kg</button>
+        ))}
+      </div>
     </section>
   )
 }
