@@ -249,7 +249,7 @@ export function preparerEnvoi(r: Reponses, autre: string, envoyeLe: string): Que
 
 /** « Lundi non · Mardi 1 h 30 · … · Dim plus (longue) » */
 export const detailJours = (j: Jours) =>
-  j.min.map((m, i) => `${NOMS_JOURS[i]} ${libelleDuree(m).toLowerCase()}${i === j.longue ? ' (longue)' : ''}`).join(' · ') + ` — ${resumeJours(j)}`
+  j.min.map((m, i) => `${NOMS_JOURS[i]} ${libelleDuree(m).toLowerCase()}${i === j.longue ? ' (longue)' : ''}`).join(' · ') + ` · ${resumeJours(j)}`
 
 /** Fiche courte en tête des messages de l'entraîneur. */
 export function ficheCourte(q: QuestionnaireEnvoye) {
