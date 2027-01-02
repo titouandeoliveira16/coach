@@ -320,6 +320,8 @@ export interface ReglagesForce {
   barreKg?: number
   /** Poids de la poignée de tes haltères réglables (2/1/2027) ; 2 kg par défaut */
   poigneeKg?: number
+  /** Disques d'haltère que tu as (2/1/2027) ; tous par défaut */
+  disquesHalteres?: number[]
   /** Bilans de 6 semaines déjà vus (numéro du dernier) */
   bilanVu?: number
 }

@@ -280,7 +280,7 @@ export function PageMuscu() {
                     const is = seriesE(e).find((j) => !x.faites[j])
                     const [titre, kg] = ia >= 0 ? [`Approche ${ia + 1}`, ap[ia].kg] : is !== undefined ? [`Série ${is + 1}`, chargeSerie(e, is)] : [undefined, undefined]
                     const h = !e.materiel.includes('barre')
-                    return titre && kg ? <Disques total={kg} barre={h ? force.poigneeKg ?? 2 : force.barreKg ?? 20} titre={titre} haltere={h} /> : null
+                    return titre && kg ? <Disques total={kg} barre={h ? force.poigneeKg ?? 2 : force.barreKg ?? 20} titre={titre} haltere={h} possedes={force.disquesHalteres} /> : null
                   })()}
                   {seriesE(e).map((i) => (
                     <div key={i}>

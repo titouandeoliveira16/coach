@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { aujourdhui } from '../../../core/dates'
 import { db } from '../../../core/db'
+import { DISQUES_HALTERE } from './disques'
 import { formatNombre } from '../../../core/format'
 import { useReglage } from '../../../core/reglages'
 import { Aide } from '../../../core/ui/Aide'
@@ -91,6 +92,14 @@ function PasHalteres() {
         {[1.5, 2, 2.5, 3].map((v) => (
           <button key={v} type="button" onClick={() => modifier({ poigneeKg: v })} className={`rounded-full border px-3 py-1.5 text-sm ${(force.poigneeKg ?? 2) === v ? 'border-muscu bg-muscu font-semibold text-encre' : 'border-bordure text-texte-2'}`}>{formatNombre(v, 1)} kg</button>
         ))}
+      </div>
+      <p className="mt-3 text-[15px] font-semibold">Tes disques d'haltère</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {DISQUES_HALTERE.map(({ kg: v }) => {
+          const a = force.disquesHalteres ?? DISQUES_HALTERE.map((d) => d.kg)
+          const oui = a.includes(v)
+          return <button key={v} type="button" aria-pressed={oui} onClick={() => modifier({ disquesHalteres: oui ? a.filter((x) => x !== v) : [...a, v] })} className={`rounded-full border px-3 py-1.5 text-sm ${oui ? 'border-muscu bg-muscu font-semibold text-encre' : 'border-bordure text-texte-2'}`}>{formatNombre(v, 2)} kg</button>
+        })}
       </div>
     </section>
   )

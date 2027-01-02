@@ -2,8 +2,9 @@ import { formatNombre } from '../../../core/format'
 import { disquesParCote, DISQUES, DISQUES_HALTERE } from './disques'
 
 /** La barre (ou un haltère, la moitié de sa poignée) vue de face, un côté : les disques à glisser, dans l'ordre, et leur poids en clair. */
-export function Disques({ total, barre, titre, haltere }: { total: number; barre: number; titre: string; haltere?: boolean }) {
-  const { disques, reste } = disquesParCote(total, barre, haltere ? DISQUES_HALTERE : DISQUES)
+export function Disques({ total, barre, titre, haltere, possedes }: { total: number; barre: number; titre: string; haltere?: boolean; possedes?: number[] }) {
+  const jeu = haltere ? DISQUES_HALTERE.filter((d) => !possedes?.length || possedes.includes(d.kg)) : DISQUES
+  const { disques, reste } = disquesParCote(total, barre, jeu)
   const H = 58
   return (
     <div className="mt-2 flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2">
