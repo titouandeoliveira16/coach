@@ -274,7 +274,8 @@ export function PageMuscu() {
                   )}
                   {!e.sansCharge && !ch && <p className="mt-1 text-xs text-texte-3">1re fois : trouve la charge que tu peux soulever {cible(e)} fois en gardant {s.liste && s.legere && /3-4/.test(s.consigne ?? '') ? '3 ou 4' : '2'} répétitions en réserve.</p>}
                   {/* Disques de chaque côté pour la prochaine série, approches comprises (2/1/2027, demande de Titouan) */}
-                  {!e.sansCharge && (e.materiel.includes('barre') || estHalteres(e)) && (() => {
+                  {/* Pas aux mollets : l'haltère se tient en main, rien à charger (2/1/2027) */}
+                  {!e.sansCharge && (e.materiel.includes('barre') || (estHalteres(e) && !e.id.startsWith('mollets'))) && (() => {
                     const ap = approcheDe(e, e.id === exos[0]?.id)
                     const ia = ap.findIndex((y) => !y.faite && y.kg)
                     const is = seriesE(e).find((j) => !x.faites[j])
